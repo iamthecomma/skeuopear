@@ -4,6 +4,7 @@
 
 #include <KRunner/QueryMatch>
 #include <QHash>
+#include <QIcon>
 #include <QPixmap>
 #include <QPointer>
 #include <QWidget>
@@ -26,7 +27,7 @@ class ResultsView : public QWidget
 public:
     explicit ResultsView(QWidget *parent);
     void setRows(const QList<ResultRow> &rows, const QList<KRunner::QueryMatch> *matches);
-    void move(int delta);           // Up/Down, skips headers
+    void step(int delta);           // Up/Down, skips headers
     int currentMatch() const;       // index into matches, -1 if none
 Q_SIGNALS:
     void currentChanged();
@@ -58,7 +59,7 @@ private:
     QIcon m_icon;
     QPixmap m_thumb;
     QString m_title, m_subtitle;
-    QStringList m_facts;            // "Kind", "Size", "Modified", "Where" lines for files
+    QList<std::pair<QString, QString>> m_facts;   // Kind / Size / Modified / Where for files
     QUrl m_url;
     QPointer<KIO::PreviewJob> m_job;
     QHash<QUrl, QPixmap> m_cache;

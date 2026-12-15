@@ -9,11 +9,11 @@
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
-#include <QVariantMap>
+#include <QVariant>
 
 #include <optional>
 
-class KJob;
+#include <KJob>
 
 inline constexpr auto kService = "org.skeuopear.Delete";
 inline constexpr auto kPath = "/Delete";

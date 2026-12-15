@@ -77,7 +77,7 @@ int runClient(const QString &method, const QStringList &files)
 
 int runStatus()
 {
-    const QDBusReply<QVariantMap> reply = call(QStringLiteral("Status"), {}, 5000);
+    const QDBusReply<QVariantMap> reply(call(QStringLiteral("Status"), QVariantList(), 5000));
     if (!reply.isValid()) {
         std::fprintf(stderr, "skeuopear-delete: %s\n", qPrintable(reply.error().message()));
         return 1;

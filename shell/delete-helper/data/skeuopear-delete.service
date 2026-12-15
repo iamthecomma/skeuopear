@@ -7,5 +7,4 @@ PartOf=graphical-session.target
 Type=dbus
 BusName=org.skeuopear.Delete
 ExecStart=/usr/bin/skeuopear-delete --daemon
-Slice=background.slice
 Restart=no
