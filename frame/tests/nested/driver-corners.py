@@ -51,9 +51,10 @@ check("no skeuopearrc at start", not os.path.exists(RC))
 if MAX:
     m = spawn(PY, f"{HERE}/testwin.py", "Corners M", "560", "360", "#5aa4fb"); time.sleep(2.5)
     js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(true, true); }')
-    mbase = screen_corners("m-max-nofile")
 a = spawn(PY, f"{HERE}/testwin.py", "Corners A", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners A")
 base = corners("c-nofile")
+if MAX:
+    mbase = screen_corners("m-max-nofile")   # M inactive behind A, as in every later shot
 write("4", "4"); same_chk("4/4 written == no file (default 4/4)", base, corners("c-4-4"))
 write("12", "0"); c12 = corners("c-12-0"); check("12/0 reaches the open window", not same(base, c12))
 check("12/0: top and bottom differ from each other's default", not same(base[:2], c12[:2]) and not same(base[2:], c12[2:]))
@@ -69,7 +70,12 @@ for mode in ("one", "two", "plain"):
         same_chk(f"<{mode}> maximised window's screen corners unchanged (12/0 now)", mbase, screen_corners(f"m-max-{mode}"))
 MODE[0] = "two"
 write("12", "0"); time.sleep(1)
+live12 = corners("c-live-12-0-last")
 a.terminate(); a.wait(); time.sleep(1)
+if not MAX:   # (with M behind, the corner crops' outside pixels differ; the MAX branch has its own fresh check)
+    f = spawn(PY, f"{HERE}/testwin.py", "Corners F", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners F")
+    same_chk("live 12/0 (after every change) == a fresh 12/0 window", corners("c-fresh-12-0"), live12)
+    f.terminate(); f.wait(); time.sleep(1)
 if MAX:   # un-maximise the window that lived through every change; a fresh 12/0 window at the same place is the reference
     js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(false, false); }'); time.sleep(1)
     place("Corners M"); cm = corners("m-unmax-12-0")
@@ -80,7 +86,8 @@ if MAX:   # un-maximise the window that lived through every change; a fresh 12/0
     n.terminate(); n.wait(); time.sleep(1)
 os.remove(RC); check("file deleted", not os.path.exists(RC))
 spawn(PY, f"{HERE}/testwin.py", "Corners B", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners B")
-check("fresh window after the file was deleted == default", same(base, corners("c-deleted")))
+if not MAX:   # base had the maximised window behind it in MAX runs
+    check("fresh window after the file was deleted == default", same(base, corners("c-deleted")))
 open(f"{OUT}/corners.txt", "w").write("\n".join(log) + f"\nfailed: {bad}\n")
 for p in procs: p.terminate()
 sys.exit(bad)
