@@ -1,7 +1,14 @@
 # R1I item 4: what Dolphin exposes on D-Bus for a hook-free hand-over (nested, demo files only)
 for i in 1 2 3; do echo demo > "$APPHOME/Downloads/file$i.txt"; done
-dolphin --new-window "$APPHOME/Downloads" >"$OUT/dolphin.log" 2>&1 & DPID=$!; NPIDS="$NPIDS $DPID"; sleep 6
-svc=$(python3 "$HERE/db.py" | grep -o "org.kde.dolphin-[0-9]*" | head -1); echo "service: $svc" > "$OUT/dbus.txt"
+mkdir -p "$APPHOME/Downloads/bigdir" "$APPHOME/Downloads/bigdir2"
+for i in $(seq 2000); do echo "$i" > "$APPHOME/Downloads/bigdir/f$i"; echo "$i" > "$APPHOME/Downloads/bigdir2/f$i"; done
+printf '[Confirmations]\nConfirmDelete=false\nConfirmTrash=false\n' > "$XDG_CONFIG_HOME/kiorc"
+# own the job tracker before Dolphin starts (no plasmashell here): every KIO job Dolphin runs is reported to it
+python3 "$HERE/jobwatch.py" "$OUT/jobs.log" & NPIDS="$NPIDS $!"; sleep 1.5
+QT_FORCE_STDERR_LOGGING=1 dolphin --new-window "$APPHOME/Downloads" >"$OUT/dolphin.log" 2>&1 & DPID=$!; NPIDS="$NPIDS $DPID"; sleep 6
+for i in $(seq 40); do python3 "$HERE/db.py" > "$OUT/names.txt" 2>&1; grep -qE "^org\.kde\.dolphin" "$OUT/names.txt" && break; sleep 1; done
+echo "dolphin name after ~$((6+i))s" > "$OUT/wait.txt"
+svc=$(grep -oE "^org\.kde\.dolphin(-[0-9]+)?$" "$OUT/names.txt" | head -1); echo "service: $svc (all names: names.txt)" > "$OUT/dbus.txt"
 python3 "$HERE/db.py" "$svc" >> "$OUT/dbus.txt" 2>&1
 win=$(python3 "$HERE/db.py" "$svc" | grep -E "^/dolphin/Dolphin_[0-9]+$" | head -1); echo "window object: $win" >> "$OUT/dbus.txt"
 python3 "$HERE/db.py" "$svc" "$win" >> "$OUT/dbus.txt" 2>&1
@@ -24,3 +31,14 @@ def go():
     print("Qt clipboard:", repr(QGuiApplication.clipboard().text())); app.quit()
 QTimer.singleShot(800, go); app.exec()
 PY
+
+# hand-over proof: Dolphin trashes bigdir through its own action (we only select + activate over D-Bus); the tracker sees it
+echo "--- trash bigdir via move_to_trash ---" >> "$OUT/dbus.txt"
+python3 "$HERE/db.py" "$svc" /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems "as:file://$APPHOME/Downloads/bigdir" "" >> "$OUT/dbus.txt" 2>&1
+sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction move_to_trash >> "$OUT/dbus.txt" 2>&1
+sleep 4; shot dolphin-after-trash
+echo "--- permanent delete bigdir2 via delete action ---" >> "$OUT/dbus.txt"
+python3 "$HERE/db.py" "$svc" /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems "as:file://$APPHOME/Downloads/bigdir2" "" >> "$OUT/dbus.txt" 2>&1
+sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction delete >> "$OUT/dbus.txt" 2>&1
+sleep 4; shot dolphin-after-delete
+ls "$APPHOME/Downloads" > "$OUT/downloads-after.txt"; ls "$XDG_DATA_HOME/Trash/files" > "$OUT/trash-after.txt" 2>&1
