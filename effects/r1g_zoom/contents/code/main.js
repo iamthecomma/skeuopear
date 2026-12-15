@@ -52,12 +52,14 @@ class Zoom {
         return d.length === 0 || d.some(x => x === effects.currentDesktop || (x && effects.currentDesktop && x.id === effects.currentDesktop.id));
     }
 
-    fsChanged(w) { this.slideOthers(w, w.fullScreen); }
+    fsChanged(w) {
+        w.zoomFsUntil = Date.now() + this.fsDuration + 50; w.zoomLastFs = w.fullScreen;
+        this.slideOthers(w, w.fullScreen);
+    }
 
     slideOthers(w, on) {
         // full screen A: the rest of the desktop slides 35 % away and darkens while the window grows (own Space)
         const X = -0.35 * effects.virtualScreenGeometry.width;
-        w.zoomFsUntil = Date.now() + this.fsDuration + 50; w.zoomLastFs = on;
         let n = 0;
         for (const o of effects.stackingOrder) {
             const info = o.caption + " vis=" + o.visible + " min=" + o.minimized + " cur=" + o.onCurrentDesktop + "/" + this.onCurrent(o)
