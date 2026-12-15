@@ -4,7 +4,9 @@
 // rects(tree, R) gives every window's rectangle inside R (relative 0..1 coordinates), for previews and hit tests.
 .pragma library
 
-var NAMES = ["grid-spiral", "dwindle", "columns"];
+var NAMES = ["grid", "dwindle", "columns"];
+var ALIASES = { "grid-spiral": "grid" };       // RUN 1 name, still read from old configs
+function canonical(name) { name = ALIASES[name] || name; return NAMES.indexOf(name) >= 0 ? name : "grid"; }
 
 function leaf(i) { return { win: i }; }
 function split(dir, ratio, a, b) { return { dir: dir, ratio: ratio, a: a, b: b }; }
@@ -41,16 +43,23 @@ function spiralStep(tree, k, aspect) {
     });
 }
 
-// User's pick (pack D3): 1 full · 2 halves · 3 left + right stacked · 4 = 2x2 with the 4th under the 1st ·
-// from the 5th a Fibonacci-style spiral inside the last tile.
+// User's pick (pack D3 + review 2, R2-7t): 1 full · 2 halves · 3 left + right stacked · 4 = 2x2 with the 4th under
+// the 1st · 5th and 6th split the BOTTOM quarters in half at the middle of their X axis (side by side), bottom-left
+// first, the new window on the right half · (7th and 8th, only when glued by hand: the top quarters the same way) ·
+// beyond that a spiral inside the last tile. Automatic placement stops at `maxTiled` (6): the 7th opens floating.
 function gridSpiral(n, aspect) {
     if (n <= 0) return null;
-    var t;
     if (n === 1) return leaf(0);
     if (n === 2) return split(1, 0.5, leaf(0), leaf(1));
     if (n === 3) return split(1, 0.5, leaf(0), split(2, 0.5, leaf(1), leaf(2)));
-    t = split(1, 0.5, split(2, 0.5, leaf(0), leaf(3)), split(2, 0.5, leaf(1), leaf(2)));
-    for (var k = 4; k < n; k++) t = spiralStep(t, k, aspect);
+    // quarters: top-left 0, bottom-left 3, top-right 1, bottom-right 2; halving order bottom-left, bottom-right,
+    // top-left, top-right (new window k on the right half of that quarter)
+    function q(i, extra) { return extra === undefined ? leaf(i) : split(1, 0.5, leaf(i), leaf(extra)); }
+    var ex = {};
+    var order = [3, 2, 0, 1];
+    for (var k = 4; k < Math.min(n, 8); k++) ex[order[k - 4]] = k;
+    var t = split(1, 0.5, split(2, 0.5, q(0, ex[0]), q(3, ex[3])), split(2, 0.5, q(1, ex[1]), q(2, ex[2])));
+    for (var m = 8; m < n; m++) t = spiralStep(t, m, aspect);
     return t;
 }
 
@@ -83,6 +92,7 @@ function columns(n, aspect, widths) {
 }
 
 function build(name, n, aspect, widths) {
+    name = canonical(name);
     if (name === "dwindle") return dwindle(n, aspect);
     if (name === "columns") return columns(n, aspect, widths);
     return gridSpiral(n, aspect);
