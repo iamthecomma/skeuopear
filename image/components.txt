@@ -1,2 +1,10 @@
-# One CMake source folder per line (relative to the repository root), built into the image in this order.
-# frame/   (add when R1D merges)
+# One CMake source folder per line (relative to the repository root), built into the image in this order
+# (FROM the base image, so every plugin is built on the Qt/KF/KWin it is loaded by: see Containerfile).
+frame
+style
+qtquick/scroll
+shell/dock
+shell/spotlight
+shell/desktop
+shell/delete-helper
+shell/keyremap

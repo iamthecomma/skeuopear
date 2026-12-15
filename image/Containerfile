@@ -1,23 +1,39 @@
 # Skeuopear system image (bootc). Build from the repository root:
 #   podman build -f image/Containerfile -t skeuopear:dev .
 # Everything ships as system defaults (/usr/share, /etc/xdg); nothing is written into a home folder.
-# Builder stages run on plain Fedora (same release as the base, small layers); the base gets ONE added layer.
+# The build stage is the BASE ITSELF (not plain Fedora): a Qt/KDecoration/KWin plugin built on a newer Qt than the one
+# that loads it is refused (R1D trap), and Fedora's updates repo usually runs ahead of the last Kinoite compose. Building
+# on the base means headers = the libraries the image ships; the stage stops if installing the -devel packages would
+# change any Qt/KF6/KDecoration/KWin/Plasma/Wayland package the base already has (others, e.g. gettext, are only listed) (then wait for the next Kinoite compose, or pin BASE to a digest).
+# gen_dolphin also needs the base's own /usr/bin/dolphin. The final image still gets ONE added layer (the build output).
 ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
-ARG BUILDER=registry.fedoraproject.org/fedora:45
 
-# 1. Theme data generated from design/tokens.json (Python at build time only) + C++ components
-#    (image/components.txt: one CMake folder per line; empty list = nothing built, no packages installed).
-FROM ${BUILDER} AS build
+# 1. C++ components (image/components.txt, deps image/build-deps.txt) + theme data and system defaults
+#    (generators/image_build.py: tokens -> colours, every repo data file -> /usr/share and /etc/xdg; see its docstring).
+FROM ${BASE} AS build
 COPY . /src/
-RUN set -e; dnf5 -y install --setopt=install_weak_deps=False python3 >/dev/null; mkdir -p /out; python3 -I /src/generators/image_build.py --out /out > /out.json; \
+RUN set -e; export LC_ALL=C; mkdir -p /out; \
     comps=$(grep -v '^\s*#' /src/image/components.txt | xargs -r echo); \
     if [ -n "$comps" ]; then \
+      rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /base-rpms.txt; \
       dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); \
+      rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /build-rpms.txt; \
+      drift=$(join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print $1 ": base " $2 " -> build " $3}' \
+        | grep -E '^(qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)' || true); \
+      join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print "note (not linked by our plugins): " $1 " " $2 " -> " $3}' \
+        | grep -v -E ' (qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)' || true; \
+      if [ -n "$drift" ]; then echo "BASE/BUILD DRIFT: the -devel packages need newer runtime packages than the base has:"; \
+        echo "$drift"; echo "A plugin built here would not load in the image. Retry when Kinoite catches up, or pin BASE."; exit 1; fi; \
       for c in $comps; do \
-        cmake -S /src/$c -B /build/$c -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release; \
+        cmake -S /src/$c -B /build/$c -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
+              -DBUILD_TESTING=OFF -DKDE_INSTALL_USE_QT_SYS_PATHS=ON; \
         cmake --build /build/$c; DESTDIR=/out cmake --install /build/$c; \
       done; \
+      mkdir -p /out/usr/share/skeuopear; \
+      rpm -q --qf '%{NAME} %{EVR}\n' qt6-qtbase qt6-qtdeclarative kf6-kcoreaddons kdecoration kwin plasma-workspace \
+        > /out/usr/share/skeuopear/built-against.txt || true; \
     fi; \
+    python3 -I /src/generators/image_build.py --out /out > /out.json; \
     cp -a /src/image/rootfs/. /out/
 
 # 2. The image.

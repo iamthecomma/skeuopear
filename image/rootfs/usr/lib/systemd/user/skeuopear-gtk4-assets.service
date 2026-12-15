@@ -1,0 +1,9 @@
+[Unit]
+Description=Skeuopear: GTK 4 title-bar button images (same as gtkconfig's GTK 3 ones)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/skeuopear/gtk4-assets
+
+[Install]
+WantedBy=default.target

@@ -3,7 +3,8 @@
 #   tests/run.sh IMAGE [OUTDIR] [--update-golden]
 #   IMAGE e.g. localhost/skeuopear:dev or ghcr.io/iamthecomma/skeuopear:testing
 # Checks: 1 no-Apple-art scan of the repo · 2 fresh-user defaults · 3 offscreen widget gallery vs tests/golden ·
-#         4 nested KWin (starts, decoration, Skeuopear effects/scripts load, screenshot).  Exit = number of failed checks.
+#         4 nested KWin (starts, decoration = ours, Skeuopear effects/scripts load, screenshot) · 5 C++ components load
+#         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user.  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -27,5 +28,13 @@ if [ -n "$G" ]; then cp "$OUT"/gallery/{buttons,inputs,views}.png "$HERE/golden/
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/kwin; chown skeutest /out/kwin; \
   runuser -u skeutest -- /repo/tests/nested_kwin.sh /out/kwin" > "$OUT/kwin.txt" 2>&1 \
   && note "ok   4 nested KWin" || { note "FAIL 4 nested KWin (kwin/, kwin.txt)"; fails=$((fails+1)); }
+# the test user's real HOME (runuser keeps root's): KConfig, gtkconfig and the asset script write there
+U='HOME=$(getent passwd skeutest | cut -d: -f6)'
+run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; runuser -u skeutest -- env $U python3 /repo/tests/components_check.py" \
+  > "$OUT/components.json" 2> "$OUT/components.log" && note "ok   5 components load (style, Qt Quick, shell, plugins)" \
+  || { note "FAIL 5 components (components.json)"; fails=$((fails+1)); }
+run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/gtk; chown skeutest /out/gtk; \
+  runuser -u skeutest -- env $U /repo/tests/gtk4_assets.sh /out/gtk" > "$OUT/gtk.txt" 2>&1 \
+  && note "ok   6 GTK 3 + GTK 4 title-bar images" || { note "FAIL 6 GTK title-bar images (gtk.txt, gtk/)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails
