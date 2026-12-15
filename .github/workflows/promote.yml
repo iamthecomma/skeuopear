@@ -1,0 +1,22 @@
+# Promote a tested image to "stable" (the user's OK only). Keeps stable-YYYYMMDD for rollback.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "tag to promote (testing or testing-YYYYMMDD-sha7)"
+        required: true
+        default: testing
+permissions:
+  packages: write
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          IMAGE=ghcr.io/${{ github.repository_owner }}/skeuopear
+          echo "${{ secrets.GITHUB_TOKEN }}" | skopeo login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for t in stable "stable-$(date -u +%Y%m%d)"; do
+            skopeo copy --all "docker://$IMAGE:${{ inputs.from }}" "docker://$IMAGE:$t"
+            echo "$IMAGE:${{ inputs.from }} -> $t" >> "$GITHUB_STEP_SUMMARY"
+          done

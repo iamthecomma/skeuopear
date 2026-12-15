@@ -1,0 +1,33 @@
+# Skeuopear system image (bootc). Build from the repository root:
+#   podman build -f image/Containerfile -t skeuopear:dev .
+# Everything ships as system defaults (/usr/share, /etc/xdg); nothing is written into a home folder.
+# Builder stages run on plain Fedora (same release as the base, small layers); the base gets ONE added layer.
+ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
+ARG BUILDER=registry.fedoraproject.org/fedora:45
+
+# 1. Theme data generated from design/tokens.json (Python at build time only) + C++ components
+#    (image/components.txt: one CMake folder per line; empty list = nothing built, no packages installed).
+FROM ${BUILDER} AS build
+COPY . /src/
+RUN set -e; dnf5 -y install --setopt=install_weak_deps=False python3 >/dev/null; mkdir -p /out; python3 -I /src/generators/image_build.py --out /out > /out.json; \
+    comps=$(grep -v '^\s*#' /src/image/components.txt | xargs -r echo); \
+    if [ -n "$comps" ]; then \
+      dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); \
+      for c in $comps; do \
+        cmake -S /src/$c -B /build/$c -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release; \
+        cmake --build /build/$c; DESTDIR=/out cmake --install /build/$c; \
+      done; \
+    fi; \
+    cp -a /src/image/rootfs/. /out/
+
+# 2. The image.
+FROM ${BASE}
+ARG REVISION=dev
+LABEL org.opencontainers.image.title="Skeuopear" \
+      org.opencontainers.image.description="Skeuomorphic KDE Plasma desktop, as a bootc image over Fedora Kinoite" \
+      org.opencontainers.image.source="https://github.com/iamthecomma/skeuopear" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later" \
+      org.opencontainers.image.revision="${REVISION}"
+COPY --from=build /out/ /
+RUN printf 'SKEUOPEAR_REVISION=%s\n' "${REVISION}" > /usr/share/skeuopear/revision && \
+    bootc container lint

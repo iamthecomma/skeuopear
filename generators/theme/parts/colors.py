@@ -1,15 +1,13 @@
-"""Colour scheme. Base = Mountain Lion Dark's scheme, made by fedora-mac-desktop make_colors.py at _mlbase.PIN (colour
-values, not artwork; never read from ~/.local/share);
+"""Colour scheme. Base = Mountain Lion Dark's scheme, made by the pinned generator at _mlbase.PIN, vendored
+in generators/vendor/base-dark.colors (colour values, not artwork; never read from ~/.local/share);
 the roles Skeuopear's tokens define are set from the tokens, so the palette Qt apps get matches the Kvantum/Aurorae art.
 Owner: round SKEUOPEAR. Never: a colour typed here (only token paths). Tested by: the build (missing token = error)."""
-import configparser, io, tempfile
-from pathlib import Path
+import configparser, io
 from ..core import hex_rgb
 from . import _mlbase
 
 ORDER = 10
 PURPOSE = "colour scheme (Mountain Lion Dark values, Skeuopear's token roles over them)"
-BASE = "FedoraMountainLionDark.colors"     # the generator's file for Mountain Lion Dark
 # role -> token path; only roles whose meaning the tokens hold exactly
 ROLES = {
     ("Colors:Window", "BackgroundNormal"): "color.window.body",
@@ -42,8 +40,7 @@ def _mid(stops):
 
 def build(ctx):
     cp = configparser.ConfigParser(interpolation=None, strict=False); cp.optionxform = str
-    with tempfile.TemporaryDirectory() as td:
-        cp.read_string((_mlbase.generate("colors", Path(td)) / BASE).read_text())
+    cp.read_string(_mlbase.base_colors())
     for (sec, key), tok in ROLES.items():
         cp.setdefault(sec, {})
         cp[sec][key] = ",".join(map(str, ctx.T.rgb(tok)))

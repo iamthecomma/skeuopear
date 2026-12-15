@@ -1,0 +1,4 @@
+# sha256  path — art files that may live in this repository (tests/no_foreign_art.py)
+daa8f76b21cc51e232eaba04cbb35c3d0e8975e62a468b085d24f52bf7fb877a  tests/golden/buttons.png
+a31b7ce8f0a38882820ff6b755c00d6c52388dd8e52ae74e499a41c9d7e6b2aa  tests/golden/inputs.png
+9886bcd1837f6ddfe54c9f6a6fc11f4fbfb8d8e1539e119fab644299d0cb2c36  tests/golden/views.png

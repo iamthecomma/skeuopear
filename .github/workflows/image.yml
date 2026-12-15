@@ -1,0 +1,88 @@
+# Build the Skeuopear image, test it (tests/run.sh), publish it.
+#   main          -> ghcr.io/<owner>/skeuopear:testing  (+ testing-YYYYMMDD-<sha7>; old ones stay for rollback)
+#   other branch  -> ghcr.io/<owner>/skeuopear:dev-<branch>   (pull requests: build + test only)
+#   stable        -> only by hand: workflow "promote" (the user's OK)
+# Failure: the run fails (red badge; Macs' ci-watch shows it and pings the phone); optional ntfy push when the
+# repository secret NTFY_TOPIC exists (no secrets in the repository).
+name: image
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**.md"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"     # weekly rebuild on the newest Kinoite base
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/skeuopear
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Free disk (base image is ~9 GB unpacked)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          df -h /
+      - uses: actions/checkout@v4
+      - name: Build image
+        timeout-minutes: 30
+        run: |
+          # overlay or nothing: a silent fallback to vfs made one build 36 min instead of 1 (2026-12-15)
+          sudo podman system reset -f   # the runner's empty store was made without a pinned driver
+          sudo mkdir -p /etc/containers
+          printf '[storage]\ndriver = "overlay"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' | sudo tee /etc/containers/storage.conf
+          sudo podman info --format 'storage driver: {{.Store.GraphDriverName}}'
+          sudo podman build -f image/Containerfile --build-arg REVISION=${{ github.sha }} -t localhost/skeuopear:ci .
+          sudo podman images
+      - name: Software render node for the nested KWin (no GPU on runners)
+        continue-on-error: true
+        run: |
+          sudo modprobe vgem || sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe vgem
+          sudo chmod 666 /dev/dri/renderD* /dev/dri/card* ; ls -l /dev/dri
+      - name: Test (tests/run.sh)
+        timeout-minutes: 25
+        run: PODMAN="sudo podman" tests/run.sh localhost/skeuopear:ci results
+      - name: Keep results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results/
+          if-no-files-found: ignore
+      - name: Publish
+        if: github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | sudo podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            tags="testing testing-$(date -u +%Y%m%d)-${GITHUB_SHA::7}"
+          else
+            b=$(echo "${GITHUB_REF_NAME}" | tr -c 'a-zA-Z0-9._-' '-' | cut -c1-60); tags="dev-${b%-}"
+          fi
+          for t in $tags; do
+            sudo podman tag localhost/skeuopear:ci "$IMAGE:$t"
+            sudo podman push "$IMAGE:$t"
+            echo "pushed $IMAGE:$t" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Summary
+        if: always()
+        run: '[ -f results/summary.txt ] && cat results/summary.txt >> "$GITHUB_STEP_SUMMARY" || true'
+  notify:
+    needs: build-test
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Phone push (ntfy, only if the NTFY_TOPIC secret exists)
+        env:
+          TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -n "$TOPIC" ] || { echo "no NTFY_TOPIC secret: Macs' ci-watch reports the failure"; exit 0; }
+          curl -sS -H "Title: Skeuopear image build failed" -H "Tags: warning" \
+            -H "Click: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            -d "${{ github.ref_name }} ${GITHUB_SHA::7}: build or tests failed" "https://ntfy.sh/$TOPIC"

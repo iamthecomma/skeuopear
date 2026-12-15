@@ -16,6 +16,16 @@ REPO = "fedora-mac-desktop"
 PIN = "ec78b92a4e3a2e52575a7c00f1ffff21f2c23103"   # last commit touching either generator (2026-11-11); its output =
                                                    # the Mountain Lion files installed on the MacBook (cmp 2026-12-01)
 GEN = {"colors": "themes/colors/make_colors.py", "plasma": "themes/plasma/make_plasma_theme.py"}
+ML_COLORS = "FedoraMountainLionDark.colors"         # the generator's file name for the dark scheme
+VENDOR = Path(__file__).resolve().parents[2] / "vendor"   # generators/vendor: outputs at PIN kept as data (public CI)
+
+
+def base_colors() -> str:
+    """The base colour scheme at PIN, from the vendored copy (vendor/refresh.py makes it). Missing = SourceError."""
+    f = VENDOR / "base-dark.colors"
+    if not f.is_file():
+        raise SourceError(f"{f} missing: run generators/vendor/refresh.py --repo <private repo>")
+    return f.read_text()
 
 
 def generate(kind: str, out: Path) -> Path:

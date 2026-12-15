@@ -1,5 +1,7 @@
 # Skeuopear
 
+[![image](https://github.com/iamthecomma/skeuopear/actions/workflows/image.yml/badge.svg?branch=main)](https://github.com/iamthecomma/skeuopear/actions/workflows/image.yml)
+
 A skeuomorphic desktop for KDE Plasma 6, shipped as a bootable system image (bootc, built FROM Fedora Kinoite).
 Brushed metal, glass, linen and leather — drawn from scratch: every picture, control, pointer and sound here is original.
 

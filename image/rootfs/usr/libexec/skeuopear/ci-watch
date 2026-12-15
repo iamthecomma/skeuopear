@@ -1,0 +1,29 @@
+#!/bin/bash
+# Skeuopear CI watch (user timer, every 30 min): reads the public build badge of the image workflow on main and writes
+# the badge file Mac Features shows; when the build turns red (or green again) it pings every reachable KDE Connect
+# phone/tablet once. No account, no token, no secret: the badge is public.
+#   Badge file: ${XDG_STATE_HOME:-~/.local/state}/skeuopear/ci-status   (status=passing|failing|unknown, checked=, url=)
+#   Phone off:  ~/.config/skeuopear/ci-watch.conf with  PHONE=0   (personal switch, read on every run)
+#   Test:       SKEUOPEAR_CI_BADGE=file:///path/to/fake.svg ci-watch     (a badge text containing "failing")
+set -u
+REPO=${SKEUOPEAR_CI_REPO:-iamthecomma/skeuopear}
+BADGE=${SKEUOPEAR_CI_BADGE:-https://github.com/$REPO/actions/workflows/image.yml/badge.svg?branch=main}
+RUNS="https://github.com/$REPO/actions/workflows/image.yml?query=branch%3Amain"
+DIR=${XDG_STATE_HOME:-$HOME/.local/state}/skeuopear; F=$DIR/ci-status; mkdir -p "$DIR"
+PHONE=1; [ -r "$HOME/.config/skeuopear/ci-watch.conf" ] && . "$HOME/.config/skeuopear/ci-watch.conf"
+svg=$(curl -fsSL --max-time 20 "$BADGE" 2>/dev/null) || svg=""
+case "$svg" in *failing*) now=failing ;; *passing*) now=passing ;; *) now=unknown ;; esac
+before=$(sed -n 's/^status=//p' "$F" 2>/dev/null); before=${before:-unknown}
+printf 'status=%s\nchecked=%s\nurl=%s\n' "$now" "$(date -Iseconds)" "$RUNS" > "$F.new" && mv "$F.new" "$F"
+msg=""
+[ "$now" = failing ] && [ "$before" != failing ] && msg="Skeuopear: the image build on main FAILED. $RUNS"
+[ "$now" = passing ] && [ "$before" = failing ] && msg="Skeuopear: the image build on main is green again."
+if [ -n "$msg" ] && [ "$PHONE" != 0 ] && command -v kdeconnect-cli >/dev/null; then
+  for d in $(kdeconnect-cli -a --id-only 2>/dev/null); do   # phones/tablets only: the other Macs show the badge
+    t=$(gdbus call --session --dest org.kde.kdeconnect --object-path "/modules/kdeconnect/devices/$d" \
+        --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device type 2>/dev/null)
+    case "$t" in *phone*|*tablet*) kdeconnect-cli -d "$d" --ping-msg "$msg" >/dev/null 2>&1 && echo "pinged $d" ;; esac
+  done
+fi
+[ -n "$msg" ] && echo "$msg"
+exit 0

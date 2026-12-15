@@ -1,0 +1,13 @@
+# Fedora packages the C++ build stage installs (only when image/components.txt lists something).
+cmake
+ninja-build
+gcc-c++
+extra-cmake-modules
+qt6-qtbase-devel
+qt6-qtdeclarative-devel
+kf6-kconfig-devel
+kf6-kcoreaddons-devel
+kf6-ki18n-devel
+kf6-kcolorscheme-devel
+kdecoration-devel
+kwin-devel
