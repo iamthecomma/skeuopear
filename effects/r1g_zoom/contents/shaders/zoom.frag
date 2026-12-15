@@ -39,6 +39,14 @@ vec4 decode(vec4 c) {
     return c;
 }
 
+// the app's own background colour, OPAQUE: a body pixel 8 px in from the bottom-left (2 px fell inside the rounded
+// window corner -> half-transparent fill that showed the windows below, R1G3 fsdbg2 restore)
+vec4 appBackground(vec2 lim) {
+    vec2 bp = vec2(borders.x + 8.0, lim.y - 8.0);
+    vec4 c = decode(texture(sampler, fy((newR.xy + bp - src.xy) / src.zw)));
+    return vec4(c.rgb / max(c.a, 0.001), 1.0);   // premultiplied -> opaque
+}
+
 void main() {
     if (debug > 0.5) { fragColor = vec4(texcoord0, 0.0, 1.0); return; }
     vec2 s = quad.xy + fy(texcoord0) * quad.zw;
@@ -74,18 +82,14 @@ void main() {
     // body point past what the app has drawn so far: its background colour
     vec2 lim = vec2(drawn.x > 0.0 ? borders.x + drawn.x : Nw - borders.z, drawn.y > 0.0 ? borders.y + drawn.y : Nh - borders.w);
     if (body && (sp.x >= lim.x || sp.y >= lim.y) && l.x <= V.z - max(borders.z, radius)) {
-        // the app's own background: a pixel just inside its drawn area (bottom-left)
-        vec2 fp = vec2(borders.x + 2.0, lim.y - 2.0);
-        result = decode(texture(sampler, fy((newR.xy + fp - src.xy) / src.zw)));
+        result = appBackground(lim);
     } else {
         sp = clamp(sp, vec2(0.5), vec2(Nw, Nh) - 0.5);
         vec2 tc = fy((newR.xy + sp - src.xy) / src.zw);
         result = decode(texture(sampler, tc));
     }
     if (fadeIn > 0.5 && body && l.x <= V.z - max(borders.z, radius)) {
-        vec2 bp = vec2(borders.x + 2.0, Nh - max(borders.w, 0.0) - 2.0);     // a body pixel bottom-left = app background
-        vec4 bg = decode(texture(sampler, fy((newR.xy + bp - src.xy) / src.zw)));
-        result = mix(bg, result, smoothstep(0.35, 0.95, progress));
+        result = mix(appBackground(lim), result, smoothstep(0.35, 0.95, progress));
     }
     result = adjustSaturation(result);
     result *= modulation;
