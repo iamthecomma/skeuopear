@@ -1,0 +1,793 @@
+{
+ "parts": [
+  {
+   "key": "icons:logo",
+   "kind": "icons",
+   "group": "brand",
+   "part": "logo",
+   "names": [
+    "start-here",
+    "start-here-kde",
+    "start-here-kde-plasma"
+   ],
+   "files": {
+    "a": "icons/logo/a.svg"
+   },
+   "fixed": "",
+   "note": "menu-bar logo: our pear (never the Apple or Fedora mark)",
+   "ref": "start-here",
+   "kde_aliases": []
+  },
+  {
+   "key": "cursor:default",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "default",
+   "names": [
+    "default",
+    "arrow",
+    "left_ptr",
+    "top_left_arrow"
+   ],
+   "files": {
+    "a": "cursor/default/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "default"
+  },
+  {
+   "key": "cursor:pointer",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "pointer",
+   "names": [
+    "pointer",
+    "hand1",
+    "hand2",
+    "pointing_hand"
+   ],
+   "files": {
+    "b": "cursor/pointer/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "pointer"
+  },
+  {
+   "key": "cursor:text",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "text",
+   "names": [
+    "text",
+    "ibeam",
+    "xterm"
+   ],
+   "files": {
+    "a": "cursor/text/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "text"
+  },
+  {
+   "key": "cursor:vertical-text",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "vertical-text",
+   "names": [
+    "vertical-text"
+   ],
+   "files": {
+    "a": "cursor/vertical-text/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "vertical-text"
+  },
+  {
+   "key": "cursor:wait",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "wait",
+   "names": [
+    "wait",
+    "watch"
+   ],
+   "files": {
+    "a": "cursor/wait/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "wait"
+  },
+  {
+   "key": "cursor:progress",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "progress",
+   "names": [
+    "progress",
+    "left_ptr_watch",
+    "half-busy"
+   ],
+   "files": {
+    "a": "cursor/progress/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "progress"
+  },
+  {
+   "key": "cursor:help",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "help",
+   "names": [
+    "help",
+    "question_arrow",
+    "whats_this"
+   ],
+   "files": {
+    "a": "cursor/help/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "help"
+  },
+  {
+   "key": "cursor:copy",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "copy",
+   "names": [
+    "copy",
+    "dnd-copy"
+   ],
+   "files": {
+    "a": "cursor/copy/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "copy"
+  },
+  {
+   "key": "cursor:alias",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "alias",
+   "names": [
+    "alias",
+    "link",
+    "dnd-link"
+   ],
+   "files": {
+    "a": "cursor/alias/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "alias"
+  },
+  {
+   "key": "cursor:context-menu",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "context-menu",
+   "names": [
+    "context-menu"
+   ],
+   "files": {
+    "a": "cursor/context-menu/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "context-menu"
+  },
+  {
+   "key": "cursor:not-allowed",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "not-allowed",
+   "names": [
+    "not-allowed",
+    "forbidden",
+    "crossed_circle",
+    "no-drop",
+    "dnd-no-drop"
+   ],
+   "files": {
+    "a": "cursor/not-allowed/a.svg"
+   },
+   "fixed": "",
+   "note": "round 2: redrawn after your review — you said: where the middle line intersects the circle is looking rough, make the connection better.",
+   "ref": "not-allowed",
+   "round": 2
+  },
+  {
+   "key": "cursor:crosshair",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "crosshair",
+   "names": [
+    "crosshair",
+    "cross",
+    "tcross"
+   ],
+   "files": {
+    "a": "cursor/crosshair/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "crosshair"
+  },
+  {
+   "key": "cursor:cell",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "cell",
+   "names": [
+    "cell",
+    "plus"
+   ],
+   "files": {
+    "a": "cursor/cell/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "cell"
+  },
+  {
+   "key": "cursor:move",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "move",
+   "names": [
+    "move",
+    "fleur",
+    "size_all",
+    "all-scroll",
+    "dnd-move"
+   ],
+   "files": {
+    "b": "cursor/move/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "move"
+  },
+  {
+   "key": "cursor:grab",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "grab",
+   "names": [
+    "grab",
+    "openhand"
+   ],
+   "files": {
+    "b": "cursor/grab/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "grab"
+  },
+  {
+   "key": "cursor:grabbing",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "grabbing",
+   "names": [
+    "grabbing",
+    "closedhand"
+   ],
+   "files": {
+    "b": "cursor/grabbing/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "grabbing"
+  },
+  {
+   "key": "cursor:zoom-in",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "zoom-in",
+   "names": [
+    "zoom-in"
+   ],
+   "files": {
+    "b": "cursor/zoom-in/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "zoom-in"
+  },
+  {
+   "key": "cursor:zoom-out",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "zoom-out",
+   "names": [
+    "zoom-out"
+   ],
+   "files": {
+    "b": "cursor/zoom-out/b.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "zoom-out"
+  },
+  {
+   "key": "cursor:ns-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "ns-resize",
+   "names": [
+    "ns-resize",
+    "n-resize",
+    "s-resize",
+    "v_double_arrow",
+    "sb_v_double_arrow",
+    "size_ver",
+    "top_side",
+    "bottom_side"
+   ],
+   "files": {
+    "a": "cursor/ns-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "ns-resize"
+  },
+  {
+   "key": "cursor:ew-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "ew-resize",
+   "names": [
+    "ew-resize",
+    "e-resize",
+    "w-resize",
+    "h_double_arrow",
+    "sb_h_double_arrow",
+    "size_hor",
+    "left_side",
+    "right_side"
+   ],
+   "files": {
+    "a": "cursor/ew-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "ew-resize"
+  },
+  {
+   "key": "cursor:nesw-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "nesw-resize",
+   "names": [
+    "nesw-resize",
+    "ne-resize",
+    "sw-resize",
+    "fd_double_arrow",
+    "size_bdiag",
+    "top_right_corner",
+    "bottom_left_corner"
+   ],
+   "files": {
+    "a": "cursor/nesw-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "nesw-resize"
+  },
+  {
+   "key": "cursor:nwse-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "nwse-resize",
+   "names": [
+    "nwse-resize",
+    "nw-resize",
+    "se-resize",
+    "bd_double_arrow",
+    "size_fdiag",
+    "top_left_corner",
+    "bottom_right_corner"
+   ],
+   "files": {
+    "a": "cursor/nwse-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "nwse-resize"
+  },
+  {
+   "key": "cursor:col-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "col-resize",
+   "names": [
+    "col-resize",
+    "split_h"
+   ],
+   "files": {
+    "a": "cursor/col-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "col-resize"
+  },
+  {
+   "key": "cursor:row-resize",
+   "kind": "cursor",
+   "group": "pointers",
+   "part": "row-resize",
+   "names": [
+    "row-resize",
+    "split_v"
+   ],
+   "files": {
+    "a": "cursor/row-resize/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "row-resize"
+  },
+  {
+   "key": "sound:bell",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "bell",
+   "names": [
+    "bell"
+   ],
+   "files": {
+    "b": "sound/bell/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "bell"
+  },
+  {
+   "key": "sound:bell-window-system",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "bell-window-system",
+   "names": [
+    "bell-window-system"
+   ],
+   "files": {
+    "b": "sound/bell-window-system/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "bell-window-system"
+  },
+  {
+   "key": "sound:dialog-information",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "dialog-information",
+   "names": [
+    "dialog-information"
+   ],
+   "files": {
+    "b": "sound/dialog-information/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "dialog-information"
+  },
+  {
+   "key": "sound:dialog-question",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "dialog-question",
+   "names": [
+    "dialog-question"
+   ],
+   "files": {
+    "b": "sound/dialog-question/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "dialog-question"
+  },
+  {
+   "key": "sound:dialog-warning",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "dialog-warning",
+   "names": [
+    "dialog-warning"
+   ],
+   "files": {
+    "b": "sound/dialog-warning/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "dialog-warning"
+  },
+  {
+   "key": "sound:dialog-error",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "dialog-error",
+   "names": [
+    "dialog-error"
+   ],
+   "files": {
+    "b": "sound/dialog-error/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "dialog-error"
+  },
+  {
+   "key": "sound:completion-success",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "completion-success",
+   "names": [
+    "completion-success"
+   ],
+   "files": {
+    "b": "sound/completion-success/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "completion-success"
+  },
+  {
+   "key": "sound:complete-copy",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "complete-copy",
+   "names": [
+    "complete-copy"
+   ],
+   "files": {
+    "b": "sound/complete-copy/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "complete-copy"
+  },
+  {
+   "key": "sound:complete-media-burn",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "complete-media-burn",
+   "names": [
+    "complete-media-burn"
+   ],
+   "files": {
+    "b": "sound/complete-media-burn/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "complete-media-burn"
+  },
+  {
+   "key": "sound:complete-media-error",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "complete-media-error",
+   "names": [
+    "complete-media-error"
+   ],
+   "files": {
+    "b": "sound/complete-media-error/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "complete-media-error"
+  },
+  {
+   "key": "sound:device-added",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "device-added",
+   "names": [
+    "device-added"
+   ],
+   "files": {
+    "b": "sound/device-added/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "device-added"
+  },
+  {
+   "key": "sound:device-removed",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "device-removed",
+   "names": [
+    "device-removed"
+   ],
+   "files": {
+    "b": "sound/device-removed/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "device-removed"
+  },
+  {
+   "key": "sound:message-new-email",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "message-new-email",
+   "names": [
+    "message-new-email"
+   ],
+   "files": {
+    "b": "sound/message-new-email/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "message-new-email"
+  },
+  {
+   "key": "sound:message-new-instant",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "message-new-instant",
+   "names": [
+    "message-new-instant"
+   ],
+   "files": {
+    "b": "sound/message-new-instant/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "message-new-instant"
+  },
+  {
+   "key": "sound:message-contact-in",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "message-contact-in",
+   "names": [
+    "message-contact-in"
+   ],
+   "files": {
+    "b": "sound/message-contact-in/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "message-contact-in"
+  },
+  {
+   "key": "sound:message-contact-out",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "message-contact-out",
+   "names": [
+    "message-contact-out"
+   ],
+   "files": {
+    "b": "sound/message-contact-out/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "message-contact-out"
+  },
+  {
+   "key": "sound:message-sent-instant",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "message-sent-instant",
+   "names": [
+    "message-sent-instant"
+   ],
+   "files": {
+    "b": "sound/message-sent-instant/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "message-sent-instant"
+  },
+  {
+   "key": "sound:audio-volume-change",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "audio-volume-change",
+   "names": [
+    "audio-volume-change"
+   ],
+   "files": {
+    "b": "sound/audio-volume-change/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "audio-volume-change"
+  },
+  {
+   "key": "sound:camera-shutter",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "camera-shutter",
+   "names": [
+    "camera-shutter"
+   ],
+   "files": {
+    "b": "sound/camera-shutter/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "camera-shutter"
+  },
+  {
+   "key": "sound:screen-capture",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "screen-capture",
+   "names": [
+    "screen-capture"
+   ],
+   "files": {
+    "b": "sound/screen-capture/b.wav"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": "screen-capture"
+  },
+  {
+   "key": "sound:trash-empty",
+   "kind": "sound",
+   "group": "sounds",
+   "part": "trash-empty",
+   "names": [
+    "trash-empty"
+   ],
+   "files": {
+    "c": "sound/trash-empty/c.wav"
+   },
+   "fixed": "",
+   "note": "round 3: redid b — you said: make its pitch lower.",
+   "ref": "trash-empty",
+   "round": 3,
+   "history": [
+    {
+     "round": 2,
+     "dir": "sound/trash-empty/r2",
+     "files": {
+      "a": "sound/trash-empty/r2/a.wav",
+      "b": "sound/trash-empty/r2/b.wav",
+      "c": "sound/trash-empty/r2/c.wav"
+     },
+     "titles": {},
+     "note": "round 2: redrawn after your review — you said: make the sound more real, like paper crumbling or tearing or shredding.",
+     "review": {
+      "pick": "b",
+      "status": "improve",
+      "comment": "make its pitch lower.",
+      "updated": "2026-11-13T10:57:57-0300"
+     },
+     "saved": "2026-12-01T11:38:43-0300",
+     "commit": "097bdec",
+     "reason": "redo b"
+    }
+   ]
+  },
+  {
+   "key": "wallpaper:wallpaper",
+   "kind": "wallpaper",
+   "group": "wallpaper",
+   "part": "wallpaper",
+   "names": [
+    "wallpaper"
+   ],
+   "files": {
+    "a": "wallpaper/wallpaper/a.svg"
+   },
+   "fixed": "",
+   "note": "",
+   "ref": ""
+  }
+ ]
+}

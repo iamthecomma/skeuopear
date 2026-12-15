@@ -1,0 +1,2 @@
+Base Plasma style generated at pinned commit ec78b92a4e3a by vendor/refresh.py.
+Do not edit: theme/parts/plasma.py redraws the panel backgrounds from the tokens.

@@ -1,0 +1,192 @@
+{
+ "items": {
+  "cursor:alias": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:cell": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:col-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:context-menu": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:copy": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:crosshair": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:default": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:ew-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:grab": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "cursor:grabbing": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "cursor:help": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:move": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "cursor:nesw-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:not-allowed": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:ns-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:nwse-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:pointer": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "cursor:progress": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:row-resize": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:text": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:vertical-text": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:wait": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "cursor:zoom-in": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "cursor:zoom-out": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:logo": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "sound:audio-volume-change": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:bell": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:bell-window-system": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:camera-shutter": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:complete-copy": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:complete-media-burn": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:complete-media-error": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:completion-success": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:device-added": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:device-removed": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:dialog-error": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:dialog-information": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:dialog-question": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:dialog-warning": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:message-contact-in": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:message-contact-out": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:message-new-email": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:message-new-instant": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:message-sent-instant": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:screen-capture": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "sound:trash-empty": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "wallpaper:wallpaper": {
+   "pick": "a",
+   "status": "approve"
+  }
+ }
+}

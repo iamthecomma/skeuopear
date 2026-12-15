@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="40" height="2200" viewBox="0 0 40 2200">
+<defs><radialGradient id="light" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#cfe6ff"/><stop offset="1" stop-color="#7fb6ff" stop-opacity="0"/></radialGradient><radialGradient id="warm" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#ffe2b0"/><stop offset="1" stop-color="#ffa040" stop-opacity="0"/></radialGradient><linearGradient id="prog" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3875d7" stop-opacity="0.55"/><stop offset="1" stop-color="#3875d7" stop-opacity="0.25"/></linearGradient></defs>
+<g id="west-normal-center"><rect x="0" y="0" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="20.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-focus-center"><rect x="0" y="44" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="64.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-minimized-center"><rect x="0" y="88" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="108.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-attention-center"><rect x="0" y="132" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="152.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="west-normal-hover-center"><rect x="0" y="176" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="196.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-focus-hover-center"><rect x="0" y="220" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="240.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-minimized-hover-center"><rect x="0" y="264" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="284.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="west-attention-hover-center"><rect x="0" y="308" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="328.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="west-hover-center"><rect x="0" y="352" width="40" height="40" fill="#000" fill-opacity="0.001"/></g>
+<g id="west-progress-center"><rect x="0" y="396" width="40" height="40" rx="4" fill="url(#prog)"/></g>
+<g id="normal-center"><rect x="0" y="440" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="460.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="focus-center"><rect x="0" y="484" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="504.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="minimized-center"><rect x="0" y="528" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="548.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="attention-center"><rect x="0" y="572" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="592.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="normal-hover-center"><rect x="0" y="616" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="636.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="focus-hover-center"><rect x="0" y="660" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="680.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="minimized-hover-center"><rect x="0" y="704" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="724.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="attention-hover-center"><rect x="0" y="748" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="2.5" cy="768.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="hover-center"><rect x="0" y="792" width="40" height="40" fill="#000" fill-opacity="0.001"/></g>
+<g id="progress-center"><rect x="0" y="836" width="40" height="40" rx="4" fill="url(#prog)"/></g>
+<g id="south-normal-center"><rect x="0" y="880" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="917.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-focus-center"><rect x="0" y="924" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="961.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-minimized-center"><rect x="0" y="968" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1005.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-attention-center"><rect x="0" y="1012" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1049.5" rx="3.2" ry="2.5" fill="url(#warm)"/></g>
+<g id="south-normal-hover-center"><rect x="0" y="1056" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1093.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-focus-hover-center"><rect x="0" y="1100" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1137.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-minimized-hover-center"><rect x="0" y="1144" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1181.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="south-attention-hover-center"><rect x="0" y="1188" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1225.5" rx="3.2" ry="2.5" fill="url(#warm)"/></g>
+<g id="south-hover-center"><rect x="0" y="1232" width="40" height="40" fill="#000" fill-opacity="0.001"/></g>
+<g id="south-progress-center"><rect x="0" y="1276" width="40" height="40" rx="4" fill="url(#prog)"/></g>
+<g id="north-normal-center"><rect x="0" y="1320" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1322.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-focus-center"><rect x="0" y="1364" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1366.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-minimized-center"><rect x="0" y="1408" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1410.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-attention-center"><rect x="0" y="1452" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1454.5" rx="3.2" ry="2.5" fill="url(#warm)"/></g>
+<g id="north-normal-hover-center"><rect x="0" y="1496" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1498.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-focus-hover-center"><rect x="0" y="1540" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1542.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-minimized-hover-center"><rect x="0" y="1584" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1586.5" rx="3.2" ry="2.5" fill="url(#light)"/></g>
+<g id="north-attention-hover-center"><rect x="0" y="1628" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="20.0" cy="1630.5" rx="3.2" ry="2.5" fill="url(#warm)"/></g>
+<g id="north-hover-center"><rect x="0" y="1672" width="40" height="40" fill="#000" fill-opacity="0.001"/></g>
+<g id="north-progress-center"><rect x="0" y="1716" width="40" height="40" rx="4" fill="url(#prog)"/></g>
+<g id="east-normal-center"><rect x="0" y="1760" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="1780.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-focus-center"><rect x="0" y="1804" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="1824.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-minimized-center"><rect x="0" y="1848" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="1868.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-attention-center"><rect x="0" y="1892" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="1912.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="east-normal-hover-center"><rect x="0" y="1936" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="1956.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-focus-hover-center"><rect x="0" y="1980" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="2000.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-minimized-hover-center"><rect x="0" y="2024" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="2044.0" rx="2.5" ry="3.2" fill="url(#light)"/></g>
+<g id="east-attention-hover-center"><rect x="0" y="2068" width="40" height="40" fill="#000" fill-opacity="0.001"/><ellipse cx="37.5" cy="2088.0" rx="2.5" ry="3.2" fill="url(#warm)"/></g>
+<g id="east-hover-center"><rect x="0" y="2112" width="40" height="40" fill="#000" fill-opacity="0.001"/></g>
+<g id="east-progress-center"><rect x="0" y="2156" width="40" height="40" rx="4" fill="url(#prog)"/></g>
+</svg>

@@ -1,0 +1,75 @@
+#!/usr/bin/python3
+"""Skeuopear's session pieces (Dock, desktop icons, Spotlight): when they run, and the switch an install command calls.
+    skeuopear-shell status            JSON: global theme, marker, which pieces run
+    skeuopear-shell active [--wait S] exit 0 when the pieces belong in this session (units' ExecCondition); with --wait,
+                                      keeps looking up to S seconds (the first login: plasmashell writes the marker
+                                      while it builds the new user's layout, a moment after our units are queued)
+    skeuopear-shell on | off          mark / unmark this user's layout as Skeuopear's and start / stop the pieces
+The pieces run only when BOTH hold: the global theme in use (kdeglobals [KDE] LookAndFeelPackage, the user's own value
+or the image default) is Skeuopear, and ~/.config/skeuopearrc [Shell] Layout=skeuopear. The marker is written by the
+Skeuopear layout script (look-and-feel contents/layouts), which Plasma runs only for a user with no desktop layout yet
+(a NEW user), or by `on`. So an existing user who rebases onto the image keeps their panels and gets no Dock over them.
+Never: edits a user's Plasma panels. Switching an existing user's panels (record, replace, revert) belongs to the
+install/revert command (R2T), which calls `on` / `off` after it has changed the layout.
+"""
+import json, os, subprocess, sys, time
+from pathlib import Path
+
+THEME = "Skeuopear"
+UNITS = ["skeuopear-dock.service", "skeuopear-desktop.service", "skeuopear-search.service"]
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+
+
+def read(file, group, key):
+    try:
+        r = subprocess.run(["kreadconfig6", "--file", file, "--group", group, "--key", key],
+                           capture_output=True, text=True, timeout=10)
+        return r.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def theme():
+    return read("kdeglobals", "KDE", "LookAndFeelPackage")
+
+
+def marked():
+    return read("skeuopearrc", "Shell", "Layout") == "skeuopear"
+
+
+def active():
+    return theme() == THEME and marked()
+
+
+def systemctl(*a):
+    return subprocess.run(["systemctl", "--user", *a], capture_output=True, text=True)
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd == "active":
+        wait = float(argv[argv.index("--wait") + 1]) if "--wait" in argv else 0
+        end = time.monotonic() + wait
+        while True:
+            if active():
+                return 0
+            if time.monotonic() >= end or theme() != THEME:
+                return 1
+            time.sleep(0.5)
+    if cmd in ("on", "off"):
+        subprocess.run(["kwriteconfig6", "--file", "skeuopearrc", "--group", "Shell", "--key", "Layout",
+                        *(["skeuopear"] if cmd == "on" else ["--delete"])], check=True)
+        r = systemctl("start" if cmd == "on" else "stop", *UNITS)
+        if r.returncode:
+            print(r.stderr.strip(), file=sys.stderr)
+        return r.returncode
+    if cmd == "status":
+        units = {u: systemctl("is-active", u).stdout.strip() for u in UNITS}
+        print(json.dumps({"theme": theme(), "marker": marked(), "active": active(), "units": units}, indent=1))
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
