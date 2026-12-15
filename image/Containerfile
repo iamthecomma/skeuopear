@@ -4,7 +4,7 @@
 # The build stage is the BASE ITSELF (not plain Fedora): a Qt/KDecoration/KWin plugin built on a newer Qt than the one
 # that loads it is refused (R1D trap), and Fedora's updates repo usually runs ahead of the last Kinoite compose. Building
 # on the base means headers = the libraries the image ships; the stage stops if installing the -devel packages would
-# change any package the base already has (then wait for the next Kinoite compose, or pin BASE to a digest).
+# change any Qt/KF6/KDecoration/KWin/Plasma/Wayland package the base already has (others, e.g. gettext, are only listed) (then wait for the next Kinoite compose, or pin BASE to a digest).
 # gen_dolphin also needs the base's own /usr/bin/dolphin. The final image still gets ONE added layer (the build output).
 ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
 
@@ -18,7 +18,10 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
       rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /base-rpms.txt; \
       dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); \
       rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /build-rpms.txt; \
-      drift=$(join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print $1 ": base " $2 " -> build " $3}'); \
+      drift=$(join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print $1 ": base " $2 " -> build " $3}' \
+        | grep -E '^(qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)' || true); \
+      join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print "note (not linked by our plugins): " $1 " " $2 " -> " $3}' \
+        | grep -v -E ' (qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)' || true; \
       if [ -n "$drift" ]; then echo "BASE/BUILD DRIFT: the -devel packages need newer runtime packages than the base has:"; \
         echo "$drift"; echo "A plugin built here would not load in the image. Retry when Kinoite catches up, or pin BASE."; exit 1; fi; \
       for c in $comps; do \

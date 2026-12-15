@@ -1,5 +1,5 @@
 # Fedora -devel packages the C++ build stage installs ON TOP OF THE BASE IMAGE (only when image/components.txt lists
-# something). The stage fails if installing them would change any package the base already has (Qt/KF/KWin drift).
+# something). The stage fails if installing them would change a Qt/KF6/KDecoration/KWin/Plasma/Wayland package of the base.
 cmake
 ninja-build
 gcc-c++
