@@ -29,6 +29,7 @@ class Zoom {
     }
 
     manage(w) {
+        this.expanded(w, w.geometry); // seed the shadow margins
         w.windowStartUserMovedResized.connect(w => { w.zoomUser = true; });
         w.windowFinishUserMovedResized.connect(w => { w.zoomUser = false; });
         w.windowFrameGeometryChanged.connect(this.changed.bind(this));
@@ -75,6 +76,22 @@ class Zoom {
         console.log("r1g_zoom: fullscreen " + on + " slid " + n);
     }
 
+    expanded(w, N) {
+        // KWin 6.8.4 reports a STALE expanded size right after un-full-screen (x/y new, size = full screen frame + shadow:
+        // E=[-5,27,1410,930] for a 500x350 frame, R1G3 fsdbg3) -> quad held too small, title bar cut. Rebuild the size from
+        // the shadow margins last seen consistent (left/top from the new x/y; right/bottom stored, else = left/top + 24).
+        const g = w.expandedGeometry;
+        const E = { x: g.x, y: g.y, width: g.width, height: g.height };
+        const mL = N.x - E.x, mT = N.y - E.y, mR = E.x + E.width - (N.x + N.width), mB = E.y + E.height - (N.y + N.height);
+        const ok = v => v >= 0 && v <= 150;
+        if (ok(mL) && ok(mT) && ok(mR) && ok(mB)) { if (mL + mT + mR + mB > 0) w.zoomMargins = [mL, mT, mR, mB]; return E; }
+        const m = (w.zoomMargins && ok(mL) && ok(mT)) ? [mL, mT, w.zoomMargins[2], w.zoomMargins[3]]
+                : ok(mL) && ok(mT) ? [mL, mT, mL, mT + 24] : [0, 0, 0, 0];
+        const R = { x: N.x - m[0], y: N.y - m[1], width: N.width + m[0] + m[2], height: N.height + m[1] + m[3] };
+        console.log("r1g_zoom: stale expandedGeometry " + JSON.stringify([E.x, E.y, E.width, E.height]) + " -> " + JSON.stringify([R.x, R.y, R.width, R.height]));
+        return R;
+    }
+
     slot(w) {
         const s = this.pool.find(p => p.window === w) || this.pool.find(p => p.window === null);
         if (s) s.window = w;
@@ -97,7 +114,8 @@ class Zoom {
         }
         const s = this.slot(w);
         if (!s) return;
-        const E = w.expandedGeometry, cr = w.contentsRect; // 6.8.4 EffectWindow: no clientGeometry/bufferGeometry
+        const cr = w.contentsRect; // 6.8.4 EffectWindow: no clientGeometry/bufferGeometry
+        const E = this.expanded(w, N);
         const C = { x: N.x + cr.x, y: N.y + cr.y, width: cr.width, height: cr.height };
         const pad = 40; // room for the drawn shadow
         const ux = Math.min(from.x, N.x) - pad, uy = Math.min(from.y, N.y) - pad;
