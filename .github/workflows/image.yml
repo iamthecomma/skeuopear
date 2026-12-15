@@ -32,10 +32,16 @@ jobs:
           df -h /
       - uses: actions/checkout@v4
       - name: Build image
+        timeout-minutes: 30
         run: |
+          # overlay or nothing: a silent fallback to vfs made one build 36 min instead of 1 (2026-12-15)
+          sudo mkdir -p /etc/containers
+          printf '[storage]\ndriver = "overlay"\nrunroot = "/run/containers/storage"\ngraphroot = "/var/lib/containers/storage"\n' | sudo tee /etc/containers/storage.conf
+          sudo podman info --format 'storage driver: {{.Store.GraphDriverName}}'
           sudo podman build -f image/Containerfile --build-arg REVISION=${{ github.sha }} -t localhost/skeuopear:ci .
           sudo podman images
       - name: Test (tests/run.sh)
+        timeout-minutes: 25
         run: PODMAN="sudo podman" tests/run.sh localhost/skeuopear:ci results
       - name: Keep results
         if: always()

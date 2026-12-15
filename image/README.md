@@ -5,9 +5,8 @@ bootc `Containerfile` FROM Fedora Kinoite 45; everything ships as system default
 
 | Stage | What |
 |---|---|
-| `data` | `generators/image_build.py` turns `design/tokens.json` into `/usr/share/...` + `/etc/xdg/...` (today: the colour scheme and its kdeglobals defaults) and `/usr/share/skeuopear/defaults.json` (what the fresh-user test expects) |
-| `cxx` | builds each CMake folder listed in `components.txt` (deps: `build-deps.txt`); empty list = skipped |
-| final | base + both outputs + `rootfs/` (ci-watch timer) + `bootc container lint` |
+| `build` (Fedora 45) | `generators/image_build.py` turns `design/tokens.json` into `/usr/share/...` + `/etc/xdg/...` (today: colour scheme + its kdeglobals defaults) and `/usr/share/skeuopear/defaults.json` (what the fresh-user test expects); builds each CMake folder in `components.txt` (deps: `build-deps.txt`; empty = skipped); adds `rootfs/` (ci-watch timer) |
+| final | Kinoite base + ONE added layer (the build output) + `bootc container lint` |
 
 Build locally: `podman build -f image/Containerfile -t localhost/skeuopear:dev .` then `tests/run.sh localhost/skeuopear:dev`.
 

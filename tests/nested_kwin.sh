@@ -9,7 +9,8 @@ OUT=${1:?outdir}; mkdir -p "$OUT"
 export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
 exec dbus-run-session -- bash -s "$OUT" <<'INNER'
 OUT=$1; SOCK=skeutest-$$; fail=0
-kwin_wayland --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
+KWIN=$(command -v kwin_wayland_test || command -v kwin_wayland)
+"$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
 for i in $(seq 60); do
   gdbus introspect --session --dest org.kde.KWin --object-path /KWin >/dev/null 2>&1 && break; sleep 0.5
