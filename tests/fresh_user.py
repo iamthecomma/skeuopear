@@ -195,6 +195,8 @@ icons = {}
 
 
 def png_px(f: Path) -> tuple[int, int]:
+    if not f.is_file():
+        return (0, 0)
     b = f.read_bytes()[:24]
     return (int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")) if b[:8] == b"\x89PNG\r\n\x1a\n" else (0, 0)
 

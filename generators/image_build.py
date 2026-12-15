@@ -102,15 +102,23 @@ def build(out: Path) -> dict:
         ctx = Ctx(root=ROOT, build=Path(td), T=Tokens(ROOT / "design/tokens.json"), picks=Picks(PICKS), id=ID, name=NAME,
                   desc="Skeuopear", version="0", license="GPL-3.0-or-later", authors=[])
         ctx.fragments = frags     # lnf puts the fragments' look keys (style, colours, frame) in the global theme too
+        built: list[str] = []
         for name in IMAGE_PARTS:
             parts_made = importlib.import_module(f"theme.parts.{name}").build(ctx)
-            made += parts_made
             for rel in parts_made:
                 if rel.startswith("_config/"):
                     raise SystemExit(f"{rel}: a part wrote user config; image parts declare ctx.defaults instead")
-                src, dst = Path(td) / rel, share / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst, **({"symlinks": True} if src.is_dir() else {}))
+            built += parts_made
+        made += built
+        # copied only after the LAST part: a later part may add to an earlier one's folder (icon_raster writes the PNGs
+        # into icons/<id>; until R2N each folder was copied right after its own part, so the image got the SVGs only)
+        for rel in built:
+            src, dst = Path(td) / rel, share / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if src.is_dir():   # cp -a keeps symlinks AND hard links (icon_raster's same-size twins); copytree splits them
+                subprocess.run(["cp", "-a", "--no-target-directory", str(src), str(dst)], check=True)
+            else:
+                shutil.copy2(src, dst)
         notes += ctx.notes
     expected: dict[str, dict[str, dict[str, str]]] = {}
     for where, keys in ctx.defaults:
