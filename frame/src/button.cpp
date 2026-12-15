@@ -16,7 +16,12 @@ Button::Button(DecorationButtonType type, KDecoration3::Decoration *decoration, 
     auto *d = static_cast<Decoration *>(decoration);
     const qreal box = d->recipe().diameter + 2; // bead + socket ring
     setGeometry(QRectF(0, 0, box, box));
-    connect(this, &DecorationButton::hoveredChanged, decoration, [decoration] {
+    // No button tooltips (decided, R1D limit): KDecoration asks KWin for one on every hover (its own hoveredChanged slot,
+    // connected in the base constructor, so it runs before this one); KWin waits its wake-up delay before showing it,
+    // and the hide request below cancels it. Hover and clicks are untouched.
+    connect(this, &DecorationButton::hoveredChanged, decoration, [this, decoration](bool hovered) {
+        if (hovered && !m_standalone)
+            decoration->requestHideToolTip();
         decoration->update();
     });
 }

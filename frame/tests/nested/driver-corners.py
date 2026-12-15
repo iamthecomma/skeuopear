@@ -5,7 +5,9 @@
 draw exactly the recipe's own corners. DRIVER=driver-corners.py run.sh skeuopear OUT. Pixel crops of the active window's
 four corners are compared (equal = no channel moves > 2):
   no file == 4/4 written live (--notify) == junk values ("abc", "nan", "") live == a fresh window after the file was
-  deleted; 12/0 live must DIFFER (the setting reaches open windows). Exit = number of failed checks; OUT/corners.txt.
+  deleted; 12/0 live must DIFFER (the setting reaches open windows). Every live transition is run three ways
+  (R2F): both keys with ONE notify, each key with its own notify (TWO, what users do), and a plain file edit (no
+  notify). Failures log each corner's largest channel difference. Exit = number of failed checks; OUT/corners.txt.
 Kills only what it started (S2)."""
 import os, subprocess, sys, time
 from PIL import Image, ImageChops
@@ -15,31 +17,45 @@ def kw(*a): return subprocess.run([PY, f"{HERE}/kw.py", *a], capture_output=True
 def js(s): kw("js", s)
 def spawn(*c): p = subprocess.Popen(list(c), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); procs.append(p); return p
 def place(t): js(f'for (const w of workspace.windowList()) if (w.caption == "{t}") {{ w.frameGeometry = {{x:{X}, y:{Y}, width:{W}, height:{H}}}; workspace.activeWindow = w; }}')
+MODE = ["two"]
 def write(top, bottom):
-    for k, v in (("TopCornerRadius", top), ("BottomCornerRadius", bottom)):
-        subprocess.run(["kwriteconfig6", "--notify", "--file", "skeuopearrc", "--group", "Frame", "--key", k, "--", v], check=True)
+    if MODE[0] == "plain":   # a text editor's save: no KConfig, no notify
+        tmp = RC + ".tmp"; open(tmp, "w").write(f"[Frame]\nBottomCornerRadius={bottom}\nTopCornerRadius={top}\n"); os.replace(tmp, RC); return
+    pairs = (("TopCornerRadius", top), ("BottomCornerRadius", bottom))
+    for i, (k, v) in enumerate(pairs):
+        notify = MODE[0] == "two" or i == len(pairs) - 1
+        subprocess.run(["kwriteconfig6", *(["--notify"] if notify else []), "--file", "skeuopearrc", "--group", "Frame", "--key", k, "--", v], check=True)
 def corners(name):
     time.sleep(SETTLE); p = f"{OUT}/{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB"); s = 28
     boxes = [(X - 4, Y - 4), (X + W - s + 4, Y - 4), (X - 4, Y + H - s + 4), (X + W - s + 4, Y + H - s + 4)]
     return [im.crop((x, y, x + s, y + s)) for x, y in boxes]
-def same(a, b): return all(max(c[1] for c in ImageChops.difference(i, j).getextrema()) <= 2 for i, j in zip(a, b))
+def diffs(a, b): return [max(c[1] for c in ImageChops.difference(i, j).getextrema()) for i, j in zip(a, b)]
+def same(a, b): return all(d <= 2 for d in diffs(a, b))
 log = []; bad = 0
-def check(name, ok):
+def check(name, ok, a=None, b=None):
     global bad
-    bad += not ok; log.append(f"{'ok  ' if ok else 'FAIL'} {name}"); print(log[-1], flush=True)
+    bad += not ok
+    why = f"  (max diff TL TR BL BR = {diffs(a, b)})" if not ok and a is not None else ""
+    log.append(f"{'ok  ' if ok else 'FAIL'} {name}{why}"); print(log[-1], flush=True)
+def same_chk(name, a, b): check(name, same(a, b), a, b)
 time.sleep(2)
 spawn(PY, f"{HERE}/backdrop.py"); time.sleep(2.5)
 js('for (const w of workspace.windowList()) if (w.caption == "backdrop") { w.keepBelow = true; w.frameGeometry = {x:0, y:0, width:1440, height:900}; }')
 check("no skeuopearrc at start", not os.path.exists(RC))
 a = spawn(PY, f"{HERE}/testwin.py", "Corners A", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners A")
 base = corners("c-nofile")
-write("4", "4"); check("4/4 written == no file (default 4/4)", same(base, corners("c-4-4")))
+write("4", "4"); same_chk("4/4 written == no file (default 4/4)", base, corners("c-4-4"))
 write("12", "0"); c12 = corners("c-12-0"); check("12/0 reaches the open window", not same(base, c12))
 check("12/0: top and bottom differ from each other's default", not same(base[:2], c12[:2]) and not same(base[2:], c12[2:]))
-for junk in ("abc", "nan", "", "-3x"):
-    tag = junk or "empty"
-    write("12", "0"); check(f"[{tag}] 12/0 again first", same(c12, corners(f"c-pre-{tag}")))
-    write(junk, junk); check(f"junk {junk!r} == recipe default", same(base, corners(f"c-junk-{tag}")))
+for mode in ("one", "two", "plain"):
+    MODE[0] = mode
+    write("4", "4"); same_chk(f"<{mode}> 4/4 live == default", base, corners(f"c-{mode}-4-4"))
+    write("12", "0"); same_chk(f"<{mode}> 12/0 live", c12, corners(f"c-{mode}-12-0"))
+    for junk in ("abc", "nan", "", "-3x"):
+        tag = junk or "empty"
+        write(junk, junk); same_chk(f"<{mode}> junk {junk!r} == recipe default", base, corners(f"c-{mode}-junk-{tag}"))
+        write("12", "0"); same_chk(f"<{mode}> [{tag}] 12/0 again", c12, corners(f"c-{mode}-pre-{tag}"))
+MODE[0] = "two"
 write("12", "0"); time.sleep(1)
 a.terminate(); a.wait(); time.sleep(1)
 os.remove(RC); check("file deleted", not os.path.exists(RC))

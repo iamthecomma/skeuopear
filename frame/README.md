@@ -25,9 +25,18 @@ container pinned to the host's Qt (`dnf --disablerepo=updates qt6-qtbase-devel` 
 ## User settings (skeuopearrc)
 `[Frame] TopCornerRadius` / `BottomCornerRadius` (px, 0–24, 0 = square corners) in `~/.config/skeuopearrc` (defaults may
 come from `/etc/xdg/skeuopearrc`). A missing key keeps the recipe's radius (Skeuopear: 4/4). They apply to every recipe and
-reach open windows at once when written through KConfig (`kwriteconfig6 --notify --file skeuopearrc --group Frame --key
-TopCornerRadius 8`, or the Settings UI); a plain file edit reaches windows opened afterwards. Maximised windows stay square.
+reach open windows within ~0.1 s, whether written through KConfig (`kwriteconfig6 --notify --file skeuopearrc --group Frame
+--key TopCornerRadius 8`, the Settings UI) or by a plain file edit: the plugin watches the file as well as KConfig's notify
+(a notify alone was lost now and then, R2F) and applies back-to-back writes as one change. Maximised windows stay square.
 Recipes with `corners.user: false` (konsole-crt) keep their own radii.
+
+## Recipe choice (frame.json)
+`skeuopear/frame.json` `{"recipe": "<name or path>", "apps": {...}}` is read along the config cascade: `$XDG_CONFIG_DIRS`
+(`/etc/xdg/skeuopear/frame.json`, the image's default) first, then `~/.config/skeuopear/frame.json`, whose keys win
+(`apps` maps merge app by app). `$SKEUOPEAR_FRAME_RECIPE` beats both (tests).
+
+## Window buttons
+No tooltips on the window buttons (decided): KDecoration asks KWin for one on every hover; the plugin cancels it.
 
 ## Per-app frames
 `recipes/per-app.json` picks a recipe by KWin's window class when the frame is created (see recipes/README.md).

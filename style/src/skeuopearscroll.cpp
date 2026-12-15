@@ -102,6 +102,9 @@ struct ScrollManager::Area {
     QTimer *gap = nullptr;
     double lastSet[2] = {0, 0};
     bool dolphin = false;
+    // an item view's own scroll modes before we forced ScrollPerPixel: put back on unpolish (style change)
+    bool modesForced = false;
+    QAbstractItemView::ScrollMode oldMode[2] = {QAbstractItemView::ScrollPerItem, QAbstractItemView::ScrollPerItem};
     explicit Area(const skeuoscroll::Params *p)
         : scroller(p)
     {
@@ -189,6 +192,11 @@ void ScrollManager::unregisterWidget(QWidget *w)
 {
     for (auto it = m_areas.begin(); it != m_areas.end(); ++it)
         if (it.value()->area == w) {
+            Area *a = it.value();
+            if (auto iv = qobject_cast<QAbstractItemView *>(w); iv && a->modesForced) { // unpolish only, not on destroy
+                iv->setHorizontalScrollMode(a->oldMode[0]);
+                iv->setVerticalScrollMode(a->oldMode[1]);
+            }
             forget(it.key());
             return;
         }
@@ -219,11 +227,14 @@ void ScrollManager::addArea(QAbstractScrollArea *area)
         inner = sub->viewport();
     if (!inner || m_areas.contains(inner))
         return;
+    Area *a = new Area(&m_params);
     if (auto iv = qobject_cast<QAbstractItemView *>(area)) { // the maths moves pixels; row steps cannot glide
+        a->modesForced = true;
+        a->oldMode[0] = iv->horizontalScrollMode();
+        a->oldMode[1] = iv->verticalScrollMode();
         iv->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         iv->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     }
-    Area *a = new Area(&m_params);
     a->area = area;
     a->filtered = inner;
     a->dolphin = area->inherits("KItemListContainer");

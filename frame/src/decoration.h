@@ -33,6 +33,7 @@ private:
     void updateBorders();
     void updateLayout();
     void updateShape();
+    void repaintWholeFrame();
     void setGroupHover(bool on);
     std::array<Corner, 4> corners() const;
     bool flush() const; // maximized: no corners, no side borders (unless the recipe keeps them)

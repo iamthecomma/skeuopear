@@ -16,6 +16,8 @@
 #include <array>
 #include <memory>
 
+class QTimer;
+
 namespace Skeuopear
 {
 
@@ -95,8 +97,9 @@ struct Recipe {
 // The frame outline with the recipe's four corners.
 QPainterPath framePath(const QRectF &r, const std::array<Corner, 4> &c);
 
-// Emits changed() when skeuopearrc [Frame] changes through KConfig (kwriteconfig6 --notify, Settings): open frames
-// then take currentRecipe() again. Plain file edits reach new frames (mtime check in currentRecipe()).
+// Emits changed() when the corner radii in ~/.config/skeuopearrc [Frame] change, through KConfig (kwriteconfig6
+// --notify, Settings) or a plain file edit; back-to-back writes give one changed(). Open frames then take
+// currentRecipe() again.
 class UserSettings : public QObject
 {
     Q_OBJECT
@@ -107,16 +110,20 @@ Q_SIGNALS:
 
 private:
     UserSettings();
+    void check();
     KConfigWatcher::Ptr m_watcher;
+    QTimer *m_settle = nullptr;
+    qreal m_top = -1, m_bottom = -1; // last radii seen (-1 = the recipe's own)
 };
 
-// Name or path from $SKEUOPEAR_FRAME_RECIPE, else ~/.config/skeuopear/frame.json {"recipe": ...}, else "skeuopear".
+// Name or path from $SKEUOPEAR_FRAME_RECIPE, else skeuopear/frame.json {"recipe": ...} (~/.config wins over
+// $XDG_CONFIG_DIRS, e.g. /etc/xdg), else "skeuopear".
 // User corner radii (skeuopearrc [Frame] TopCornerRadius/BottomCornerRadius) override the recipe's.
 // Cached by file mtime; "extends" merges the parent recipe first (deep merge, child wins).
 std::shared_ptr<const Recipe> currentRecipe();
 
 // Per-app recipe: windowClass ("resourceName resourceClass", e.g. "konsole org.kde.konsole") is looked up word by word
-// in frame.json "apps" {"org.kde.konsole": "konsole-crt"}, then in per-app.json of the recipe dirs; no match (or
+// in frame.json "apps" (merged along the cascade) {"org.kde.konsole": "konsole-crt"}, then in per-app.json of the recipe dirs; no match (or
 // $SKEUOPEAR_FRAME_APPS=off) = currentRecipe().
 std::shared_ptr<const Recipe> recipeFor(const QString &windowClass);
 QString recipeError();

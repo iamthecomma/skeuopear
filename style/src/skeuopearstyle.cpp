@@ -3962,6 +3962,13 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
 }
 
 //______________________________________________________________
+// Document-mode tabs are the Terminal grey strip, except inside a dialog: KPageDialog's tabbed face (Dolphin
+// Properties and other KDE dialogs) is a segmented control there, like the user's mod (R2DO-spec "Dialogs", R2F).
+static bool stripTabs(const QStyleOptionTab *tab, const QWidget *widget)
+{
+    return tab && tab->documentMode && !(widget && widget->window() && widget->window()->inherits("QDialog"));
+}
+
 QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
 {
     const auto tabOption(qstyleoption_cast<const QStyleOptionTab *>(option));
@@ -4006,6 +4013,12 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
 
     } else {
         size.rwidth() += widthIncrement;
+        if (hasText && !stripTabs(tabOption, widget)) { // segmented tabs draw their labels bold: room for the wider text
+            QFont bold = widget ? widget->font() : QApplication::font();
+            bold.setBold(true);
+            const QString text = QString(tabOption->text).remove(QLatin1Char('&'));
+            size.rwidth() += std::max(0, QFontMetrics(bold).horizontalAdvance(text) - tabOption->fontMetrics.horizontalAdvance(text));
+        }
         if (hasIcon && !hasText) {
             size = size.expandedTo(QSize(0, minHeight));
         } else {
@@ -7426,7 +7439,11 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
         // at 1x). The generic cap-centring in drawItemText guessed Qt's baseline 1 px high for this rect and left the
         // labels 2 px low (review 2, R2-2: "Files / General / Sharing not aligned on the y axis"), so they are drawn here.
         qreal segBaseline = -1;
-        if (!tab->documentMode && !verticalTabs && !tab->text.isEmpty()) {
+        const QFont plainFont = painter->font(); // put back after the bold label (pss saves only for vertical tabs)
+        if (!stripTabs(tab, widget) && !verticalTabs && !tab->text.isEmpty()) {
+            QFont bold = painter->font(); // segmented tab labels are bold (the user's mod, R2DO-spec "Dialogs")
+            bold.setBold(true);
+            painter->setFont(bold);
             const QFontMetricsF fm(painter->font());
             const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
             const qreal h = Tokens::sizeControlH;
@@ -7448,7 +7465,7 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
         // labels take the face's own text tokens: bright on the selected tab, dim grey on the others. An app's own tab
         // tint (Konsole's activity blue) would read as a link on grey; the dim grey replaces it.
         QPalette labelPalette = tab->palette;
-        if (tab->documentMode) {
+        if (stripTabs(tab, widget)) {
             const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
             labelPalette.setColor(role, (tab->state & State_Selected) ? Tokens::terminalText : Tokens::terminalTabTextDim);
         }
@@ -7456,12 +7473,16 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             const QFontMetricsF fm(painter->font());
             const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
             const QPen oldPen = painter->pen();
-            painter->setPen(QPen(labelPalette.brush(role), oldPen.widthF()));
+            if (tab->state & State_Selected) // white on the blue selected segment
+                painter->setPen(QPen(Face::textColor(Face::Kind::Default, tab->state & State_Enabled), oldPen.widthF()));
+            else
+                painter->setPen(QPen(labelPalette.brush(role), oldPen.widthF()));
             const int flags = Qt::AlignHCenter | Qt::AlignTop | Qt::TextSingleLine
                 | ((_mnemonics->enabled() && (alignment & Qt::TextShowMnemonic)) ? Qt::TextShowMnemonic : Qt::TextHideMnemonic);
             // with AlignTop Qt puts the first line's baseline at top + ascent (unrounded), then snaps the glyphs
             painter->drawText(QRectF(tr.left(), segBaseline - fm.ascent(), tr.width(), fm.height() + 2), flags, tab->text);
             painter->setPen(oldPen);
+            painter->setFont(plainFont);
         } else
         proxy()->drawItemText(painter,
                               tr,
@@ -7632,7 +7653,7 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
 
     // Skeuopear: document-mode tabs = Terminal grey strip (D2 look B); other tabs = one centred segmented control
     {
-        if (tabOption->documentMode) {
+        if (stripTabs(tabOption, widget)) {
             Face::documentTab(painter, rect, selected, hovered && !selected, isLast);
             return true;
         }
@@ -7643,7 +7664,9 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
             st.activeWindow = option->state & State_Active;
             const qreal h = Tokens::sizeControlH;
             const QRectF seg(rect.left(), std::round(rect.center().y() - h / 2.0 + 0.5), rect.width(), h);
-            Face::segment(painter, seg, Tokens::radiusTabs, (selected || down) ? Face::Kind::Selected : Face::Kind::Control, st, isFirst, isLast, !isLast);
+            // the user's Mountain Lion mod (R2DO-spec "Dialogs"): the selected segment is the blue accent face, like the
+            // default button; labels bold (drawTabBarTabLabelControl, width in tabBarTabSizeFromContents)
+            Face::segment(painter, seg, Tokens::radiusTabs, (selected || down) ? Face::Kind::Default : Face::Kind::Control, st, isFirst, isLast, !isLast);
             return true;
         }
     }

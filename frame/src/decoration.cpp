@@ -101,6 +101,7 @@ bool Decoration::init()
         setShadow(shadowFor(m_recipe, window()->isActive()));
         m_barKey.clear();
         updateAll();
+        repaintWholeFrame();
     });
 
     const Recipe &r = *m_recipe;
@@ -131,6 +132,18 @@ void Decoration::updateAll()
     updateLayout();
     updateShape();
     update();
+}
+
+// KWin repaints only part of the window when the corner radius changes: after 4 → 0 the 3 px outside the old bottom
+// arc kept what was behind them (R2F, nested, bottom-right). Taking the outline item away and making it again damages
+// its whole rect, i.e. the full frame; done on the next event-loop turn, after KWin has taken the new radius.
+void Decoration::repaintWholeFrame()
+{
+    QTimer::singleShot(0, this, [this] {
+        setBorderOutline(KDecoration3::BorderOutline());
+        updateShape();
+        update();
+    });
 }
 
 void Decoration::updateBorders()
