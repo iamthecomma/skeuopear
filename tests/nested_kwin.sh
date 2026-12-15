@@ -9,10 +9,14 @@ OUT=${1:?outdir}; mkdir -p "$OUT"
 export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
 exec dbus-run-session -- bash -s "$OUT" <<'INNER'
 OUT=$1; SOCK=skeutest-$$; fail=0
-KWIN=$(command -v kwin_wayland_test || command -v kwin_wayland)
-export QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_*.debug=true;qt.qpa.*=true"
+unset DISPLAY XAUTHORITY
+# spectacle picks KWin's own screenshot interface only in a KDE session; on-demand D-Bus services draw on the nested KWin
+export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true
+dbus-update-activation-environment WAYLAND_DISPLAY="$SOCK" XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true 2>/dev/null
+KWIN=/usr/libexec/skeuopear-test/kwin_wayland; [ -x "$KWIN" ] || KWIN=$(command -v kwin_wayland)
+export QT_FORCE_STDERR_LOGGING=1
 { echo "uid=$(id -u) runtime=$XDG_RUNTIME_DIR dri=$(ls /dev/dri 2>&1 | tr '\n' ' ')"; } > "$OUT/kwin-env.txt"
-"$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
+KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_LOGGING_RULES="kwin_*.debug=true" "$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
 for i in $(seq 60); do
   gdbus introspect --session --dest org.kde.KWin --object-path /KWin >/dev/null 2>&1 && break; sleep 0.5

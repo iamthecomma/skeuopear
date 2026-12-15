@@ -1,6 +1,6 @@
 # Test layer over a built Skeuopear image: adds what the harness needs (never shipped).
-# kwin_wayland carries a file capability (cap_sys_nice) an unprivileged container user cannot exec: the copy has none.
+# kwin_wayland carries a file capability (cap_sys_nice) an unprivileged container user cannot exec: the copy has none (same file name: KWin's QPA plugin only loads in a binary called kwin_wayland).
 ARG IMAGE=localhost/skeuopear:dev
 FROM ${IMAGE}
 RUN dnf5 -y install --setopt=install_weak_deps=False python3-pyside6 dbus-daemon && dnf5 clean all && \
-    cp /usr/bin/kwin_wayland /usr/bin/kwin_wayland_test
+    mkdir -p /usr/libexec/skeuopear-test && cp /usr/bin/kwin_wayland /usr/libexec/skeuopear-test/kwin_wayland
