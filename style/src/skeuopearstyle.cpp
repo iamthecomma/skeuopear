@@ -7,6 +7,7 @@
 
 #include "skeuopearstyle.h"
 #include "skeuopearface.h"
+#include "skeuopearopticalsize.h"
 #include "skeuopeartokens.h"
 
 #include "skeuopearanimations.h"
@@ -4664,6 +4665,58 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
     stateProperties["hasNeutralHighlight"] = hasNeutralHighlight;
     stateProperties["isActiveWindow"] = widget ? widget->isActiveWindow() : true;
 
+    const auto toolButton = qobject_cast<const QToolButton *>(widget);
+    const auto toolBar = toolButton ? qobject_cast<const QToolBar *>(toolButton->parentWidget()) : nullptr;
+    if (toolBar && flat && toolBar->orientation() == Qt::Horizontal) {
+        // Skeuopear: Mac toolbar buttons always show their band face; neighbours that belong together (back/forward,
+        // one exclusive action group) join into one segmented control
+        const auto joined = [toolButton](const QWidget *other) {
+            const auto b = qobject_cast<const QToolButton *>(other);
+            if (!b || !b->isVisible() || b == toolButton || !b->defaultAction() || !toolButton->defaultAction()) {
+                return false;
+            }
+            const auto a1 = toolButton->defaultAction(), a2 = b->defaultAction();
+            if (a1->actionGroup() && a1->actionGroup() == a2->actionGroup()) {
+                return true;
+            }
+            const QSet<QString> pair{QStringLiteral("go_back"), QStringLiteral("go_forward")};
+            return pair.contains(a1->objectName()) && pair.contains(a2->objectName());
+        };
+        const QRect g = toolButton->geometry();
+        const int gap = 4;
+        bool left = false, right = false;
+        for (const auto child : toolBar->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
+            if (!joined(child)) {
+                continue;
+            }
+            const QRect o = child->geometry();
+            if (std::abs(o.right() + 1 - g.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
+                left = true;
+            }
+            if (std::abs(g.right() + 1 - o.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
+                right = true;
+            }
+        }
+        Face::Kind kind = down && enabled ? Face::Kind::Pressed : (checked ? Face::Kind::Selected : Face::Kind::Band);
+        Face::State st;
+        st.enabled = enabled;
+        st.hovered = hovered && !down;
+        st.activeWindow = widget->isActiveWindow();
+        // toolbar spacing is 0 (Metrics::ToolBar_ItemSpacing): joined faces touch, free sides keep 3 px air
+        QRectF r(baseRect);
+        if (!left) {
+            r.setLeft(r.left() + 3);
+        }
+        if (!right) {
+            r.setRight(r.right() - 3);
+        }
+        Face::segment(painter, r.adjusted(0, 1, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
+        if (painter->hasClipping()) {
+            painter->setClipping(false);
+        }
+        return true;
+    }
+
     _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, bgAnimation, penAnimation);
     if (painter->hasClipping()) {
         painter->setClipping(false);
@@ -5736,8 +5789,18 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
             }
 
             const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
-            const QPixmap pixmap = _helper->coloredIcon(toolButtonOption->icon, toolButtonOption->palette, iconSize, dpr, iconMode, iconState);
-            drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
+            if (widget && qobject_cast<const QToolBar *>(widget->parentWidget()) && iconSize.width() == iconSize.height()) {
+                // Skeuopear: toolbar symbols at even optical size (R1L2 rule G), recentred on their visible box
+                const auto fit = Optical::fit(toolButtonOption->icon, iconSize.width());
+                const int side = std::lround(iconSize.width() * fit.scale);
+                const QPixmap pixmap = _helper->coloredIcon(toolButtonOption->icon, toolButtonOption->palette, QSize(side, side), dpr, iconMode, iconState);
+                const QPointF c = QRectF(iconRect).center();
+                const QPoint topLeft(std::lround(c.x() - fit.centre.x() * side), std::lround(c.y() - fit.centre.y() * side));
+                painter->drawPixmap(QRect(topLeft, QSize(side, side)), pixmap);
+            } else {
+                const QPixmap pixmap = _helper->coloredIcon(toolButtonOption->icon, toolButtonOption->palette, iconSize, dpr, iconMode, iconState);
+                drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
+            }
         }
     }
 

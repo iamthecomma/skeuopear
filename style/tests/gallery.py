@@ -6,7 +6,7 @@ Run: QT_STYLE_OVERRIDE=Skeuopear python3 style/tests/gallery.py out.png [scale]
 """
 import sys
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QKeySequence, QStandardItemModel, QStandardItem, QIcon
+from PySide6.QtGui import QActionGroup, QAction, QKeySequence, QStandardItemModel, QStandardItem, QIcon
 from PySide6.QtWidgets import (QApplication, QWidget, QGridLayout, QVBoxLayout, QHBoxLayout, QPushButton, QCheckBox,
     QRadioButton, QComboBox, QLineEdit, QSpinBox, QSlider, QProgressBar, QTabWidget, QGroupBox, QTreeView, QLabel,
     QToolButton, QMenu, QScrollBar, QButtonGroup, QDialogButtonBox, QToolBar, QMainWindow, QStatusBar)
@@ -20,13 +20,17 @@ def build():
     st = win.style()
     for name, icon in (('Back', 'go-previous'), ('Forward', 'go-next')):
         a = QAction(QIcon.fromTheme(icon), name, win)
+        a.setObjectName('go_back' if name == 'Back' else 'go_forward')  # KStandardAction names: joined as a pair
         tb.addAction(a)
     tb.addSeparator()
+    views = QActionGroup(win)
     for name, icon in (('Icons', 'view-list-icons'), ('Details', 'view-list-details')):
         a = QAction(QIcon.fromTheme(icon), name, win)
         a.setCheckable(True)
         a.setChecked(name == 'Icons')
+        views.addAction(a)
         tb.addAction(a)
+    tb.addAction(QAction(QIcon.fromTheme('edit-find'), 'Search', win))
     win.addToolBar(tb)
     root = QWidget()
     g = QGridLayout(root)
