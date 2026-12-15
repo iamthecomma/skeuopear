@@ -41,7 +41,8 @@ def win(title, fill=None):
 time.sleep(2)
 spawn(PY, f"{HERE}/backdrop.py"); time.sleep(2.5)
 js('for (const w of workspace.windowList()) if (w.caption == "backdrop") { w.keepBelow = true; w.frameGeometry = {x:0, y:0, width:1440, height:900}; }')
-log.append("effects: " + subprocess.run(["qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.activeEffects"], capture_output=True, text=True).stdout.replace("\n", " "))
+import dbus
+log.append("effects: " + " ".join(str(e) for e in dbus.SessionBus().get_object("org.kde.KWin", "/Effects").Get("org.kde.kwin.Effects", "activeEffects", dbus_interface="org.freedesktop.DBus.Properties")))
 a = win("P-default"); dump("p1-nofile-4-4")
 write("12", "0"); dump("p2-live-12-0")
 a.terminate(); a.wait(); time.sleep(1)
