@@ -45,9 +45,27 @@ struct Ornament {
     QJsonObject p;
 };
 
+// "crt": the window drawn as a monitor case (Konsole, review 2 R2-4 case A): a case-coloured frame with the title on
+// it, a sunk bezel round the client, a chin with vents and a power LED. Inactive = the case greyer, LED off.
+struct Crt {
+    bool on = false;
+    QList<QPair<qreal, QColor>> caseStops, bezelStops; // vertical gradients (whole window / bezel ring)
+    QColor edge, shine, bezelEdge, screenEdge;
+    qreal edgeWidth = 1.5, bezelRadius = 9;
+    int vents = 6;
+    qreal ventX = 18, ventW = 3, ventH = 10, ventGap = 7;
+    QColor vent, ventShine;
+    qreal ledX = 22, ledR = 4.5;
+    QColor ledHi, led, ledLo, ledOff;
+    qreal inactiveDesaturate = 0.45, inactiveDarken = 0.06;
+};
+
 struct Recipe {
     QString id, name, file;
     qreal titlebar = 24, resizeOnly = 4, hairline = 1;
+    qreal bezel = 0; // metrics.bezel: extra border on all four sides, between the frame and the client
+    bool keepMaximized = false; // metrics.maximized "keep": borders stay when maximised (corners go square)
+    bool userCorners = true; // corners.user false: skeuopearrc corner radii do not apply
     QMarginsF border; // left, top(unused: titlebar), right, bottom
     std::array<Corner, 4> corners; // top-left, top-right, bottom-right, bottom-left (KDecoration3::BorderRadius order)
     StateSpec active, inactive;
@@ -67,6 +85,7 @@ struct Recipe {
     QMap<QString, QColor> glyph;
     bool blur = false;
     QList<Ornament> ornaments;
+    Crt crt;
     QJsonObject raw;
 
     const StateSpec &state(bool isActive) const { return isActive ? active : inactive; }
@@ -95,6 +114,11 @@ private:
 // User corner radii (skeuopearrc [Frame] TopCornerRadius/BottomCornerRadius) override the recipe's.
 // Cached by file mtime; "extends" merges the parent recipe first (deep merge, child wins).
 std::shared_ptr<const Recipe> currentRecipe();
+
+// Per-app recipe: windowClass ("resourceName resourceClass", e.g. "konsole org.kde.konsole") is looked up word by word
+// in frame.json "apps" {"org.kde.konsole": "konsole-crt"}, then in per-app.json of the recipe dirs; no match (or
+// $SKEUOPEAR_FRAME_APPS=off) = currentRecipe().
+std::shared_ptr<const Recipe> recipeFor(const QString &windowClass);
 QString recipeError();
 
 } // namespace Skeuopear

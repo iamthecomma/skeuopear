@@ -23,6 +23,10 @@ void drawOrnaments(QPainter *p, const Recipe &r, bool active, const QRectF &win,
 qreal ornamentReach(const Recipe &r); // how far ornaments stick out of the window (px)
 qreal ornamentInward(const Recipe &r); // how far shadow-layer ornaments reach along the edges from a corner
 
+// The "crt" case (recipe.crt): case fill + edge over the window outline, sunk bezel round client, chin vents + LED.
+// win = window outline, c = its corners (already square when maximised), client = the client's rect.
+void drawCrtCase(QPainter *p, const Recipe &r, bool active, const QRectF &win, const std::array<Corner, 4> &c, const QRectF &client);
+
 std::shared_ptr<KDecoration3::DecorationShadow> shadowFor(const std::shared_ptr<const Recipe> &r, bool active);
 
 } // namespace Skeuopear
