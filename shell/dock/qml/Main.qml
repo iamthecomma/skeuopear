@@ -26,15 +26,19 @@ Item {
         Translate { y: root.edge === "bottom" ? root.height : 0 }
     ]
 
-    // sizes (the Plasma Dock's, measured 2026-11-25: 49 px thick, a 6 px lane for the light, 8 px at both ends)
+    // sizes: 49 px thick (the Plasma Dock's, measured 2026-11-25, so windows keep their places)
+    // ONE padding model for every edge (review 2, R2-7): the icon box sits centred across the slab, `pad` from the slab's
+    // edge on both sides, and the first and last icon are `pad` from the slab's ends too. The launch light sits inside
+    // the outer pad, on the screen-edge side. (Before: a 6 px light lane pushed the icons 5 px from the inner edge, the
+    // Trash's ring touched it, and the ends had 14 px: left/right/bottom all looked off.)
     readonly property int thickness: dockWindow.thickness
     readonly property int slabWidth: thickness - 1
-    readonly property int lane: 6
+    readonly property int pad: 8
     readonly property real lightX: 3
-    readonly property real iconX: lane + (slabWidth - lane) / 2
-    readonly property int ends: 8
+    readonly property real iconX: slabWidth / 2
     readonly property int margin: 9              // between the slab and the menu bar / the screen's bottom
     readonly property int fullPlace: 44
+    readonly property real iconShare: 0.727      // icon size / place size (32 of 44 at full size)
     readonly property int dividerHeight: 13
     // shrink to fit when crowded (the Mac's behaviour): every place the same size, the Launchpad's too
     // places counted by how open they are: a place opening or closing counts by its fraction, so the fit and the
@@ -49,11 +53,14 @@ Item {
         return s;
     }
     readonly property real places: appearTotal + 2
-    readonly property real room: along - dockWindow.topInset - 2 * margin - 2 * ends - dividerHeight
+    // the length the places and both ends share: places * place + 2 * ends, where ends = pad - (place - icon) / 2
+    readonly property real room: along - dockWindow.topInset - 2 * margin - dividerHeight
     // continuous, so a crowded Dock re-fits in one smooth motion; each icon snaps its own position to whole pixels
     // (DockItem), so they stay sharp without the column stepping as a block
-    readonly property real place: Math.max(20, Math.min(fullPlace, room / Math.max(1, places)))
-    readonly property real iconSize: { const s = Math.round(place * 0.727); return s % 2 ? s + 1 : s; }
+    readonly property real place: Math.max(20, Math.min(fullPlace, (room - 2 * pad) / Math.max(1, places - (1 - iconShare))))
+    readonly property real iconSize: { const s = Math.round(place * iconShare); return s % 2 ? s + 1 : s; }
+    // from the slab's end to the first place's edge: the icon then sits `pad` from the end, as from the sides
+    readonly property real ends: Math.max(0, pad - (place - iconSize) / 2)
     readonly property int iconSource: 64          // rasterised once; scaled on the GPU while the Dock resizes
 
     // the column of places, centred in the free height (grows and shrinks from its centre, like the Mac's side Dock)
