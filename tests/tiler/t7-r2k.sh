@@ -1,3 +1,4 @@
+# tiler: default-off
 # R2K (review 2, R2-7t): off by default · on per desktop · 1-6 grid (5th/6th halve the bottom quarters) · 7th floats on top
 # · on/off + layout per desktop survive a KWin restart (saved in $XDG_CONFIG_HOME/skeuopear-tilerrc).
 D=$K/dump.sh; I="python3 $K/input.py"; S="python3 $K/kw.py shot"
