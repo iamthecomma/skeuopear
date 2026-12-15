@@ -76,6 +76,22 @@ if want("open"):
 if want("save"):
     p = spawn(["kdialog", "--title", "Save As", "--getsavefilename", f"{HOME}/Documents/Untitled.txt"]); time.sleep(5)
     place("save as", 220, 110, 1000, 640); shot("save", (220, 110, 1000, 640)); stop(p)
+def action(app, proc, name):
+    """RVH: trigger a KXmlGui action through the window's D-Bus interface (no keys in the nested session)"""
+    subprocess.run(["gdbus", "call", "--session", "--dest", f"org.kde.{app}-{proc.pid}", "--object-path",
+                    f"/{app}/MainWindow_1", "--method", "org.kde.KMainWindow.activateAction", name],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+
+
+# RVH: two more KDE dialogs with tab bars (segmented, blue selected segment inside dialogs)
+if want("konsole-profile"):
+    k = spawn(["konsole", "--separate", "--workdir", HOME]); time.sleep(5)
+    action("konsole", k, "edit-current-profile"); time.sleep(4)
+    place("edit profile", 220, 110, 1000, 640); shot("konsole-profile", (220, 110, 1000, 640)); stop(k)
+if want("kwrite-config"):
+    k = spawn(["kwrite", f"{HOME}/Documents/Notes.txt"]); time.sleep(5)
+    action("kwrite", k, "options_configure"); time.sleep(4)
+    place("configure", 220, 110, 1000, 640); shot("kwrite-config", (220, 110, 1000, 640)); stop(k)
 bd.terminate()
 for p in procs:
     if p.poll() is None:
