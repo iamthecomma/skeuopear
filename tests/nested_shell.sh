@@ -10,7 +10,7 @@
 set -u
 OUT=${1:?outdir}; mkdir -p "$OUT"
 export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
-exec dbus-run-session -- bash -s "$OUT" <<'INNER'
+exec timeout -k 10 300 dbus-run-session -- bash -s "$OUT" <<'INNER'
 OUT=$1; SOCK=skeushell-$$; fail=0; W=${SHELL_W:-1280}; H=${SHELL_H:-800}
 unset DISPLAY XAUTHORITY
 export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland
@@ -79,14 +79,14 @@ sleep 8
 for p in "${PIDS[@]}"; do kill -0 "$p" 2>/dev/null || { note "FAIL a session program exited early (pid $p; see skeuopear-*.log)"; fail=1; }; done
 shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >/dev/null 2>&1 && note "screenshot: $1" || note "screenshot: $1 failed (spectacle)"; }
 shot desktop.png
-r=$(gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle 2>&1)
+r=$(timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle 2>&1)
 note "Spotlight Toggle over D-Bus: ${r:-ok}"; sleep 3
-gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Query "Konsole" >/dev/null 2>&1; sleep 3
+timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Query "Konsole" >/dev/null 2>&1; sleep 3
 shot spotlight.png
-gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle >/dev/null 2>&1; sleep 1
+timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle >/dev/null 2>&1; sleep 1
 GREET=/usr/libexec/kscreenlocker_greet
 if [ -x "$GREET" ]; then
-  "$GREET" --testing >"$OUT/greeter.log" 2>&1 & GR=$!; sleep 8; shot lock.png; kill $GR 2>/dev/null; wait $GR 2>/dev/null
+  "$GREET" --testing >"$OUT/greeter.log" 2>&1 & GR=$!; sleep 8; shot lock.png; kill -9 $GR 2>/dev/null
 else note "no $GREET"; fi
 # script errors: QML/JS errors from plasmashell (layout script, widgets) and KWin scripts/effects
 pat='(TypeError|ReferenceError|SyntaxError|is not a function|is not defined|Error during|script error|Script error|qml: .*[Ee]rror|\.qml:[0-9]+:.*[Ee]rror|\.js:[0-9]+)'
@@ -94,7 +94,7 @@ grep -E "$pat" "$OUT/plasmashell.log" > "$OUT/plasmashell-errors.txt"
 grep -E "$pat" "$OUT/kwin.log" > "$OUT/kwin-errors.txt"
 note "plasmashell script errors: $(wc -l < "$OUT/plasmashell-errors.txt") · KWin script errors: $(wc -l < "$OUT/kwin-errors.txt")"
 [ -s "$OUT/plasmashell-errors.txt" ] || [ -s "$OUT/kwin-errors.txt" ] && fail=1
-kill "${PIDS[@]}" $PS 2>/dev/null; sleep 1; kill $KW 2>/dev/null; wait 2>/dev/null
+kill "${PIDS[@]}" $PS 2>/dev/null; sleep 2; kill -9 "${PIDS[@]}" $PS 2>/dev/null; kill $KW 2>/dev/null; sleep 1; kill -9 $KW 2>/dev/null
 note "result: $([ $fail = 0 ] && echo ok || echo FAIL)"
 exit $fail
 INNER

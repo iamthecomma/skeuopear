@@ -39,7 +39,7 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/gtk; ch
   runuser -u skeutest -- env $U /repo/tests/gtk4_assets.sh /out/gtk" > "$OUT/gtk.txt" 2>&1 \
   && note "ok   6 GTK 3 + GTK 4 title-bar images" || { note "FAIL 6 GTK title-bar images (gtk.txt, gtk/)"; fails=$((fails+1)); }
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/shell; chown skeutest /out/shell; \
-  runuser -u skeutest -- env $U /repo/tests/nested_shell.sh /out/shell" > "$OUT/shell.txt" 2>&1 \
+  timeout -k 10 360 runuser -u skeutest -- env $U /repo/tests/nested_shell.sh /out/shell" > "$OUT/shell.txt" 2>&1 \
   && note "ok   7 nested shell (fresh user's first desktop)" || { note "FAIL 7 nested shell (shell/, shell.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails
