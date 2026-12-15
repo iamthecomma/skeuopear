@@ -1,0 +1,9 @@
+[Global]
+IconName=user-trash
+Comment=Background delete
+
+[Event/deleteFailed]
+Name=Delete failed
+Comment=Moving items to the Trash or deleting them failed
+Action=Popup
+Urgency=Normal

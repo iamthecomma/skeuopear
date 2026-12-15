@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.skeuopear.Delete
+Exec=/usr/bin/skeuopear-delete --daemon
+SystemdService=skeuopear-delete.service

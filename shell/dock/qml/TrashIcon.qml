@@ -26,6 +26,39 @@ Item {
         mipmap: true
         layer.enabled: mouse.pressed || drop.containsDrag
         layer.effect: MultiEffect { brightness: mouse.pressed ? -0.35 : -0.2 }
+
+        // a slow delete (the helper publishes progress only after 2 s): a thin ring around the bin fills clockwise
+        // from the top (pack D3 "lixo" a). Child of the icon, so it stays upright with it on every edge.
+        Canvas {
+            id: ring
+            anchors.centerIn: parent
+            width: parent.width + 8
+            height: width
+            opacity: deleter.active ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            property real shown: deleter.fraction
+            Behavior on shown { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+            onShownChanged: requestPaint()
+            onVisibleChanged: requestPaint()
+            onPaint: {
+                const c = getContext("2d");
+                c.reset();
+                const r = width / 2 - 2, cx = width / 2, cy = height / 2;
+                c.lineWidth = 2.5;
+                c.lineCap = "round";
+                c.strokeStyle = Qt.rgba(0, 0, 0, 0.45);          // the track
+                c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.stroke();
+                c.strokeStyle = Qt.rgba(1, 1, 1, 0.10);          // its lit rim
+                c.lineWidth = 1;
+                c.beginPath(); c.arc(cx, cy, r + 1.5, 0, 2 * Math.PI); c.stroke();
+                if (shown > 0.005) {
+                    c.lineWidth = 2.5;
+                    c.strokeStyle = bin.dock.skin.lightCore;
+                    c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, shown)); c.stroke();
+                }
+            }
+        }
     }
     MouseArea {
         id: mouse
@@ -46,7 +79,8 @@ Item {
         anchors.fill: parent
         onEntered: d => { d.accepted = d.hasUrls; }
         onDropped: d => {
-            trash.moveToTrash(d.urls.map(u => u.toString()));
+            const urls = d.urls.map(u => u.toString());
+            if (!deleter.trash(urls)) trash.moveToTrash(urls);   // the background helper first (never blocks)
             d.acceptProposedAction();
         }
     }

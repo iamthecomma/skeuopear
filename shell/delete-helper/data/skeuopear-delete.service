@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=Skeuopear background delete helper
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.skeuopear.Delete
+ExecStart=/usr/bin/skeuopear-delete --daemon
+Slice=background.slice
+Restart=no

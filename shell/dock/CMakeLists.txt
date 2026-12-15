@@ -29,7 +29,7 @@ qt_add_executable(macdock
     src/dockmodel.cpp src/dockmodel.h
     src/dockwindow.cpp src/dockwindow.h
     src/folderwatch.cpp src/folderwatch.h
-    src/iconprovider.cpp src/iconprovider.h src/iconsize.cpp src/iconsize.h
+    src/iconprovider.cpp src/iconprovider.h src/iconsize.cpp src/iconsize.h src/deleteprogress.cpp src/deleteprogress.h
     src/launchpadhost.cpp src/launchpadhost.h
     src/chipprovider.cpp src/chipprovider.h
 )

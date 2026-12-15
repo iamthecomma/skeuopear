@@ -3,6 +3,7 @@
 // closing an app look as good as opening one).
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Window
 
 Item {
     id: item
@@ -78,6 +79,12 @@ Item {
         onTriggered: {
             const r = icon.mapToItem(null, 0, 0, icon.width, icon.height);   // through the edge transform
             dockModel.setIconRect(item.index, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height));
+            if (item.isLaunchpad) { // Launchpad's icons fly out of here (pack D4 B / D5): its centre on screen
+                const ox = dockWindow.edge === "right" ? Screen.width - dockWindow.width : 0;
+                const oy = Screen.height - dockWindow.height;
+                shared.launchpadX = Math.round(ox + r.x + r.width / 2);
+                shared.launchpadY = Math.round(oy + r.y + r.height / 2);
+            }
         }
     }
     Connections {

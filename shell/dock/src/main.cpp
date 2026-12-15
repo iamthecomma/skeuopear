@@ -16,6 +16,8 @@
 #include "dockwindow.h"
 #include "folderwatch.h"
 #include "iconprovider.h"
+#include "deleteprogress.h"
+#include <QQmlPropertyMap>
 #include "launchpadhost.h"
 #include "windowtracker.h"
 
@@ -105,6 +107,13 @@ int main(int argc, char **argv)
     ctx->setContextProperty(QStringLiteral("dockWindow"), &window);
     ctx->setContextProperty(QStringLiteral("downloads"), &downloads);
     ctx->setContextProperty(QStringLiteral("trash"), &trash);
+    // values both windows share (same QML engine): where the Dock's Launchpad icon is on screen, for the fly-out
+    QQmlPropertyMap shared;
+    shared.insert(QStringLiteral("launchpadX"), -1);
+    shared.insert(QStringLiteral("launchpadY"), -1);
+    ctx->setContextProperty(QStringLiteral("shared"), &shared);
+    DeleteProgress deleter;
+    ctx->setContextProperty(QStringLiteral("deleter"), &deleter);
     QString skin = args.value(skinOpt);
     if (skin.isEmpty()) {
         // the global theme picks the skin: Pearluminium (and its old id, Pear Aluminium) or Mountain Lion

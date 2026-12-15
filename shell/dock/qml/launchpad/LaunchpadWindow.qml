@@ -1100,16 +1100,29 @@ Window {
             // the table: the apps ride on the felt (moved by tableOpen/tableClose), they don't zoom
             opacity: window.table ? (window.drawerOut ? 1 : (stage.shown || window.closing ? 0 : window.idleOpacity))
                                   : (stage.shown ? 1 : window.idleOpacity)
-            scale: stage.shown || window.table ? 1 : 1.12
+            // pack D4 B (kept by D5): the icons fly out of the Dock's Launchpad icon and back into it. One scale about
+            // that point, done as a centre scale + a move that follows it exactly (scale s about P = scale about
+            // the centre C, then move (1 - s)(P - C)): three render-thread Animators on the same curve stay in step.
+            readonly property real flyScale: 0.04
+            readonly property real flyPX: shared.launchpadX >= 0 ? shared.launchpadX : width / 2
+            readonly property real flyPY: shared.launchpadY >= 0 ? shared.launchpadY : height
+            readonly property bool flown: !stage.shown && !window.table
+            scale: flown ? flyScale : 1
+            x: flown ? (1 - flyScale) * (flyPX - width / 2) : 0
+            y: flown ? (1 - flyScale) * (flyPY - height / 2) : 0
+            readonly property int flyDuration: stage.shown ? 330 : 260      // Mac timing x0.8 (Esboços D4)
+            readonly property int flyEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
                 enabled: !stage.still && !window.table
-                OpacityAnimator { duration: stage.shown ? 240 : 180; easing.type: Easing.InOutQuad }
+                OpacityAnimator { duration: stage.shown ? 160 : 200; easing.type: stage.shown ? Easing.OutQuad : Easing.InQuad }
             }
+            Behavior on x { enabled: !stage.still && !window.table; XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
+            Behavior on y { enabled: !stage.still && !window.table; YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
             Behavior on scale {
                 enabled: !window.table
                 ScaleAnimator {
-                    duration: stage.shown ? 270 : 230
-                    easing.type: stage.shown ? Easing.OutCubic : Easing.InOutQuad
+                    duration: content.flyDuration
+                    easing.type: content.flyEasing
                     // the longest part of closing: when it stops, the window can go (closeTimer is only the fallback)
                     onRunningChanged: {
                         if (!running) {
