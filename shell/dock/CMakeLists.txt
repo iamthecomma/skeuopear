@@ -58,3 +58,9 @@ target_link_libraries(macdock PRIVATE
 install(TARGETS macdock RUNTIME DESTINATION bin)
 # the Dock's Launchpad place (and a way for menus/KRunner to open it): a D-Bus call to the running Dock
 install(FILES data/org.skeuopear.launchpad.desktop DESTINATION share/applications)
+# the Dock's own entry: its app id (main.cpp setDesktopFileName) and KWin's grant of the window-management protocol,
+# which KWin gives only to the program at this Exec path
+include(GNUInstallDirs)
+set(MACDOCK_BIN "${CMAKE_INSTALL_FULL_BINDIR}/macdock")
+configure_file(data/org.skeuopear.macdock.desktop.in org.skeuopear.macdock.desktop @ONLY)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.skeuopear.macdock.desktop DESTINATION share/applications)
