@@ -7276,6 +7276,19 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             tr = proxy()->subElementRect(SE_TabBarTabText, option, widget);
 #endif
 
+        // Skeuopear (R2B): a segmented tab's label puts its capitals on the middle of the visible segment (outline to
+        // outline, the 1 px bevel below excluded), on a whole device pixel, like the push buttons (5 px above and below
+        // at 1x). The generic cap-centring in drawItemText guessed Qt's baseline 1 px high for this rect and left the
+        // labels 2 px low (review 2, R2-2: "Files / General / Sharing not aligned on the y axis"), so they are drawn here.
+        qreal segBaseline = -1;
+        if (!tab->documentMode && !verticalTabs && !tab->text.isEmpty()) {
+            const QFontMetricsF fm(painter->font());
+            const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
+            const qreal h = Tokens::sizeControlH;
+            const qreal segTop = std::round(tab->rect.center().y() - h / 2.0 + 0.5);
+            segBaseline = std::round((segTop + (h - 1) / 2.0 + fm.capHeight() / 2.0) * dpr) / dpr;
+        }
+
         if (!tab->icon.isNull()) {
             QPixmap tabIcon = tab->icon.pixmap(tab->iconSize,
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -7294,6 +7307,17 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
             labelPalette.setColor(role, (tab->state & State_Selected) ? Tokens::terminalText : Tokens::terminalTabTextDim);
         }
+        if (segBaseline >= 0) {
+            const QFontMetricsF fm(painter->font());
+            const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
+            const QPen oldPen = painter->pen();
+            painter->setPen(QPen(labelPalette.brush(role), oldPen.widthF()));
+            const int flags = Qt::AlignHCenter | Qt::AlignTop | Qt::TextSingleLine
+                | ((_mnemonics->enabled() && (alignment & Qt::TextShowMnemonic)) ? Qt::TextShowMnemonic : Qt::TextHideMnemonic);
+            // with AlignTop Qt puts the first line's baseline at top + ascent (unrounded), then snaps the glyphs
+            painter->drawText(QRectF(tr.left(), segBaseline - fm.ascent(), tr.width(), fm.height() + 2), flags, tab->text);
+            painter->setPen(oldPen);
+        } else
         proxy()->drawItemText(painter,
                               tr,
                               alignment,

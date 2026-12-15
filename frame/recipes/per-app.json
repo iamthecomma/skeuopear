@@ -1,0 +1,7 @@
+{
+ "_doc": "Per-app frame recipes (not a recipe itself). Keys = words of KWin's window class (resource name / class, lower case); value = recipe name, \"\" = keep the main recipe. ~/.config/skeuopear/frame.json \"apps\" adds to / overrides this map.",
+ "apps": {
+  "org.kde.konsole": "konsole-crt",
+  "konsole": "konsole-crt"
+ }
+}

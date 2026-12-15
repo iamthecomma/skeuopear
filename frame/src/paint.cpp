@@ -8,6 +8,7 @@
 #include <QLinearGradient>
 #include <QRadialGradient>
 #include <QRandomGenerator>
+#include <algorithm>
 #include <cmath>
 
 namespace Skeuopear
@@ -492,6 +493,96 @@ static void blurAlpha(QImage &img, qreal sigma)
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
             img.scanLine(y)[x] = uchar(std::clamp(qRound(a[y * w + x]), 0, 255));
+}
+
+static QColor crtTone(const QColor &c, const Crt &k, bool active)
+{
+    if (active)
+        return c;
+    float h, s, l, a;
+    c.getHslF(&h, &s, &l, &a);
+    return QColor::fromHslF(h, s * (1 - k.inactiveDesaturate), l * (1 - k.inactiveDarken), a);
+}
+
+static QLinearGradient crtGradient(const QList<QPair<qreal, QColor>> &stops, qreal y0, qreal y1, const Crt &k, bool active)
+{
+    QLinearGradient g(0, y0, 0, y1);
+    for (const auto &s : stops)
+        g.setColorAt(std::clamp<qreal>(s.first, 0, 1), crtTone(s.second, k, active));
+    return g;
+}
+
+void drawCrtCase(QPainter *p, const Recipe &r, bool active, const QRectF &win, const std::array<Corner, 4> &c, const QRectF &client)
+{
+    const Crt &k = r.crt;
+    p->save();
+    p->setRenderHint(QPainter::Antialiasing);
+    // case body + its dark edge, then a light line just inside (the moulded rim)
+    const qreal ew = k.edgeWidth;
+    auto inset = [&c](qreal d) {
+        auto cs = c;
+        for (auto &x : cs)
+            x.r = std::max<qreal>(0, x.r - d);
+        return cs;
+    };
+    p->setPen(Qt::NoPen);
+    p->setBrush(crtGradient(k.caseStops, win.top(), win.bottom(), k, active));
+    p->drawPath(framePath(win, c));
+    if (ew > 0) {
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(crtTone(k.edge, k, active), ew));
+        p->drawPath(framePath(win.adjusted(ew / 2, ew / 2, -ew / 2, -ew / 2), inset(ew / 2)));
+        p->setPen(QPen(k.shine, 1));
+        p->drawPath(framePath(win.adjusted(ew + 0.5, ew + 0.5, -ew - 0.5, -ew - 0.5), inset(ew + 0.5)));
+    }
+    // sunk bezel: a ring round the client, dark at the top (shadowed) to light at the bottom (lit lip)
+    if (r.bezel > 0 && !client.isEmpty()) {
+        const QRectF b = client.adjusted(-r.bezel, -r.bezel, r.bezel, r.bezel);
+        p->setPen(QPen(crtTone(k.bezelEdge, k, active), 1));
+        p->setBrush(crtGradient(k.bezelStops, b.top(), b.bottom(), k, active));
+        p->drawRoundedRect(b.adjusted(0.5, 0.5, -0.5, -0.5), k.bezelRadius, k.bezelRadius);
+        p->setBrush(Qt::NoBrush);
+        p->setPen(QPen(crtTone(k.screenEdge, k, active), 1.2));
+        p->drawRect(client.adjusted(-0.6, -0.6, 0.6, 0.6));
+    }
+    // chin: vents on the left, power LED on the right (off when the window is inactive)
+    const qreal chinTop = client.isEmpty() ? win.bottom() : client.bottom() + r.bezel;
+    const qreal cy = (chinTop + win.bottom()) / 2;
+    if (win.bottom() - chinTop >= k.ventH + 4) {
+        const qreal side = r.border.left();
+        p->setPen(Qt::NoPen);
+        for (int i = 0; i < k.vents; ++i) {
+            const qreal x = win.left() + side + k.ventX + i * k.ventGap, y = std::round(cy - k.ventH / 2);
+            p->setBrush(crtTone(k.vent, k, active));
+            p->drawRoundedRect(QRectF(x, y, k.ventW, k.ventH), k.ventW / 2, k.ventW / 2);
+            p->setBrush(k.ventShine);
+            p->drawRoundedRect(QRectF(x + 0.5, y + k.ventH, k.ventW - 0.5, 1), 0.5, 0.5);
+        }
+        const QPointF led(win.right() - r.border.right() - k.ledX, cy);
+        if (active) {
+            QRadialGradient halo(led, k.ledR * 3);
+            QColor h0 = k.led, h1 = k.led;
+            h0.setAlpha(70);
+            h1.setAlpha(0);
+            halo.setColorAt(0, h0);
+            halo.setColorAt(1, h1);
+            p->setBrush(halo);
+            p->drawEllipse(led, k.ledR * 3, k.ledR * 3);
+            QRadialGradient g(led - QPointF(1, 1), k.ledR);
+            g.setColorAt(0, k.ledHi);
+            g.setColorAt(0.45, k.led);
+            g.setColorAt(1, k.ledLo);
+            p->setBrush(g);
+        } else {
+            QRadialGradient g(led - QPointF(1, 1), k.ledR);
+            g.setColorAt(0, k.ledOff.lighter(125));
+            g.setColorAt(1, k.ledOff.darker(140));
+            p->setBrush(g);
+        }
+        p->setPen(QPen(QColor(0, 0, 0, 90), 0.8));
+        p->drawEllipse(led, k.ledR, k.ledR);
+    }
+    p->restore();
 }
 
 std::shared_ptr<KDecoration3::DecorationShadow> shadowFor(const std::shared_ptr<const Recipe> &r, bool active)

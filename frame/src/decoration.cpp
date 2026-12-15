@@ -46,13 +46,24 @@ Decoration::~Decoration() = default;
 
 bool Decoration::flush() const
 {
-    return window()->isMaximized();
+    return window()->isMaximized() && !m_recipe->keepMaximized;
+}
+
+qreal Decoration::bezel() const
+{
+    return flush() ? 0 : m_recipe->bezel;
+}
+
+void Decoration::pickRecipe()
+{
+    m_class = window()->windowClass();
+    m_recipe = recipeFor(m_class);
 }
 
 std::array<Corner, 4> Decoration::corners() const
 {
     auto c = m_recipe->corners;
-    if (flush())
+    if (window()->isMaximized())
         for (auto &k : c)
             k.r = 0;
     return c;
@@ -60,7 +71,7 @@ std::array<Corner, 4> Decoration::corners() const
 
 bool Decoration::init()
 {
-    m_recipe = currentRecipe();
+    pickRecipe();
     auto *w = window();
     connect(w, &KDecoration3::DecoratedWindow::activeChanged, this, [this] {
         setShadow(shadowFor(m_recipe, window()->isActive()));
@@ -68,6 +79,15 @@ bool Decoration::init()
         update();
     });
     connect(w, &KDecoration3::DecoratedWindow::captionChanged, this, [this] {
+        // no windowClassChanged signal: a class that arrives after init is caught here
+        if (window()->windowClass() != m_class) {
+            pickRecipe();
+            setShadow(shadowFor(m_recipe, window()->isActive()));
+            setOpaque(m_recipe->opaque());
+            m_barKey.clear();
+            updateAll();
+            return;
+        }
         update(titleBar());
     });
     connect(w, &KDecoration3::DecoratedWindow::sizeChanged, this, &Decoration::updateAll);
@@ -75,6 +95,12 @@ bool Decoration::init()
     connect(w, &KDecoration3::DecoratedWindow::shadedChanged, this, &Decoration::updateAll);
     connect(settings().get(), &KDecoration3::DecorationSettings::fontChanged, this, [this] {
         update();
+    });
+    connect(UserSettings::self(), &UserSettings::changed, this, [this] {
+        pickRecipe();
+        setShadow(shadowFor(m_recipe, window()->isActive()));
+        m_barKey.clear();
+        updateAll();
     });
 
     const Recipe &r = *m_recipe;
@@ -110,8 +136,8 @@ void Decoration::updateAll()
 void Decoration::updateBorders()
 {
     const Recipe &r = *m_recipe;
-    const qreal side = flush() ? 0 : 1;
-    setBorders(QMarginsF(r.border.left() * side, r.titlebar, r.border.right() * side, r.border.bottom() * side));
+    const qreal side = flush() ? 0 : 1, bz = bezel();
+    setBorders(QMarginsF(r.border.left() * side + bz, r.titlebar + bz, r.border.right() * side + bz, r.border.bottom() * side + bz));
     const qreal ro = flush() ? 0 : r.resizeOnly;
     setResizeOnlyBorders(QMarginsF(ro, ro, ro, ro));
     setTitleBar(QRectF(0, 0, size().width(), r.titlebar));
@@ -122,8 +148,9 @@ void Decoration::updateLayout()
     const Recipe &r = *m_recipe;
     const qreal box = r.diameter + 2;
     const qreal y = std::round((r.titlebar - box) / 2);
-    m_left->setPos(QPointF(r.inset - 1 + borderLeft(), y));
-    m_right->setPos(QPointF(size().width() - borderRight() - (r.inset - 1) - m_right->geometry().width(), y));
+    const qreal bz = bezel(); // the lights line up with the case side, not the bezel
+    m_left->setPos(QPointF(r.inset - 1 + borderLeft() - bz, y));
+    m_right->setPos(QPointF(size().width() - borderRight() + bz - (r.inset - 1) - m_right->geometry().width(), y));
 }
 
 void Decoration::updateShape()
@@ -178,12 +205,17 @@ void Decoration::paint(QPainter *p, const QRectF &repaintArea)
     const QRectF frame = rect();
     const auto c = corners();
     const QPainterPath shape = framePath(frame, c);
-    const QRectF barRect(0, 0, frame.width(), borderTop());
+    const QRectF barRect(0, 0, frame.width(), r.titlebar);
 
     p->save();
     p->setRenderHint(QPainter::Antialiasing);
     p->setPen(Qt::NoPen);
 
+    if (r.crt.on) {
+        const QRectF client(borderLeft(), borderTop(), frame.width() - borderLeft() - borderRight(),
+                            frame.height() - borderTop() - borderBottom());
+        drawCrtCase(p, r, act, frame, c, client);
+    } else {
     // side/bottom borders (the client covers the middle)
     if (borderLeft() > 0 || borderRight() > 0 || borderBottom() > 0) {
         QPainterPath below;
@@ -214,6 +246,7 @@ void Decoration::paint(QPainter *p, const QRectF &repaintArea)
     p->drawPath(shape.intersected(barPath));
     p->setOpacity(1);
     drawOrnaments(p, r, act, frame, OrnamentLayer::Bar);
+    }
     p->restore();
 
     // title

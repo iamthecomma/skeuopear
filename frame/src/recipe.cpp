@@ -5,10 +5,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <KConfigGroup>
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QStandardPaths>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(SKF, "skeuopear.frame", QtInfoMsg)
 
@@ -238,6 +243,8 @@ static std::shared_ptr<Recipe> parse(const QJsonObject &o)
     r->titlebar = m.value(QStringLiteral("titlebar")).toDouble(r->titlebar);
     r->resizeOnly = m.value(QStringLiteral("resize_only")).toDouble(r->resizeOnly);
     r->hairline = m.value(QStringLiteral("hairline")).toDouble(r->hairline);
+    r->bezel = m.value(QStringLiteral("bezel")).toDouble(0);
+    r->keepMaximized = m.value(QStringLiteral("maximized")).toString() == QLatin1String("keep");
     const QJsonObject b = m.value(QStringLiteral("border")).toObject();
     r->border = QMarginsF(b.value(QStringLiteral("left")).toDouble(0), 0, b.value(QStringLiteral("right")).toDouble(0),
                           b.value(QStringLiteral("bottom")).toDouble(0));
@@ -246,6 +253,7 @@ static std::shared_ptr<Recipe> parse(const QJsonObject &o)
     const char *names[4] = {"top_left", "top_right", "bottom_right", "bottom_left"};
     for (int i = 0; i < 4; ++i)
         r->corners[i] = corner(c.value(QLatin1String(names[i])), all);
+    r->userCorners = c.value(QStringLiteral("user")).toBool(true);
     r->active = stateSpec(o, QStringLiteral("active"));
     r->inactive = stateSpec(o, QStringLiteral("inactive"));
     const QJsonObject t = o.value(QStringLiteral("title")).toObject();
@@ -282,27 +290,142 @@ static std::shared_ptr<Recipe> parse(const QJsonObject &o)
         const QJsonObject oo = v.toObject();
         r->ornaments << Ornament{oo.value(QStringLiteral("kind")).toString(), oo};
     }
+    const QJsonObject crt = o.value(QStringLiteral("crt")).toObject();
+    if (!crt.isEmpty()) {
+        Crt &k = r->crt;
+        k.on = true;
+        auto stops = [](const QJsonValue &v) {
+            // ["#a", "#b", ...] evenly spread, or [[pos, "#a"], ...]
+            QList<QPair<qreal, QColor>> out;
+            const QJsonArray a = v.toArray();
+            for (int i = 0; i < a.size(); ++i) {
+                if (a[i].isArray())
+                    out.append({a[i].toArray().at(0).toDouble(), col(a[i].toArray().at(1))});
+                else
+                    out.append({a.size() > 1 ? qreal(i) / (a.size() - 1) : 0.0, col(a[i])});
+            }
+            return out;
+        };
+        k.caseStops = stops(crt.value(QStringLiteral("case")));
+        k.bezelStops = stops(crt.value(QStringLiteral("bezel")));
+        k.edge = col(crt.value(QStringLiteral("edge")), QColor(0x4f, 0x47, 0x36));
+        k.edgeWidth = crt.value(QStringLiteral("edge_width")).toDouble(k.edgeWidth);
+        k.shine = col(crt.value(QStringLiteral("shine")), QColor(255, 255, 255, 150));
+        k.bezelEdge = col(crt.value(QStringLiteral("bezel_edge")), QColor(0x5d, 0x54, 0x42));
+        k.screenEdge = col(crt.value(QStringLiteral("screen_edge")), QColor(0x3a, 0x34, 0x28));
+        k.bezelRadius = crt.value(QStringLiteral("bezel_radius")).toDouble(k.bezelRadius);
+        const QJsonObject v = crt.value(QStringLiteral("vents")).toObject();
+        k.vents = v.value(QStringLiteral("count")).toInt(k.vents);
+        k.ventX = v.value(QStringLiteral("x")).toDouble(k.ventX);
+        k.ventW = v.value(QStringLiteral("width")).toDouble(k.ventW);
+        k.ventH = v.value(QStringLiteral("height")).toDouble(k.ventH);
+        k.ventGap = v.value(QStringLiteral("pitch")).toDouble(k.ventGap);
+        k.vent = col(v.value(QStringLiteral("color")), QColor(0x6e, 0x65, 0x52));
+        k.ventShine = col(v.value(QStringLiteral("shine")), QColor(255, 255, 255, 120));
+        const QJsonObject l = crt.value(QStringLiteral("led")).toObject();
+        k.ledX = l.value(QStringLiteral("x")).toDouble(k.ledX);
+        k.ledR = l.value(QStringLiteral("r")).toDouble(k.ledR);
+        const QJsonArray lc = l.value(QStringLiteral("colors")).toArray();
+        k.ledHi = col(lc.at(0), QColor(0xd9, 0xff, 0xc8));
+        k.led = col(lc.at(1), QColor(0x5f, 0xd3, 0x5a));
+        k.ledLo = col(lc.at(2), QColor(0x1f, 0x7a, 0x24));
+        k.ledOff = col(l.value(QStringLiteral("off")), QColor(0x4b, 0x55, 0x45));
+        const QJsonObject in = crt.value(QStringLiteral("inactive")).toObject();
+        k.inactiveDesaturate = in.value(QStringLiteral("desaturate")).toDouble(k.inactiveDesaturate);
+        k.inactiveDarken = in.value(QStringLiteral("darken")).toDouble(k.inactiveDarken);
+    }
     return r;
 }
 
-std::shared_ptr<const Recipe> currentRecipe()
-{
-    static std::shared_ptr<const Recipe> cached;
-    static QString cachedPath;
-    static QDateTime cachedTime;
+// User corner radii: skeuopearrc [Frame] TopCornerRadius / BottomCornerRadius (px, 0 = square; /etc/xdg defaults, then
+// ~/.config). A missing key keeps the recipe's own radius (Skeuopear: 4/4). Applies to every recipe.
+struct UserCorners {
+    qreal top = -1, bottom = -1;
+    bool operator==(const UserCorners &o) const { return top == o.top && bottom == o.bottom; }
+};
 
-    QString want = qEnvironmentVariable("SKEUOPEAR_FRAME_RECIPE");
-    if (want.isEmpty()) {
-        QFile cfg(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopear/frame.json"));
-        if (cfg.open(QIODevice::ReadOnly))
-            want = QJsonDocument::fromJson(cfg.readAll()).object().value(QStringLiteral("recipe")).toString();
+static KSharedConfig::Ptr userConfig()
+{
+    static KSharedConfig::Ptr cfg = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"), KConfig::NoGlobals);
+    return cfg;
+}
+
+static UserCorners userCorners()
+{
+    // a plain edit (no KConfig notify) is picked up by the file's mtime
+    static QDateTime seen;
+    const QDateTime m = QFileInfo(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopearrc")).lastModified();
+    if (m != seen) {
+        seen = m;
+        userConfig()->reparseConfiguration();
     }
-    if (want.isEmpty())
-        want = QStringLiteral("skeuopear");
+    const KConfigGroup g(userConfig(), QStringLiteral("Frame"));
+    auto read = [&g](const char *key) {
+        bool ok = false;
+        const qreal v = g.readEntry(key, QString()).toDouble(&ok);
+        return ok ? std::clamp<qreal>(v, 0, 24) : -1;
+    };
+    return {read("TopCornerRadius"), read("BottomCornerRadius")};
+}
+
+static void applyUserCorners(Recipe &r, const UserCorners &u)
+{
+    auto set = [](Corner &c, qreal v) {
+        if (v < 0)
+            return;
+        c.r = v;
+        if (v == 0)
+            c.shape = Corner::Square;
+        else if (c.shape == Corner::Square)
+            c.shape = Corner::Round;
+    };
+    if (!r.userCorners)
+        return;
+    set(r.corners[0], u.top);
+    set(r.corners[1], u.top);
+    set(r.corners[2], u.bottom);
+    set(r.corners[3], u.bottom);
+}
+
+UserSettings *UserSettings::self()
+{
+    static UserSettings *s = new UserSettings;
+    return s;
+}
+
+UserSettings::UserSettings()
+{
+    m_watcher = KConfigWatcher::create(userConfig());
+    connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+        if (group.name() == QLatin1String("Frame"))
+            Q_EMIT changed();
+    });
+}
+
+static QJsonObject frameJson()
+{
+    QFile cfg(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopear/frame.json"));
+    if (!cfg.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(cfg.readAll()).object();
+}
+
+// One cached recipe per file: reloaded when the file or the user corner radii change.
+static std::shared_ptr<const Recipe> loadRecipe(const QString &want)
+{
+    struct Entry {
+        std::shared_ptr<const Recipe> recipe;
+        QDateTime time;
+        UserCorners user;
+    };
+    static QHash<QString, Entry> cache;
+
     const QString path = findRecipe(want);
     const QDateTime mtime = QFileInfo(path).lastModified();
-    if (cached && path == cachedPath && mtime == cachedTime)
-        return cached;
+    const UserCorners user = userCorners();
+    const auto it = cache.constFind(path);
+    if (it != cache.constEnd() && it->time == mtime && it->user == user)
+        return it->recipe;
     s_error.clear();
     QJsonObject o;
     if (path.isEmpty())
@@ -311,11 +434,49 @@ std::shared_ptr<const Recipe> currentRecipe()
         o = loadJson(path);
     if (!s_error.isEmpty())
         qCWarning(SKF) << s_error << "- using built-in defaults";
-    cached = parse(o);
-    cachedPath = path;
-    cachedTime = mtime;
-    qCInfo(SKF) << "recipe" << cached->id << "from" << path;
-    return cached;
+    auto fresh = parse(o);
+    applyUserCorners(*fresh, user);
+    std::shared_ptr<const Recipe> r = std::move(fresh);
+    cache.insert(path, Entry{r, mtime, user});
+    qCInfo(SKF) << "recipe" << r->id << "from" << path;
+    return r;
+}
+
+std::shared_ptr<const Recipe> currentRecipe()
+{
+    QString want = qEnvironmentVariable("SKEUOPEAR_FRAME_RECIPE");
+    if (want.isEmpty())
+        want = frameJson().value(QStringLiteral("recipe")).toString();
+    if (want.isEmpty())
+        want = QStringLiteral("skeuopear");
+    return loadRecipe(want);
+}
+
+std::shared_ptr<const Recipe> recipeFor(const QString &windowClass)
+{
+    if (qEnvironmentVariable("SKEUOPEAR_FRAME_APPS") == QLatin1String("off") || windowClass.trimmed().isEmpty())
+        return currentRecipe();
+    QJsonObject apps;
+    const QString shipped = findRecipe(QStringLiteral("per-app"));
+    if (!shipped.isEmpty()) {
+        QFile f(shipped);
+        if (f.open(QIODevice::ReadOnly))
+            apps = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("apps")).toObject();
+    }
+    const QJsonObject mine = frameJson().value(QStringLiteral("apps")).toObject();
+    for (auto it = mine.begin(); it != mine.end(); ++it)
+        apps[it.key()] = it.value(); // the user's map wins; "" = this app keeps the main recipe
+    for (const QString &word : windowClass.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        const auto it = apps.constFind(word.toLower());
+        if (it == apps.constEnd())
+            continue;
+        const QString name = it.value().toString();
+        if (name.isEmpty())
+            break;
+        qCInfo(SKF) << "window class" << windowClass << "-> recipe" << name;
+        return loadRecipe(name);
+    }
+    return currentRecipe();
 }
 
 } // namespace Skeuopear

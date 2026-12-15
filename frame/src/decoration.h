@@ -35,7 +35,9 @@ private:
     void updateShape();
     void setGroupHover(bool on);
     std::array<Corner, 4> corners() const;
-    bool flush() const; // maximized: no corners, no side borders
+    bool flush() const; // maximized: no corners, no side borders (unless the recipe keeps them)
+    qreal bezel() const; // the recipe's bezel, 0 when flush
+    void pickRecipe();
 
     std::shared_ptr<const Recipe> m_recipe;
     KDecoration3::DecorationButtonGroup *m_left = nullptr;
@@ -43,6 +45,7 @@ private:
     bool m_groupHover = false;
     QImage m_bar; // cached title bar surface
     QString m_barKey;
+    QString m_class; // window class the recipe was picked for
 };
 
 } // namespace Skeuopear

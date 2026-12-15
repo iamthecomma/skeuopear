@@ -22,6 +22,18 @@ container pinned to the host's Qt (`dnf --disablerepo=updates qt6-qtbase-devel` 
 - KDE's gtkconfig (kded) creates standalone buttons through our plugin factory and writes them as GTK 3/4 title-bar
   assets (needs the Breeze GTK theme or our GTK layer importing `window_decorations.css`).
 
+## User settings (skeuopearrc)
+`[Frame] TopCornerRadius` / `BottomCornerRadius` (px, 0–24, 0 = square corners) in `~/.config/skeuopearrc` (defaults may
+come from `/etc/xdg/skeuopearrc`). A missing key keeps the recipe's radius (Skeuopear: 4/4). They apply to every recipe and
+reach open windows at once when written through KConfig (`kwriteconfig6 --notify --file skeuopearrc --group Frame --key
+TopCornerRadius 8`, or the Settings UI); a plain file edit reaches windows opened afterwards. Maximised windows stay square.
+Recipes with `corners.user: false` (konsole-crt) keep their own radii.
+
+## Per-app frames
+`recipes/per-app.json` picks a recipe by KWin's window class when the frame is created (see recipes/README.md).
+Shipped: Konsole → `konsole-crt` (review 2 R2-4, case A: beige monitor case, title on the case, 5 px sunk bezel, chin
+with vents + power LED; borders stay when maximised, full screen has no frame; inactive = greyer case, LED off).
+
 ## Status
 Prototype (R1D, 2026-12-15): Skeuopear recipe (generated from tokens), 4 round corners, wild recipes (ornaments,
 translucency), corners lab. Not yet: config module, app-menu/other buttons, full-screen action on green (Mac Features
