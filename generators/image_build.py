@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "generators"))
 from theme.core import Ctx, Picks, Tokens   # noqa: E402
 
 ID = NAME = "Skeuopear"
-IMAGE_PARTS = ["colors", "plasma", "cursors", "sounds", "wallpaper", "lnf"]
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
     "icons": "339 approved drawings vendored + art-reviewed, and the own top-bar glyphs that today come from the private "
              "skeuo-library checkout (the same repo as its Apple study assets: copy only original-icons/<own>/glyph.svg, "

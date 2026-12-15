@@ -172,6 +172,20 @@ if Path("/usr/lib64/qt6/plugins/kf6/kded/kded_plasma_welcome.so").exists():
         bad.append(f"Welcome Center would open at a new user's first login (LastSeenVersion {lsv!r}, Plasma {ver[0]})")
 else:
     session["welcome_center"] = "plasma-welcome not installed"
+# Tray (RVI): network/battery show the approved GREY placeholders (DECIDED, SC1), not Breeze's red states: the new
+# user's icon theme has them (no colour class Plasma would recolour), and so does the Plasma style's icons/network.svg.
+ith = read("kdeglobals", "Icons", "Theme")
+grey = json.loads(Path("/repo/design/tokens.json").read_text())["color"]["text"]["dim"] if Path("/repo/design/tokens.json").exists() else None
+tray = {"icon_theme": ith}
+for n in ("network-wired-disconnected", "network-wireless-disconnected", "network-wireless-60", "battery-040", "battery-010"):
+    f = Path(f"/usr/share/icons/{ith}/status/scalable/{n}.svg")
+    t = f.read_text() if f.is_file() else ""
+    tray[n] = bool(t) and "ColorScheme" not in t and (grey is None or grey in t)
+pn = Path(f"/usr/share/plasma/desktoptheme/{ith}/icons/network.svg")
+tray["plasma_style_network_elements"] = pn.read_text().count('<g id="network-') if pn.is_file() else 0
+session["tray"] = tray
+if not all(v for k, v in tray.items() if k != "icon_theme") or not ith:
+    bad.append(f"tray: grey placeholders not what a new user gets: {tray}")
 print(json.dumps({"session": session, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)
