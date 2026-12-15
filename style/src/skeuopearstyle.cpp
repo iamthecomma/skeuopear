@@ -396,6 +396,17 @@ void Style::polish(QWidget *widget)
             widget->setProperty(PropertyNames::toolButtonAlignment, Qt::AlignLeft);
         }
 
+    } else if (widget->inherits("KFilePlacesView")) {
+        // Skeuopear: Finder sidebar — its own tint behind the places (tokens color.window.sidebar); the selected place is a
+        // full-width square accent band (drawPanelItemViewItemPrimitive). Row pitch comes from the 16 px places icon size
+        // (Dolphin data, gen_dolphin.py); KIO's delegate draws the section headers itself, so they stay as KIO writes them.
+        QPalette palette(widget->palette());
+        for (const auto group : {QPalette::Active, QPalette::Inactive}) {
+            palette.setColor(group, QPalette::Base, Tokens::windowSidebar);
+            palette.setColor(group, QPalette::Window, Tokens::windowSidebar);
+        }
+        widget->setPalette(palette);
+
     } else if (qobject_cast<QDockWidget *>(widget)) {
         // add event filter on dock widgets
         // and alter palette
@@ -4883,7 +4894,8 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
         if (hasAlternateBackground) {
             painter->fillRect(option->rect, palette.color(enabled ? (active ? QPalette::Active : QPalette::Inactive) : QPalette::Disabled, QPalette::AlternateBase));
         }
-        if (isTable || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
+        const bool sidebar = actualWidget && actualWidget->inherits("KFilePlacesView");
+        if (isTable || sidebar || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
             Face::selection(painter, QRectF(option->rect), focusedView, 0);
         } else {
             Face::selection(painter, QRectF(rect), focusedView, Tokens::radiusSelection);

@@ -14,12 +14,14 @@ for d in Desktop Documents Downloads Music Pictures Videos Projects; do mkdir -p
 for f in "Budget 2027.ods" "Letter to the bank.odt" "Notes.txt" "Trip plan.pdf" "Holiday.jpg" "Song.ogg" "Report.md" "setup.sh"; do
   echo demo > "$cfg/home/Documents/$f"; done
 mkdir -p "$cfg/home/Documents/Archive" "$cfg/home/Documents/Recipes"
-if [ "$v" = skeuopear ]; then
+if [ "${v%%-*}" = skeuopear ]; then
+  side=A; [ "$v" = skeuopear-c ] && { side=C; export ONLY=dolphin; }
+  itheme=$(python3 "$HERE/sideicons.py" $side "$cfg/data/icons")
   cp "$REPO/style/data/SkeuopearDark.colors" "$cfg/data/color-schemes/"; scheme=$REPO/style/data/SkeuopearDark.colors
   { echo "[General]"; echo "ColorScheme=SkeuopearDark"; echo "font=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     echo "fixed=Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; echo "menuFont=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     echo "toolBarFont=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; echo "smallestReadableFont=Ubuntu,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-    echo "[Icons]"; echo "Theme=breeze-dark"; echo "[KDE]"; echo "widgetStyle=Skeuopear"; sed -n '/^\[Colors:/,$p' "$scheme"; } > "$cfg/config/kdeglobals"
+    echo "[Icons]"; echo "Theme=$itheme"; echo "[KDE]"; echo "widgetStyle=Skeuopear"; sed -n '/^\[Colors:/,$p' "$scheme"; } > "$cfg/config/kdeglobals"
   mkdir -p "$cfg/data/konsole"; cp "$REPO"/style/data/konsole/* "$cfg/data/konsole/"
   printf '[Desktop Entry]\nDefaultProfile=Skeuopear.profile\n\n[TabBar]\nExpandTabWidth=true\nCloseTabOnMiddleMouseButton=true\nNewTabButton=false\n' > "$cfg/config/konsolerc"
   python3 "$REPO/style/tools/gen_dolphin.py" "$cfg/dolphin" >/dev/null && cp "$cfg/dolphin/dolphinrc" "$cfg/config/" && cp -r "$cfg/dolphin/kxmlgui5" "$cfg/data/"

@@ -12,6 +12,7 @@ Install: OUTDIR/dolphinrc → ~/.config/dolphinrc (merge), OUTDIR/kxmlgui5 → ~
 import pathlib, re, subprocess, sys
 
 DROP = ('split_view', 'split_stash')
+PLACES_ICON = 16  # Finder sidebar: 16 px icons, rows size.sidebar_pitch (24) apart
 SETTINGS = {  # dolphin_generalsettings.kcfg [General]
     'ShowSelectionToggle': 'false',   # no tick-circle on hover (Finder has none)
     'ShowZoomSlider': 'false',
@@ -44,7 +45,8 @@ def main():
     rc = rc[:bar.start()] + new_bar + rc[bar.end():]
     p = out / 'kxmlgui5' / 'dolphin' / 'dolphinui.rc'
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(rc)
-    (out / 'dolphinrc').write_text('[General]\n' + ''.join(f'{k}={v}\n' for k, v in SETTINGS.items()))
+    (out / 'dolphinrc').write_text('[General]\n' + ''.join(f'{k}={v}\n' for k, v in SETTINGS.items())
+                                   + f'\n[PlacesPanel]\nIconSize={PLACES_ICON}\n')
     print('wrote', p, 'and', out / 'dolphinrc', '— toolbar:', ' '.join(re.findall(r'Action name="(\w+)"', new_bar)))
 
 
