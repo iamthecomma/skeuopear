@@ -1,0 +1,6 @@
+# Packages the theme generators (generators/image_build.py) need in the BUILD stage only. Installed after the C++
+# components are built, so a Qt they pull cannot reach our plugins; their output is data (SVG, PNG, Xcursor, Ogg, INI).
+ImageMagick
+python3-pillow
+python3-pyside6
+ffmpeg-free
