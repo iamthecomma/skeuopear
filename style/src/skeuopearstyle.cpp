@@ -382,16 +382,8 @@ void Style::polish(QWidget *widget)
     polishScrollArea(qobject_cast<QAbstractScrollArea *>(widget));
 
     if (widget->inherits("KUrlNavigator")) {
-        // R2-3 (the user's Mountain Lion Dolphin mod): the breadcrumb's box is a 28 px toolbar face (+1 px emboss); KIO
-        // sizes the navigator to its 23 px buttons, so it takes the height of its toolbar slot (30) or at least 29
-        bool inToolBar = false;
-        for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
-            if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
-                inToolBar = toolBar->orientation() == Qt::Horizontal;
-                break;
-            }
-        }
-        widget->setMinimumHeight(std::max(widget->minimumHeight(), inToolBar ? 30 : 29));
+        // R2-3: the breadcrumb's box needs the navigator's height (eventFilterUrlNavigator)
+        addEventFilter(widget);
     }
 
     if (auto itemView = qobject_cast<QAbstractItemView *>(widget)) {
@@ -1806,6 +1798,8 @@ bool Style::eventFilter(QObject *object, QEvent *event)
             return eventFilterScrollArea(widget, event);
         } else if (widget->inherits("QComboBoxPrivateContainer")) {
             return eventFilterComboBoxContainer(widget, event);
+        } else if (widget->inherits("KUrlNavigator")) {
+            return eventFilterUrlNavigator(widget, event);
         }
     }
 
@@ -2015,6 +2009,30 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
         _helper->renderMenuFrame(&painter, rect, background, outline, hasAlpha);
     }
 
+    return false;
+}
+
+//____________________________________________________________________________
+bool Style::eventFilterUrlNavigator(QWidget *widget, QEvent *event)
+{
+    // R2-3 (the user's Mountain Lion Dolphin mod): the breadcrumb's box is a 28 px toolbar face + 1 px emboss
+    // (drawFrameLineEditPrimitive). KIO caps the navigator at its 23 px buttons, so in a horizontal toolbar it takes its
+    // slot's height (30, its top = the buttons' top), elsewhere 29; re-applied when shown or resized (KIO may set it again)
+    if (event->type() != QEvent::Show && event->type() != QEvent::Resize && event->type() != QEvent::ParentChange) {
+        return false;
+    }
+    bool inToolBar = false;
+    for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+        if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
+            inToolBar = toolBar->orientation() == Qt::Horizontal;
+            break;
+        }
+    }
+    const int height = inToolBar ? 30 : 29;
+    if (widget->minimumHeight() != height || widget->maximumHeight() != height) {
+        widget->setMinimumHeight(height);
+        widget->setMaximumHeight(height);
+    }
     return false;
 }
 

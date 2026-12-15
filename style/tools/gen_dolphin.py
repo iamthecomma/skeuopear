@@ -28,6 +28,7 @@ SETTINGS = {  # dolphin_generalsettings.kcfg [General]
 }
 FILE_DIALOG = {  # kdeglobals [KFileDialog Settings] (KIO's Open/Save dialog), the mod's values
     'Places Icons Auto-resize': 'false', 'Places Icons Static Size': '22',
+    'Breadcrumb Navigation': 'false',  # the mod's dialogs show the editable full path, not a breadcrumb
 }
 ICONS_MODE = {  # dolphin_iconsmodesettings.kcfg [IconsMode] — the mod's grid: 64 px icons, 2 label lines, narrow cells
     'IconSize': '64', 'PreviewSize': '64', 'MaximumTextLines': '2', 'TextWidthIndex': '0',
