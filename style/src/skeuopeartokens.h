@@ -134,9 +134,17 @@ namespace Skeuopear::Tokens
     inline const QColor lockText = QColor(242, 242, 242, 255);
     inline const QColor lockTextDim = QColor(216, 216, 216, 255);
     inline const QColor lockAvatarGlyph = QColor(189, 189, 193, 255);
+    inline const QColor titlebarActiveStop0 = QColor(86, 86, 86, 255);
+    inline const QColor titlebarActiveStop1 = QColor(62, 62, 62, 255);
+    inline const QColor titlebarActiveStop2 = QColor(48, 48, 48, 255);
+    inline const QColor titlebarActiveLine = QColor(18, 18, 18, 255);
+    inline const QColor titlebarInactiveStop0 = QColor(66, 66, 66, 255);
+    inline const QColor titlebarInactiveStop1 = QColor(54, 54, 54, 255);
+    inline const QColor titlebarInactiveStop2 = QColor(44, 44, 44, 255);
+    inline const QColor titlebarInactiveLine = QColor(28, 28, 28, 255);
 
     inline constexpr int sizeTitlebar = 24;
-    inline constexpr int sizeToolbarBand = 36;
+    inline constexpr int sizeToolbarBand = 32;
     inline constexpr int sizeLightDiameter = 14;
     inline constexpr int sizeLightGap = 9;
     inline constexpr int sizeLightInset = 9;

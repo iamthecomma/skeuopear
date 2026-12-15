@@ -1367,15 +1367,18 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
             return true;
         }
 
-        auto color = _toolsAreaManager->palette().brush(mw->isActiveWindow() ? QPalette::Active : QPalette::Inactive, QPalette::Window);
+        // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): the toolbar band continues the title bar's gradient
+        // (tokens titlebar stops 1 → 2, one surface) and ends on the dark title line, not a light separator
+        Q_UNUSED(drawBackground)
+        const bool activeWindow = mw->isActiveWindow();
+        QLinearGradient band(rect.topLeft(), rect.bottomLeft());
+        band.setColorAt(0, activeWindow ? Tokens::titlebarActiveStop1 : Tokens::titlebarInactiveStop1);
+        band.setColorAt(1, activeWindow ? Tokens::titlebarActiveStop2 : Tokens::titlebarInactiveStop2);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(band);
+        painter->drawRect(rect);
 
-        if (drawBackground) {
-            painter->setPen(Qt::transparent);
-            painter->setBrush(color);
-            painter->drawRect(rect);
-        }
-
-        painter->setPen(_helper->separatorColor(_toolsAreaManager->palette()));
+        painter->setPen(activeWindow ? Tokens::titlebarActiveLine : Tokens::titlebarInactiveLine);
         painter->drawLine(rect.bottomLeft(), rect.bottomRight());
 
         painter->restore();
