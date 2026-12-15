@@ -42,7 +42,7 @@ def main():
     ref = Image.open(f"{run}/{app}-before.png").convert("RGB").crop((fx + x, fy + y, fx + x + w, fy + y + h))
     tpls = {s: gray(ref.resize((max(4, round(w * s)), max(4, round(h * s))), Image.LANCZOS)) for s in SCALES}
     out = {"crop": [x, y, w, h], "scales": SCALES, "bursts": {}}
-    for b in ("max1", "restore1", "max2", "restore2"):
+    for b in os.environ.get("BURSTS", "max1 restore1 max2 restore2").split():  # RVJ: BURSTS env adds rev1 tilemax …
         d = f"{run}/{app}-{b}"
         if not os.path.isdir(d):
             continue
