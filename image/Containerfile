@@ -9,7 +9,9 @@
 ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
 
 # 1. C++ components (image/components.txt, deps image/build-deps.txt) + theme data and system defaults
-#    (generators/image_build.py: tokens -> colours, every repo data file -> /usr/share and /etc/xdg; see its docstring).
+#    (generators/image_build.py: tokens + vendored approved picks -> colours, Plasma style, pointers, sounds, wallpaper,
+#    global theme with the new-user layout; every repo data file -> /usr/share and /etc/xdg; see its docstring).
+#    Generator deps (image/generator-deps.txt) are installed only after the C++ build: they may pull a newer Qt.
 FROM ${BASE} AS build
 COPY . /src/
 RUN set -e; export LC_ALL=C; mkdir -p /out; \
@@ -33,7 +35,8 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
       rpm -q --qf '%{NAME} %{EVR}\n' qt6-qtbase qt6-qtdeclarative kf6-kcoreaddons kdecoration kwin plasma-workspace \
         > /out/usr/share/skeuopear/built-against.txt || true; \
     fi; \
-    python3 -I /src/generators/image_build.py --out /out > /out.json; \
+    dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/generator-deps.txt | xargs); \
+    QT_QPA_PLATFORM=offscreen python3 -I /src/generators/image_build.py --out /out > /out.json; \
     cp -a /src/image/rootfs/. /out/
 
 # 2. The image.

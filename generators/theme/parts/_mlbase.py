@@ -17,6 +17,7 @@ PIN = "ec78b92a4e3a2e52575a7c00f1ffff21f2c23103"   # last commit touching either
                                                    # the Mountain Lion files installed on the MacBook (cmp 2026-12-01)
 GEN = {"colors": "themes/colors/make_colors.py", "plasma": "themes/plasma/make_plasma_theme.py"}
 ML_COLORS = "FedoraMountainLionDark.colors"         # the generator's file name for the dark scheme
+PLASMA_BASE = "FedoraMountainLionDark"              # the generator's folder for the dark Plasma style
 VENDOR = Path(__file__).resolve().parents[2] / "vendor"   # generators/vendor: outputs at PIN kept as data (public CI)
 
 
@@ -29,7 +30,12 @@ def base_colors() -> str:
 
 
 def generate(kind: str, out: Path) -> Path:
-    """Run the pinned generator for `kind` with `out` as its output folder; returns `out`."""
+    """The pinned generator's output for `kind` in `out` (returns `out`). The Plasma style comes from the vendored copy
+    (vendor/plasma-base, made by vendor/refresh.py at PIN) when it is there, so public CI needs no private checkout."""
+    if kind == "plasma" and (VENDOR / "plasma-base/metadata.json").is_file():
+        import shutil
+        shutil.copytree(VENDOR / "plasma-base", out / PLASMA_BASE, ignore=shutil.ignore_patterns("VENDORED.txt"))
+        return out
     repo = sibling(REPO)
     got = subprocess.run(["git", "-C", str(repo), "show", f"{PIN}:{GEN[kind]}"], capture_output=True)
     if got.returncode:

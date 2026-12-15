@@ -1,0 +1,1 @@
+Approved Theme Drafts picks the image parts read (vendor/refresh.py --picks). Do not edit: refresh from the drafts repo after the user approves new picks in Atelier.
