@@ -1,0 +1,13 @@
+[Desktop Entry]
+DefaultProfile=Skeuopear.profile
+
+[TabBar]
+ExpandTabWidth=true
+CloseTabOnMiddleMouseButton=true
+NewTabButton=false
+
+[MainWindow][Toolbar mainToolBar]
+Hidden=true
+
+[MainWindow][Toolbar sessionToolbar]
+Hidden=true
