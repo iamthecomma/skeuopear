@@ -37,9 +37,12 @@ dbus-run-session -- bash -c '
   WAYLAND_DISPLAY=$SOCK kscreen-doctor -o >>"$OUT/kscreen.log" 2>&1
   export WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=kde QT_FORCE_STDERR_LOGGING=1
   shot() { python3 "$HERE/kw.py" shot "$OUT/$1.png" && [ $# -ge 5 ] && python3 -c "import sys;from PIL import Image;im=Image.open(sys.argv[1]);x,y,w,h=map(int,sys.argv[2:6]);im.crop((x,y,x+w,y+h)).save(sys.argv[1])" "$OUT/$1.png" $2 $3 $4 $5; true; }
-  dock() { MACDOCK_DUMP=1 "$REPO/shell/dock/build/macdock" "$@" >>"$OUT/macdock.log" 2>&1 & DOCKPID=$!; NPIDS="$NPIDS $!"; }
+  dock() { local n0; n0=$(grep -c "macdock-pos" "$OUT/macdock.log" 2>/dev/null); n0=${n0:-0}
+    MACDOCK_DUMP=1 "$REPO/shell/dock/build/macdock" "$@" >>"$OUT/macdock.log" 2>&1 & DOCKPID=$!; NPIDS="$NPIDS $!"
+    # the 2015 under thermal load maps windows late: wait for the Dock position dump (written once it settled), <= 60 s
+    for _ in $(seq 120); do [ "$(grep -c "macdock-pos" "$OUT/macdock.log")" -gt "$n0" ] && break; sleep 0.5; done; sleep 2; }
   undock() { kill $DOCKPID 2>/dev/null; wait $DOCKPID 2>/dev/null; sleep 0.5; }
-  bg() { python3 "$HERE/backdrop.py" >/dev/null 2>&1 & NPIDS="$NPIDS $!"; sleep 1.5; }
+  bg() { python3 "$HERE/backdrop.py" >/dev/null 2>&1 & NPIDS="$NPIDS $!"; sleep 6; }
   kjs() { python3 "$HERE/kw.py" js "$1"; }
   lp() { python3 "$HERE/db.py" org.fedoramountainlion.macdock /Launchpad org.fedoramountainlion.macdock.Launchpad.toggle >/dev/null; }
   . "$STEPS"; rc=$?
