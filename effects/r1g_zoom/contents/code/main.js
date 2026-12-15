@@ -66,8 +66,8 @@ class Zoom {
             if (!o.normalWindow && !o.dialog && !o.utility) { console.log("r1g_zoom: fs skip " + info); continue; }
             if (o.zoomFsAnim) cancel(o.zoomFsAnim);
             o.zoomFsAnim = animate({ window: o, duration: this.fsDuration, keepAlive: false, animations: [
-                { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.InOutSine },
-                { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
+                { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.OutCubic },
+                { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.OutCubic }] });
             console.log("r1g_zoom: fs slide " + info + " anim=" + o.zoomFsAnim); n++;
         }
         console.log("r1g_zoom: fullscreen " + on + " slid " + n);
