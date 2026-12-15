@@ -16,8 +16,11 @@ bad, n = [], 0
 skel = [p for p in Path("/etc/skel").rglob("*") if p.is_file() and p.name in man["defaults"]]
 if skel:
     bad.append(f"/etc/skel has KDE config: {[str(p) for p in skel]}")
-if (home / ".config").exists() and any((home / ".config").iterdir()):
-    bad.append(f"{home}/.config is not empty for a new user")
+cfg = home / ".config"
+seeded = sorted(str(q.relative_to(home)) for q in cfg.rglob("*") if q.is_file()) if cfg.exists() else []
+shadow = [q for q in seeded if Path(q).name in man["defaults"]]
+if shadow:   # a file a new user starts with that has the same name as one we default would hide /etc/xdg keys
+    bad.append(f"new user's home already has {shadow} (from /etc/skel): it shadows /etc/xdg")
 for fname, groups in man["defaults"].items():
     for group, keys in groups.items():
         gargs = []
@@ -32,5 +35,5 @@ for fname, groups in man["defaults"].items():
 for rel in man["files"]:
     if not (Path("/usr/share") / rel).exists():
         bad.append(f"/usr/share/{rel} missing")
-print(json.dumps({"keys_checked": n, "files_checked": len(man["files"]), "problems": bad}, indent=1))
+print(json.dumps({"new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]), "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)

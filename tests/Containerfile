@@ -1,4 +1,4 @@
 # Test layer over a built Skeuopear image: adds what the harness needs (never shipped).
 ARG IMAGE=localhost/skeuopear:dev
 FROM ${IMAGE}
-RUN dnf5 -y install --setopt=install_weak_deps=False python3-pyside6 && dnf5 clean all
+RUN dnf5 -y install --setopt=install_weak_deps=False python3-pyside6 dbus-daemon && dnf5 clean all
