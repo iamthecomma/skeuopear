@@ -95,6 +95,9 @@ int main(int argc, char **argv)
 {
     // QCoreApplication on purpose: a daemon tied to the Wayland display would die with the compositor.
     QCoreApplication app(argc, argv);
+    // KIO jobs hold a QEventLoopLocker: with the quit lock on, the end of the first job quit the daemon (exit 0, no
+    // "idle" line; R1I3 test). It quits only through its own idle timer.
+    app.setQuitLockEnabled(false);
     QCoreApplication::setApplicationName(QStringLiteral("skeuopear-delete"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1"));
     KLocalizedString::setApplicationDomain("skeuopear-delete");
