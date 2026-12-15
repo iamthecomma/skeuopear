@@ -4,18 +4,13 @@
 # Run it with output to a file, not a pipe: D-Bus-activated daemons inherit stdout and keep a pipe open.
 # minimal.sh <skeuopear|skeuopear-c|breeze> <outdir> [app...]   apps: dolphin konsole dialog-question dialog-file systemsettings systemsettings-style
 set -u
+# own session bus: apps and the daemons they activate never touch the user's bus
+[ -z "${R1E_OWN_BUS:-}" ] && exec env R1E_OWN_BUS=1 dbus-run-session -- "$0" "$@"
 v=$1; out=$2; shift 2; HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 source "$HERE/cfg.sh"
 apps=${*:-dolphin konsole dialog-question dialog-file systemsettings systemsettings-style}
 [ "$v" = skeuopear-c ] && apps=dolphin
 H=$APPHOME
-cat > "$cfg/demo.sh" <<'DEMO'
-cd "$HOME/Documents"; clear; ls -la --color=always; echo
-for i in 0 1 2 3 4 5 6 7; do printf "\e[3${i}m ███ \e[0m"; done; echo
-for i in 0 1 2 3 4 5 6 7; do printf "\e[9${i}m ███ \e[0m"; done; echo
-printf "\n\e[1mbold\e[0m normal \e[2mfaint\e[0m\n\n"; exec bash --norc
-DEMO
-printf "title: Documents;; workdir: %s;; command: bash %s\ntitle: Server;; workdir: %s;; command: bash --norc\n" "$H/Documents" "$cfg/demo.sh" "$H" > "$cfg/tabs.txt"
 run() {  # run <name> <seconds> <WxH> cmd...
   local name=$1 secs=$2 geo=$3; shift 3
   local d="$cfg/shots/$name"; mkdir -p "$d"
@@ -38,7 +33,7 @@ export -f run 2>/dev/null
 for a in $apps; do
   case $a in
     dolphin) run dolphin 12 1000x620 dolphin --new-window "$H/Documents" ;;
-    konsole) run konsole 8 860x520 konsole --hide-toolbars --hide-menubar --tabs-from-file "$cfg/tabs.txt" ;;
+    konsole) run konsole 14 860x520 konsole $KONSOLE_ARGS ;;  # word-split on purpose
     dialog-question) run dialog-question 6 "" kdialog --title "Save changes" --yesnocancel "Do you want to save the changes you made to “Letter to the bank”?
 
 Your changes will be lost if you don’t save them." ;;

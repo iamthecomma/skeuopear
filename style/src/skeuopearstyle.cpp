@@ -7282,10 +7282,18 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             painter->drawPixmap(iconRect.x(), iconRect.y(), tabIcon);
         }
 
+        // Skeuopear: document-mode tabs (Konsole, Kate) sit on the grey terminal tab face (Face::documentTab), so their
+        // labels take the face's own text tokens: bright on the selected tab, dim grey on the others. An app's own tab
+        // tint (Konsole's activity blue) would read as a link on grey; the dim grey replaces it.
+        QPalette labelPalette = tab->palette;
+        if (tab->documentMode) {
+            const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
+            labelPalette.setColor(role, (tab->state & State_Selected) ? Tokens::terminalText : Tokens::terminalTabTextDim);
+        }
         proxy()->drawItemText(painter,
                               tr,
                               alignment,
-                              tab->palette,
+                              labelPalette,
                               tab->state & State_Enabled,
                               tab->text,
                               widget ? widget->foregroundRole() : QPalette::WindowText);

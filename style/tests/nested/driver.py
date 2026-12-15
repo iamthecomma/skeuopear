@@ -67,7 +67,7 @@ js('for (const w of workspace.windowList()) if (w.caption == "backdrop") { w.kee
 only = os.environ.get("ONLY", "").split()
 plan = [
     ("dolphin", ["dolphin", "--new-window", f"{HOME}/Documents"], "dolphin", (200, 120, 1000, 620), 6),
-    ("konsole", ["konsole", "--tabs-from-file", f"{OUT}/tabs.txt"], "konsole", (260, 150, 860, 520), 4),
+    ("konsole", ["konsole", *os.environ["KONSOLE_ARGS"].split()], "konsole", (260, 150, 860, 520), 7),
     ("dialog-question", ["kdialog", "--title", "Save changes", "--yesnocancel",
                          "Do you want to save the changes you made to “Letter to the bank”?\n\nYour changes will be lost if you don’t save them."],
      "kdialog", (720, 240, 0, 0), 3, True),
@@ -75,11 +75,6 @@ plan = [
     ("systemsettings", ["systemsettings"], "systemsettings", (180, 90, 1080, 700), 9),
     ("systemsettings-style", ["systemsettings", "kcm_style"], "systemsettings", (180, 90, 1080, 700), 9),
 ]
-with open(f"{OUT}/tabs.txt", "w") as f:
-    f.write("title: Documents;; workdir: %s;; command: bash --norc -c 'clear; ls -la --color=always; printf \"\\n\"; "
-            "for i in 0 1 2 3 4 5 6 7; do printf \"\\e[3${i}m ███ \\e[0m\"; done; printf \"\\n\"; "
-            "for i in 0 1 2 3 4 5 6 7; do printf \"\\e[9${i}m ███ \\e[0m\"; done; printf \"\\n\\n\\e[1mbold\\e[0m normal \\e[2mfaint\\e[0m\\n\"; exec bash --norc'\n" % f"{HOME}/Documents")
-    f.write("title: Server;; workdir: %s;; command: bash --norc\n" % HOME)
 for name, cmd, match, box, wait, *dlg in plan:
     if only and name not in only:
         continue

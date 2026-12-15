@@ -30,6 +30,20 @@ else
     sed -n '/^\[Colors:/,$p' /usr/share/color-schemes/BreezeDark.colors; } > "$cfg/config/kdeglobals"
   printf '[org.kde.kdecoration2]\nlibrary=org.kde.breeze\ntheme=Breeze\n' > "$cfg/config/kwinrc"; style=Breeze
 fi
-export XDG_DATA_HOME=$cfg/data XDG_CONFIG_HOME=$cfg/config XDG_CACHE_HOME=$cfg/cache VARIANT=$v STYLE=$style APPHOME=$cfg/home
+# Konsole: 26.08 always opens its default session after --tabs-from-file, so the demo runs in that default tab
+# (test profile Command, title via -p LocalTabTitleFormat) and the file holds only the background tab.
+cat > "$cfg/demo.sh" <<'DEMO'
+sleep 3; cd "$HOME/Documents"; clear; ls -lAgG --color=always; echo
+for i in 0 1 2 3 4 5 6 7; do printf "\e[3${i}m ███ \e[0m"; done; echo
+for i in 0 1 2 3 4 5 6 7; do printf "\e[9${i}m ███ \e[0m"; done; echo
+printf "\n\e[1mbold\e[0m normal \e[2mfaint\e[0m\n\n"; exec bash --norc
+DEMO
+printf "title: Server;; workdir: %s;; command: bash --norc\n" "$cfg/home" > "$cfg/tabs.txt"
+mkdir -p "$cfg/data/konsole"
+if [ "$style" = Skeuopear ]; then sed -i "/^\[General\]/a Command=bash $cfg/demo.sh" "$cfg/data/konsole/Skeuopear.profile"
+else printf '[General]\nName=Demo\nParent=FALLBACK/\nCommand=bash %s\n' "$cfg/demo.sh" > "$cfg/data/konsole/Demo.profile"
+  printf '[Desktop Entry]\nDefaultProfile=Demo.profile\n' > "$cfg/config/konsolerc"; fi
+KONSOLE_ARGS="--hide-toolbars --hide-menubar -p LocalTabTitleFormat=Documents --tabs-from-file $cfg/tabs.txt"
+export XDG_DATA_HOME=$cfg/data XDG_CONFIG_HOME=$cfg/config XDG_CACHE_HOME=$cfg/cache VARIANT=$v STYLE=$style APPHOME=$cfg/home KONSOLE_ARGS="$KONSOLE_ARGS"
 export QT_PLUGIN_PATH=$PREFIX/lib64/qt6/plugins:$D/prefix/lib64/qt6/plugins
 export SKEUOPEAR_FRAME_RECIPES_DIR="$REPO/frame/recipes" SKEUOPEAR_FRAME_RECIPE=skeuopear SOCK=r1e-$$ KWIN_LOG=$out/kwin.log
