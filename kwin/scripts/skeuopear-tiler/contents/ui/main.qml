@@ -1,8 +1,9 @@
 // Skeuopear tiler (prototype R1J, 2026-12-15). Automatic tiling on KWin's OWN tiles (Workspace.rootTile per desktop
 // and screen), so KWin's tile borders, resize handles and Meta+T editor keep working.
-//  - placement: "grid-spiral" (user's pick, pack D3: 1-4 fill a 2x2 grid, 4th under the 1st, then a spiral),
-//    "dwindle", "columns" (his 25/50/25 KWin layout, centre first)
-//  - per desktop on/off (Meta+Shift+T): off gives the desktop back its 25/50/25 tiles, windows float
+//  - placement: "grid" (user's pick, packs D3 + R2-7t: 1-4 fill a 2x2 grid, 4th under the 1st, 5th and 6th halve
+//    the bottom quarters side by side; the 7th+ opens floating on top), "dwindle", "columns" (his 25/50/25 KWin layout)
+//  - OFF by default (R2-7t); per desktop on/off (Meta+Shift+T): off gives the desktop back its 25/50/25 tiles,
+//    windows float. On/off and layout per desktop survive a KWin restart (~/.config/skeuopear-tilerrc, QtCore Settings)
 //  - drag a glued window = it floats, the rest close ranks; drop it on the middle of a slot (light glass slot shows
 //    where it lands, pack D3 b) = glued there; drop anywhere else = stays floating
 //  - keys: swap Meta+Alt+Shift+arrows, move the divider Meta+Ctrl+Alt+arrows, float/glue Meta+Shift+F,
@@ -10,6 +11,7 @@
 import QtQuick
 import QtQuick.Window as QW
 import QtQuick.Shapes
+import QtCore
 import org.kde.kwin
 import "layouts.js" as L
 
@@ -23,8 +25,27 @@ Item {
     property var drag: null            // { win, space, index } while a window is being dragged
     property var userWidths: parseWidths(KWin.readConfig("userWidths", "0.25,0.5,0.25"))
     property int padding: KWin.readConfig("padding", 4)
-    property bool defaultOn: KWin.readConfig("enabledByDefault", true)
-    property string defaultLayout: KWin.readConfig("layout", "grid-spiral")
+    property bool defaultOn: KWin.readConfig("enabledByDefault", false)
+    property string defaultLayout: L.canonical(KWin.readConfig("layout", "grid"))
+    property int maxTiled: Number(KWin.readConfig("maxTiled", 6))   // automatic placement stops here; more = floating
+    property int hardMax: 8                                          // by hand (drag/Meta+Shift+F) up to 8
+
+    // ---------- saved state (per desktop x screen: on/off + layout), survives a KWin restart ----------
+    // KWin scripts cannot write kwinrc, so the state lives in its own small ini file through QtCore Settings.
+    Settings {
+        id: saved
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/skeuopear-tilerrc"
+        category: "Spaces"
+        property string spaces: "{}"                                  // JSON {"<desktop id>|<output>": {on, layout}}
+    }
+    function savedSpaces() { try { return JSON.parse(saved.spaces) || {}; } catch (e) { return {}; } }
+    function saveSpace(sp) {
+        var all = savedSpaces();
+        all[sp.key] = { on: sp.on, layout: sp.layout };
+        saved.spaces = JSON.stringify(all);
+        saved.sync();
+        log("saved " + sp.key + " on=" + sp.on + " layout=" + sp.layout);
+    }
 
     function log(m) { console.log("skeuopear-tiler: " + m); }
     function parseWidths(s) { var a = String(s).split(",").map(Number); return a.length === 3 ? a : [0.25, 0.5, 0.25]; }
@@ -34,7 +55,12 @@ Item {
     function spaceKey(desktop, output) { return desktop.id + "|" + output.name; }
     function spaceFor(desktop, output) {
         var k = spaceKey(desktop, output);
-        if (!spaces[k]) spaces[k] = { key: k, desktop: desktop, output: output, on: defaultOn, layout: defaultLayout, order: [] };
+        if (!spaces[k]) {
+            var s = savedSpaces()[k] || {};
+            spaces[k] = { key: k, desktop: desktop, output: output, on: s.on !== undefined ? !!s.on : defaultOn,
+                          layout: s.layout ? L.canonical(s.layout) : defaultLayout, order: [] };
+            if (s.on !== undefined) log("space " + k + " from saved state: on=" + spaces[k].on + " layout=" + spaces[k].layout);
+        }
         return spaces[k];
     }
     function winSpace(w) {
@@ -117,9 +143,16 @@ Item {
     }
 
     // ---------- windows in and out ----------
-    function glue(w, index) {
+    function glue(w, index, auto) {
         var sp = winSpace(w);
         if (!sp || !sp.on || !eligible(w)) return false;
+        var n = visibleOrder(sp).filter(function (o) { return o !== w; }).length;
+        if (n >= (auto ? maxTiled : hardMax)) {                 // R2-7t: the 7th+ opens floating, on top
+            floating[wid(w)] = true;
+            Workspace.raiseWindow(w);
+            log("full (" + n + " tiled): " + w.caption + " floats on top");
+            return false;
+        }
         var old = findSpaceOf(w);
         if (old) { old.order.splice(old.order.indexOf(w), 1); if (old !== sp) relayout(old); }
         delete floating[wid(w)];
@@ -140,7 +173,7 @@ Item {
         hook(w);
         if (!eligible(w) || floating[wid(w)]) return;
         var sp = winSpace(w);
-        if (sp && sp.on && sp.order.indexOf(w) < 0) glue(w);
+        if (sp && sp.on && sp.order.indexOf(w) < 0) glue(w, undefined, true);
     }
     function hook(w) {
         if (!w || hooked[wid(w)]) return;
@@ -321,12 +354,14 @@ Item {
             Workspace.stackingOrder.forEach(function (w) { if (!floating[wid(w)] && winSpace(w) === sp) consider(w); });
             relayout(sp);
         }
+        saveSpace(sp);
         log("desktop " + sp.key + " tiler " + (sp.on ? "ON" : "OFF"));
     }
     function nextLayout() {
         var sp = activeSpace();
-        sp.layout = L.NAMES[(L.NAMES.indexOf(sp.layout) + 1) % L.NAMES.length];
+        sp.layout = L.NAMES[(L.NAMES.indexOf(L.canonical(sp.layout)) + 1) % L.NAMES.length];
         relayout(sp);
+        saveSpace(sp);
     }
     function toMain() {
         var w = Workspace.activeWindow, sp = w ? findSpaceOf(w) : null;
