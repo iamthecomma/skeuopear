@@ -6,6 +6,10 @@
 set -u
 OUT=${1:?outdir}; mkdir -p "$OUT"; C=${XDG_CONFIG_HOME:-$HOME/.config}
 export XDG_RUNTIME_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1; chmod 700 "$XDG_RUNTIME_DIR"
+# only gtkconfig in kded6 (test-account config): all modules on a bare container bus respawn obex/kwallet until no
+# thread can start (CI 2026-12-15); what is tested — gtkconfig from the image defaults — is unchanged
+mkdir -p "$C"; for m in /usr/lib64/qt6/plugins/kf6/kded/*.so; do n=$(basename "$m" .so); [ "$n" = gtkconfig ] && continue
+  printf '[Module-%s]\nautoload=false\n' "$n"; done > "$C/kded6rc"
 dbus-run-session -- bash -c '
   kded6 > "$0/kded.log" 2>&1 & K=$!
   for i in $(seq 60); do [ -n "$(ls "$1/gtk-3.0/assets" 2>/dev/null)" ] && [ -s "$1/gtk-4.0/window_decorations.css" ] && break; sleep 0.5; done

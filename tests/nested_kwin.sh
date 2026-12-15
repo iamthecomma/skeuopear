@@ -17,7 +17,9 @@ dbus-update-activation-environment WAYLAND_DISPLAY="$SOCK" XDG_CURRENT_DESKTOP=K
 KWIN=/usr/libexec/skeuopear-test/kwin_wayland; [ -x "$KWIN" ] || KWIN=$(command -v kwin_wayland)
 export QT_FORCE_STDERR_LOGGING=1
 { echo "uid=$(id -u) runtime=$XDG_RUNTIME_DIR dri=$(ls /dev/dri 2>&1 | tr '\n' ' ')"; } > "$OUT/kwin-env.txt"
-KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_LOGGING_RULES="kwin_*.debug=true" "$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
+# llvmpipe = software renderer: KWin then reports animations unsupported and refuses every animated effect
+# (stock slide too); force them, the check is whether OUR effects load, not how fast they draw
+KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_LOGGING_RULES="kwin_*.debug=true" "$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
 for i in $(seq 60); do
   gdbus introspect --session --dest org.kde.KWin --object-path /KWin >/dev/null 2>&1 && break; sleep 0.5
@@ -44,10 +46,10 @@ for d in /usr/share/kwin/scripts/skeuopear*; do
   r=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.isScriptLoaded "$id")
   how=enabled
   if [[ $r != *true* ]]; then
-    how=loaded-by-test; main=$(ls "$d"/contents/ui/main.qml "$d"/contents/code/main.js 2>/dev/null | head -1)
-    m=loadScript; [[ $main == *.qml ]] && m=loadDeclarativeScript
-    gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.$m "$main" "$id" >/dev/null
-    gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.start >/dev/null; sleep 1
+    # switched on the way a user does (Plugins key + reconfigure), in this throwaway test account
+    how=switched-on-by-test
+    kwriteconfig6 --file kwinrc --group Plugins --key "${id}Enabled" true
+    gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null; sleep 2
     r=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.isScriptLoaded "$id")
   fi
   echo "script $id ($how): $r" | tee -a "$OUT/kwin-checks.txt"; [[ $r == *true* ]] || fail=1
