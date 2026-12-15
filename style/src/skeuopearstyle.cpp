@@ -58,6 +58,7 @@
 #include <QTableView>
 #include <QTextBrowser>
 #include <QTextEdit>
+#include <QActionGroup>
 #include <QToolBar>
 #include <QToolBox>
 #include <QToolButton>
@@ -223,7 +224,28 @@ enum class ToolButtonMenuArrowStyle {
     SubControl,
 };
 
-ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option)
+// Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): icon buttons in a horizontal toolbar are fixed Mac
+// segments; a delayed menu (back/forward history) still opens on a long press but shows no arrow there
+bool inHorizontalToolBar(const QWidget *widget)
+{
+    const auto toolBar = widget ? qobject_cast<const QToolBar *>(widget->parentWidget()) : nullptr;
+    return toolBar && toolBar->orientation() == Qt::Horizontal;
+}
+
+// neighbours that belong together (back/forward, one exclusive action group) join into one segmented control
+bool toolBarJoinable(const QToolButton *button)
+{
+    const auto action = button ? button->defaultAction() : nullptr;
+    if (!action) {
+        return false;
+    }
+    if (action->actionGroup() && action->actionGroup()->actions().size() > 1) {
+        return true;
+    }
+    return action->objectName() == QLatin1String("go_back") || action->objectName() == QLatin1String("go_forward");
+}
+
+ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option, const QWidget *widget = nullptr)
 {
     const auto toolButtonOption = qstyleoption_cast<const QStyleOptionToolButton *>(option);
     if (!toolButtonOption) {
@@ -243,6 +265,9 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option)
     }
 
     if (hasDelayedMenu) {
+        if (iconOnly && inHorizontalToolBar(widget)) {
+            return ToolButtonMenuArrowStyle::None;
+        }
         return ToolButtonMenuArrowStyle::InlineSmall;
     }
 
@@ -356,9 +381,30 @@ void Style::polish(QWidget *widget)
     // scrollarea polishing is somewhat complex. It is moved to a dedicated method
     polishScrollArea(qobject_cast<QAbstractScrollArea *>(widget));
 
+    if (widget->inherits("KUrlNavigator")) {
+        // R2-3: the breadcrumb's box needs the navigator's height (eventFilterUrlNavigator)
+        addEventFilter(widget);
+    }
+
     if (auto itemView = qobject_cast<QAbstractItemView *>(widget)) {
         // enable mouse over effects in the viewport of the itemview
         itemView->viewport()->setAttribute(Qt::WA_Hover);
+
+        if (widget->inherits("KFilePlacesView")) {
+            // Skeuopear: Finder sidebar — its own tint behind the places (tokens color.window.sidebar), filled by the
+            // view and its viewport (R2-3: Dolphin's panel otherwise shows the dock's window colour); the selected place
+            // is an inset rounded accent band (drawPanelItemViewItemPrimitive). KIO's delegate draws the section headers.
+            // (This was an else-branch below, never reached: KFilePlacesView is a QAbstractItemView.)
+            QPalette palette(widget->palette());
+            for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+                palette.setColor(group, QPalette::Base, Tokens::windowSidebar);
+                palette.setColor(group, QPalette::Window, Tokens::windowSidebar);
+            }
+            widget->setPalette(palette);
+            widget->setAutoFillBackground(true);
+            itemView->viewport()->setPalette(palette);
+            itemView->viewport()->setAutoFillBackground(true);
+        }
 
     } else if (auto groupBox = qobject_cast<QGroupBox *>(widget)) {
         // checkable group boxes
@@ -399,17 +445,6 @@ void Style::polish(QWidget *widget)
         if (widget->parentWidget() && widget->parentWidget()->parentWidget() && widget->parentWidget()->parentWidget()->inherits("Gwenview::SideBarGroup")) {
             widget->setProperty(PropertyNames::toolButtonAlignment, Qt::AlignLeft);
         }
-
-    } else if (widget->inherits("KFilePlacesView")) {
-        // Skeuopear: Finder sidebar — its own tint behind the places (tokens color.window.sidebar); the selected place is a
-        // full-width square accent band (drawPanelItemViewItemPrimitive). Row pitch comes from the 16 px places icon size
-        // (Dolphin data, gen_dolphin.py); KIO's delegate draws the section headers itself, so they stay as KIO writes them.
-        QPalette palette(widget->palette());
-        for (const auto group : {QPalette::Active, QPalette::Inactive}) {
-            palette.setColor(group, QPalette::Base, Tokens::windowSidebar);
-            palette.setColor(group, QPalette::Window, Tokens::windowSidebar);
-        }
-        widget->setPalette(palette);
 
     } else if (qobject_cast<QDockWidget *>(widget)) {
         // add event filter on dock widgets
@@ -824,6 +859,10 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
         return pixelMetric(PM_SmallIconSize, option, widget) + 2 * Metrics::ToolButton_MarginWidth;
 
     case PM_ToolBarItemMargin:
+        // Skeuopear (R2-3): 32 px toolbar = 1 + 30 px buttons + 1 (the mod's band under the title)
+        if (const auto toolBar = qobject_cast<const QToolBar *>(widget); toolBar && toolBar->orientation() == Qt::Horizontal) {
+            return 1;
+        }
         return Metrics::ToolBar_ItemMargin;
     case PM_ToolBarItemSpacing:
         return Metrics::ToolBar_ItemSpacing;
@@ -1234,6 +1273,14 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
 //______________________________________________________________
 void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
+    if (element == PE_PanelLineEdit && widget && widget->inherits("KUrlNavigator")) {
+        // R2-3: KUrlNavigator::paintEvent asks for a line-edit panel behind its breadcrumb (QCommonStyle would fill it flat
+        // with AlternateBase); it is the toolbar path box (drawFrameLineEditPrimitive)
+        painter->save();
+        drawFrameLineEditPrimitive(option, painter, widget);
+        painter->restore();
+        return;
+    }
     StylePrimitive fcn;
     switch (element) {
     case PE_PanelButtonCommand:
@@ -1367,15 +1414,18 @@ bool Style::drawWidgetPrimitive(const QStyleOption *option, QPainter *painter, c
             return true;
         }
 
-        auto color = _toolsAreaManager->palette().brush(mw->isActiveWindow() ? QPalette::Active : QPalette::Inactive, QPalette::Window);
+        // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): the toolbar band continues the title bar's gradient
+        // (tokens titlebar stops 1 → 2, one surface) and ends on the dark title line, not a light separator
+        Q_UNUSED(drawBackground)
+        const bool activeWindow = mw->isActiveWindow();
+        QLinearGradient band(rect.topLeft(), rect.bottomLeft());
+        band.setColorAt(0, activeWindow ? Tokens::titlebarActiveStop1 : Tokens::titlebarInactiveStop1);
+        band.setColorAt(1, activeWindow ? Tokens::titlebarActiveStop2 : Tokens::titlebarInactiveStop2);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(band);
+        painter->drawRect(rect);
 
-        if (drawBackground) {
-            painter->setPen(Qt::transparent);
-            painter->setBrush(color);
-            painter->drawRect(rect);
-        }
-
-        painter->setPen(_helper->separatorColor(_toolsAreaManager->palette()));
+        painter->setPen(activeWindow ? Tokens::titlebarActiveLine : Tokens::titlebarInactiveLine);
         painter->drawLine(rect.bottomLeft(), rect.bottomRight());
 
         painter->restore();
@@ -1748,6 +1798,8 @@ bool Style::eventFilter(QObject *object, QEvent *event)
             return eventFilterScrollArea(widget, event);
         } else if (widget->inherits("QComboBoxPrivateContainer")) {
             return eventFilterComboBoxContainer(widget, event);
+        } else if (widget->inherits("KUrlNavigator")) {
+            return eventFilterUrlNavigator(widget, event);
         }
     }
 
@@ -1957,6 +2009,30 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
         _helper->renderMenuFrame(&painter, rect, background, outline, hasAlpha);
     }
 
+    return false;
+}
+
+//____________________________________________________________________________
+bool Style::eventFilterUrlNavigator(QWidget *widget, QEvent *event)
+{
+    // R2-3 (the user's Mountain Lion Dolphin mod): the breadcrumb's box is a 28 px toolbar face + 1 px emboss
+    // (drawFrameLineEditPrimitive). KIO caps the navigator at its 23 px buttons, so in a horizontal toolbar it takes its
+    // slot's height (30, its top = the buttons' top), elsewhere 29; re-applied when shown or resized (KIO may set it again)
+    if (event->type() != QEvent::Show && event->type() != QEvent::Resize && event->type() != QEvent::ParentChange) {
+        return false;
+    }
+    bool inToolBar = false;
+    for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+        if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
+            inToolBar = toolBar->orientation() == Qt::Horizontal;
+            break;
+        }
+    }
+    const int height = inToolBar ? 30 : 29;
+    if (widget->minimumHeight() != height || widget->maximumHeight() != height) {
+        widget->setMinimumHeight(height);
+        widget->setMaximumHeight(height);
+    }
     return false;
 }
 
@@ -2978,7 +3054,7 @@ QRect Style::toolButtonSubControlRect(const QStyleOptionComplex *option, SubCont
         return ParentStyleClass::subControlRect(CC_ToolButton, option, subControl, widget);
     }
 
-    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption);
+    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption, widget);
 
     // store rect
     const auto &rect(option->rect);
@@ -3632,7 +3708,7 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
     const State &state(option->state);
     const bool autoRaise(state & State_AutoRaise);
 
-    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption);
+    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption, widget);
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         size.rwidth() += Metrics::MenuButton_IndicatorWidth;
     }
@@ -3640,6 +3716,18 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
     const int marginWidth(autoRaise ? Metrics::ToolButton_MarginWidth : Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
 
     size = expandSize(size, marginWidth);
+
+    // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): horizontal toolbar buttons are framed segments 28 px tall
+    // (widget 30: 1 px air above, emboss + air below); icon-only faces 44 px wide. The face leaves 3 px free on a side
+    // without a joined neighbour (drawToolButtonPanel...), so a lone button is 50 px, a joinable one 47 (44 / 88 / 135)
+    if (autoRaise && SkeuopearPrivate::inHorizontalToolBar(widget)) {
+        const bool iconOnly = toolButtonOption->toolButtonStyle == Qt::ToolButtonIconOnly || toolButtonOption->text.isEmpty();
+        if (iconOnly && toolButtonOption->iconSize.height() <= 22 && menuStyle != SkeuopearPrivate::ToolButtonMenuArrowStyle::SubControl) {
+            return QSize(SkeuopearPrivate::toolBarJoinable(qobject_cast<const QToolButton *>(widget)) ? 47 : 50, 30);
+        }
+        size.rwidth() += 6;
+        size.setHeight(std::max(size.height(), 30));
+    }
 
     return size;
 }
@@ -4031,6 +4119,31 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
     // copy palette and rect
     const auto &palette(option->palette);
     const auto &rect(option->rect);
+
+    if (widget && widget->inherits("KUrlNavigator")) {
+        // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): KUrlNavigator::paintEvent asks for a line-edit panel
+        // (PE_PanelLineEdit, routed here by drawPrimitive) behind its breadcrumb; there it is a toolbar segment face, 28 px, top aligned with the toolbar buttons (toolbar
+        // y = 1), else centred. In editable mode its KUrlComboBox draws its own field over it.
+        {
+            const int height = 29; // 28 px face + 1 px emboss
+            int top = (rect.height() - height) / 2;
+            for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+                if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
+                    if (toolBar->orientation() == Qt::Horizontal) {
+                        top = widget->mapFrom(toolBar, QPoint(0, 1)).y();
+                    }
+                    break;
+                }
+            }
+            top = std::clamp(top, rect.top(), std::max(rect.top(), rect.bottom() + 1 - height));
+            Face::State st;
+            st.enabled = true;
+            st.hovered = (option->state & State_MouseOver) && (option->state & State_Enabled);
+            st.activeWindow = widget->isActiveWindow();
+            Face::face(painter, QRectF(rect.left(), top, rect.width(), height), Tokens::radiusButton, Face::Kind::Band, st, true);
+            return true;
+        }
+    }
 
     if (widget) {
         const auto borders = widget->property(PropertyNames::bordersSides);
@@ -4485,7 +4598,7 @@ bool Style::drawIndicatorArrowPrimitive(ArrowOrientation orientation, const QSty
 
         // cast option
         const QStyleOptionToolButton *toolButtonOption(static_cast<const QStyleOptionToolButton *>(option));
-        const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption);
+        const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption, widget);
         const bool sunken = state & State_Sunken;
         const bool checked = state & State_On;
         const bool arrowHover = mouseOver && (toolButtonOption->activeSubControls & SC_ToolButtonMenu);
@@ -4650,7 +4763,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
 
     QRect baseRect = option->rect;
     // adjust frame in case of menu
-    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option);
+    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option, widget);
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::SubControl) {
         // NOTE: working around weird issue with flat toolbuttons having unusually wide rects
         const auto clipRect = baseRect.adjusted(0, 0, flat ? -Metrics::ToolButton_InlineIndicatorWidth - Metrics::ToolButton_ItemSpacing * 2 : 0, 0);
@@ -4703,8 +4816,9 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
         }
         Face::Kind kind = down && enabled ? Face::Kind::Pressed : (checked ? Face::Kind::Selected : Face::Kind::Band);
         Face::State st;
-        st.enabled = enabled;
-        st.hovered = hovered && !down;
+        // the mod keeps a disabled button's face (back with no history) and dims only its icon
+        st.enabled = true;
+        st.hovered = hovered && !down && enabled;
         st.activeWindow = widget->isActiveWindow();
         // toolbar spacing is 0 (Metrics::ToolBar_ItemSpacing): joined faces touch, free sides keep 3 px air
         QRectF r(baseRect);
@@ -4714,7 +4828,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
         if (!right) {
             r.setRight(r.right() - 3);
         }
-        Face::segment(painter, r.adjusted(0, 1, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
+        Face::segment(painter, r.adjusted(0, 0, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
         if (painter->hasClipping()) {
             painter->setClipping(false);
         }
@@ -4952,7 +5066,12 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
             painter->fillRect(option->rect, palette.color(enabled ? (active ? QPalette::Active : QPalette::Inactive) : QPalette::Disabled, QPalette::AlternateBase));
         }
         const bool sidebar = actualWidget && actualWidget->inherits("KFilePlacesView");
-        if (isTable || sidebar || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
+        if (sidebar) {
+            // R2-3 (the user's Mountain Lion Dolphin mod): the selected place is a rounded accent band inset from the
+            // sidebar's edges, blue while the window is active (focus elsewhere does not grey it), grey when inactive
+            // (KIO's places delegate does not pass State_Active, so the window is asked)
+            Face::selection(painter, QRectF(option->rect).adjusted(4, 1, -4, -1), enabled && actualWidget->isActiveWindow(), Tokens::radiusSelection);
+        } else if (isTable || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
             Face::selection(painter, QRectF(option->rect), focusedView, 0);
         } else {
             Face::selection(painter, QRectF(rect), focusedView, Tokens::radiusSelection);
@@ -5430,7 +5549,8 @@ bool Style::drawDockWidgetResizeHandlePrimitive(const QStyleOption *option, QPai
 {
     Q_UNUSED(widget);
 
-    painter->setBrush(_helper->separatorColor(option->palette));
+    // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): panes are split by the dark window divider, not a light line
+    painter->setBrush(Tokens::windowDivider);
     painter->setPen(Qt::NoPen);
     painter->drawRect(option->rect);
 
@@ -5443,7 +5563,8 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
         return true;
     }
     auto rect(option->rect);
-    const auto color(_helper->separatorColor(option->palette));
+    // Skeuopear (R2-3): the status bar's top line is the dark window divider (the mod's #121212), not a light separator
+    const QColor color(Tokens::windowDivider);
     const auto size = pixelMetric(QStyle::PM_SplitterWidth, option, widget);
     rect.setHeight(size);
     _helper->renderSeparator(painter, rect, color, false);
@@ -5673,7 +5794,7 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     // contents
     auto contentsRect(rect);
 
-    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option);
+    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option, widget);
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         // Place contents to the left of the menu arrow.
         const auto arrowRect = toolButtonSubControlRect(toolButtonOption, SC_ToolButtonMenu, widget);
@@ -7847,7 +7968,8 @@ bool Style::drawDockWidgetTitleControl(const QStyleOption *option, QPainter *pai
 //______________________________________________________________
 bool Style::drawSplitterControl(const QStyleOption *option, QPainter *painter, [[maybe_unused]] const QWidget *widget) const
 {
-    painter->setBrush(_helper->separatorColor(option->palette));
+    // Skeuopear (R2-3): splitters are the dark window divider (Finder's sidebar | view line)
+    painter->setBrush(Tokens::windowDivider);
     painter->setPen(Qt::NoPen);
     painter->drawRect(option->rect);
     return true;
@@ -8001,7 +8123,7 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
     // copy option and alter palette
     QStyleOptionToolButton copy(*toolButtonOption);
 
-    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option);
+    const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(option, widget);
 
     const auto buttonRect(subControlRect(CC_ToolButton, option, SC_ToolButton, widget));
     const auto menuRect(subControlRect(CC_ToolButton, option, SC_ToolButtonMenu, widget));

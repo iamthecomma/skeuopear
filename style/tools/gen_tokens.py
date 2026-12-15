@@ -44,6 +44,14 @@ def main():
                 lines.append(f'inline const QColor {name}Bottom = {qcolor(v[-1])};')
             elif isinstance(v, (int, float)) and not isinstance(v, bool):
                 lines.append(f'inline constexpr qreal {name} = {float(v)!r};')
+    # title bar + toolbar band = one surface (stops: title top, title bottom = band top, band bottom; line under the band)
+    for state, tb in t['color'].get('titlebar', {}).items():
+        if not isinstance(tb, dict) or 'stops' not in tb:
+            continue
+        for i, c in enumerate(tb['stops']):
+            lines.append(f'inline const QColor {camel("titlebar", state)}Stop{i} = {qcolor(c)};')
+        if tb.get('line'):
+            lines.append(f'inline const QColor {camel("titlebar", state)}Line = {qcolor(tb["line"])};')
     lines.append('')
     for key, v in t['size'].items():
         if isinstance(v, (int, float)) and not isinstance(v, bool):

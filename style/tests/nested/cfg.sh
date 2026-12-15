@@ -23,9 +23,10 @@ if [ "${v%%-*}" = skeuopear ]; then
     echo "fixed=Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; echo "menuFont=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     echo "toolBarFont=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; echo "smallestReadableFont=Ubuntu,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     echo "[Icons]"; echo "Theme=$itheme"; echo "[KDE]"; echo "widgetStyle=Skeuopear"; sed -n '/^\[Colors:/,$p' "$scheme"; } > "$cfg/config/kdeglobals"
+  mkdir -p "$cfg/config/fontconfig/conf.d"; cp "$REPO"/style/data/fontconfig/*.conf "$cfg/config/fontconfig/conf.d/"
   mkdir -p "$cfg/data/konsole"; cp "$REPO"/style/data/konsole/* "$cfg/data/konsole/"
   cp "$REPO/style/data/konsole/konsolerc" "$cfg/config/konsolerc"
-  python3 "$REPO/style/tools/gen_dolphin.py" "$cfg/dolphin" >/dev/null && cp "$cfg/dolphin/dolphinrc" "$cfg/config/" && cp -r "$cfg/dolphin/kxmlgui5" "$cfg/data/"
+  python3 "$REPO/style/tools/gen_dolphin.py" "$cfg/dolphin" >/dev/null && cp "$cfg/dolphin/dolphinrc" "$cfg/config/" && cp -r "$cfg/dolphin/kxmlgui5" "$cfg/data/" && { echo; cat "$cfg/dolphin/kdeglobals"; } >> "$cfg/config/kdeglobals"
   printf '[org.kde.kdecoration2]\nlibrary=org.kde.skeuopear\ntheme=\n' > "$cfg/config/kwinrc"; style=Skeuopear
 else
   { echo "[General]"; echo "ColorScheme=BreezeDark"; echo "[Icons]"; echo "Theme=breeze-dark"; echo "[KDE]"; echo "widgetStyle=Breeze"
