@@ -65,6 +65,8 @@
 #include <QTreeView>
 #include <QWidgetAction>
 
+#include <algorithm>
+
 #if HAVE_QTDBUS
 #include <QDBusConnection>
 #endif
@@ -386,6 +388,13 @@ void Style::polish(QWidget *widget)
         addEventFilter(widget);
     }
 
+    if (widget->inherits("KCapacityBar") && widget->parentWidget() && widget->parentWidget()->inherits("StatusBarSpaceInfo")) {
+        // R2-3: the mod's status bar has no free-space bar (Finder shows only text). Dolphin 26.08 has no setting for it
+        // (ShowSpaceInfo is gone; a full-width status bar always shows it once the free space is known), so the bar is
+        // hidden here; the "N free" text button beside it stays. Explicitly hidden, so showing its parent never shows it.
+        widget->hide();
+    }
+
     if (auto itemView = qobject_cast<QAbstractItemView *>(widget)) {
         // enable mouse over effects in the viewport of the itemview
         itemView->viewport()->setAttribute(Qt::WA_Hover);
@@ -536,7 +545,22 @@ void Style::polish(QWidget *widget)
         bool autoDefaultNoDialog = pushButton->autoDefault() && !dialog;
         bool autoDefaultInDialog = pushButton->autoDefault() && dialog;
         auto dialogButtonBox = qobject_cast<QDialogButtonBox *>(pushButton->parent());
-        pushButton->setAutoDefault(autoDefaultNoDialog || (autoDefaultInDialog && dialogButtonBox));
+        bool autoDefault = autoDefaultNoDialog || (autoDefaultInDialog && dialogButtonBox);
+        if (autoDefault && dialogButtonBox) {
+            // Skeuopear (Mac): the blue default button does not follow focus. Qt makes an auto-default button the
+            // dialog's default when it gets focus, so focus landing on Cancel (first in the Mac Cancel|OK order) drew
+            // Cancel blue and OK grey (Dolphin's Properties, RVE). In a box that has an accept/yes button only those stay
+            // auto-default: the box's first accept button stays the default (blue, Return), Space presses the focused one.
+            const auto isAccept = [dialogButtonBox](QAbstractButton *b) {
+                const auto role = dialogButtonBox->buttonRole(b);
+                return role == QDialogButtonBox::AcceptRole || role == QDialogButtonBox::YesRole;
+            };
+            const auto buttons = dialogButtonBox->buttons();
+            if (!isAccept(pushButton) && std::any_of(buttons.cbegin(), buttons.cend(), isAccept)) {
+                autoDefault = false;
+            }
+        }
+        pushButton->setAutoDefault(autoDefault);
     }
     if (_toolsAreaManager->hasHeaderColors()) {
         // style TitleWidget and Search KPageView to look the same as KDE System Settings
