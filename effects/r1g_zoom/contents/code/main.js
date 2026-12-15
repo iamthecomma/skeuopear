@@ -42,17 +42,31 @@ class Zoom {
             animations: [{ type: Effect.CrossFadePrevious, from: 0.0, to: 1.0, curve: QEasingCurve.InOutSine }] });
     }
 
+    onCurrent(o) {
+        // 6.8.4: EffectWindow.onCurrentDesktop may be missing (undefined -> every window skipped, run 5) -> derive it
+        if (typeof o.onCurrentDesktop === "boolean") return o.onCurrentDesktop;
+        if (o.onAllDesktops) return true;
+        const d = o.desktops || [];
+        return d.length === 0 || d.some(x => x === effects.currentDesktop || (x && effects.currentDesktop && x.id === effects.currentDesktop.id));
+    }
+
     fsChanged(w) {
         // full screen A: the rest of the desktop slides 35 % away and darkens while the window grows (own Space)
         const on = w.fullScreen, X = -0.35 * effects.virtualScreenGeometry.width;
-        w.zoomFsUntil = Date.now() + this.fsDuration + 50;
+        w.zoomFsUntil = Date.now() + this.fsDuration + 50; w.zoomLastFs = on;
+        let n = 0;
         for (const o of effects.stackingOrder) {
-            if (o === w || !o.visible || o.minimized || !o.onCurrentDesktop) continue;
-            animate({ window: o, duration: this.fsDuration, animations: [
+            const info = o.caption + " vis=" + o.visible + " min=" + o.minimized + " cur=" + o.onCurrentDesktop + "/" + this.onCurrent(o)
+                + " normal=" + o.normalWindow + " desk=" + o.desktopWindow + " dock=" + o.dock;
+            if (o === w || o.minimized || o.desktopWindow || o.dock || !this.onCurrent(o)) { console.log("r1g_zoom: fs skip " + info); continue; }
+            if (!o.normalWindow && !o.dialog && !o.utility) { console.log("r1g_zoom: fs skip " + info); continue; }
+            if (o.zoomFsAnim) cancel(o.zoomFsAnim);
+            o.zoomFsAnim = animate({ window: o, duration: this.fsDuration, keepAlive: false, animations: [
                 { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.InOutSine },
                 { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
+            console.log("r1g_zoom: fs slide " + info + " anim=" + o.zoomFsAnim); n++;
         }
-        console.log("r1g_zoom: fullscreen " + on);
+        console.log("r1g_zoom: fullscreen " + on + " slid " + n);
     }
 
     slot(w) {
@@ -107,8 +121,13 @@ class Zoom {
         console.log("r1g_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
             + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
             + " shader=" + s.id);
-        const dur = (w.fullScreen || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
+        // fullScreenChanged fires AFTER this geometry change: un-full-screen = the frame was full screen-sized before
+        const vs = effects.virtualScreenGeometry;
+        const fsNow = w.fullScreen || (!w.hasDecoration && N.width >= vs.width - 2 && N.height >= vs.height - 2);
+        const wasFs = w.zoomLastFs === true; w.zoomLastFs = fsNow;
+        const dur = (fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
             : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
+        console.log("r1g_zoom: dur " + dur + " fsNow=" + fsNow + " wasFs=" + wasFs);
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
             window: w,
