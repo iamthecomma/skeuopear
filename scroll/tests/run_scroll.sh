@@ -12,11 +12,11 @@ C=$HOME/.cache/R1F2
 v=breeze; [ "$var" = ours ] && v=skeuopear
 export SKEUOPEAR_STYLE_PREFIX=$C/prefix
 NEST=$HERE/../../style/tests/nested
-source "$NEST/cfg.sh"
+HERE0=$HERE; HERE=$NEST; source "$NEST/cfg.sh"; HERE=$HERE0; C=$HOME/.cache/R1F2
 mkdir -p "$out"; out=$(cd "$out" && pwd)
 for i in $(seq -w 1 400); do echo demo > "$APPHOME/Documents/file-$i.txt"; done
 export QT_PLUGIN_PATH=$C/qprefix/lib64/qt6/plugins:$QT_PLUGIN_PATH QT_QPA_GENERIC_PLUGINS=r1f2inject
-export R1F2_OUT=$out/$app.json R1F2_START=${R1F2_START:-5000}
+export QT_FORCE_STDERR_LOGGING=1 R1F2_OUT=$out/$app.json R1F2_START=${R1F2_START:-5000}
 case $var in
   ours) export QT_STYLE_OVERRIDE=Skeuopear QT_QUICK_CONTROLS_STYLE=org.kde.skeuopear QML_IMPORT_PATH=$C/qprefix/lib64/qt6/qml
         printf '[Scrolling]\nMomentum=true\nBounce=true\n' > "$XDG_CONFIG_HOME/skeuopearrc" ;;

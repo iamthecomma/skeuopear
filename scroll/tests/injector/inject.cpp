@@ -65,7 +65,8 @@ private:
                 {
                     QQuickItem *best = nullptr;
                     const QString name = QString::fromUtf8(want.mid(6));
-                    const auto items = qw->contentItem()->findChildren<QQuickItem *>();
+                    QList<QQuickItem *> items, todo{qw->contentItem()}; // the visual tree (Kirigami pages have other QObject parents)
+                    while (!todo.isEmpty()) { QQuickItem *x = todo.takeFirst(); items.append(x); todo.append(x->childItems()); }
                     for (QQuickItem *it : items) {
                         if (!it->inherits("QQuickFlickable") || !it->isVisible() || it->height() < 100) continue;
                         if (!name.isEmpty() && it->objectName() != name) continue;
@@ -100,6 +101,7 @@ private:
             m_point = t->mapTo(t->window(), QPointF(t->width() / 2, t->height() / 2));
         }
         m_poll.stop();
+        qWarning("r1f2inject: target %s in window %p at %.0f,%.0f", qgetenv("R1F2_TARGET").constData(), (void *)m_window.data(), m_point.x(), m_point.y());
         const int start = qEnvironmentVariableIsSet("R1F2_START") ? qEnvironmentVariableIntValue("R1F2_START") : 4000;
         QTimer::singleShot(start, this, &Injector::begin);
     }
@@ -123,6 +125,7 @@ private:
     }
     void begin()
     {
+        qWarning("r1f2inject: script starts");
         m_steps = QString::fromUtf8(qgetenv("R1F2_SCRIPT")).split(u';', Qt::SkipEmptyParts);
         m_t0 = double(m_clock.nsecsElapsed()) / 1e6;
         m_cpu0 = cpuMs();
@@ -168,6 +171,7 @@ private:
     void finish()
     {
         m_running = false;
+        qWarning("r1f2inject: done, %d frames", int(m_frames.size()));
         QJsonObject o{{"target", QString::fromUtf8(qgetenv("R1F2_TARGET"))}, {"style", QString::fromUtf8(qgetenv("QT_STYLE_OVERRIDE"))},
                       {"platform", QGuiApplication::platformName()}, {"script", QString::fromUtf8(qgetenv("R1F2_SCRIPT"))},
                       {"wall_ms", double(m_clock.nsecsElapsed()) / 1e6 - m_t0}, {"cpu_ms", cpuMs() - m_cpu0},
@@ -199,6 +203,6 @@ class R1F2InjectPlugin : public QGenericPlugin
     Q_OBJECT
     Q_PLUGIN_METADATA(IID QGenericPluginFactoryInterface_iid FILE "inject.json")
 public:
-    QObject *create(const QString &, const QString &) override { return new Injector; }
+    QObject *create(const QString &, const QString &) override { qWarning("r1f2inject: loaded in %s", qPrintable(QCoreApplication::applicationName())); return new Injector; }
 };
 #include "inject.moc"

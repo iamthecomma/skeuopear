@@ -6,9 +6,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_AUTOMOC ON)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
 add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../scroll ${CMAKE_BINARY_DIR}/skeuoscroll)
-qt_add_qml_module(skeuopearquickscroll URI org.kde.skeuopear.scroll VERSION 1.0 PLUGIN_TARGET skeuopearquickscrollplugin
+qt_add_qml_module(skeuopearquickscroll URI org.kde.skeuopear.scroll VERSION 1.0 PLUGIN_TARGET skeuopearquickscroll
   SOURCES scrollhandler.h scrollhandler.cpp OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml/org/kde/skeuopear/scroll)
 target_link_libraries(skeuopearquickscroll PRIVATE Qt6::Quick skeuoscroll)
-install(TARGETS skeuopearquickscroll skeuopearquickscrollplugin DESTINATION lib64/qt6/qml/org/kde/skeuopear/scroll)
+install(TARGETS skeuopearquickscroll DESTINATION lib64/qt6/qml/org/kde/skeuopear/scroll)
 install(FILES ${CMAKE_BINARY_DIR}/qml/org/kde/skeuopear/scroll/qmldir DESTINATION lib64/qt6/qml/org/kde/skeuopear/scroll)
 install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/../style/org/kde/skeuopear/ DESTINATION lib64/qt6/qml/org/kde/skeuopear FILES_MATCHING PATTERN "*.qml" PATTERN "qmldir")
