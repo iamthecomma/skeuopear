@@ -5,7 +5,7 @@
 (a circle that turns into an ellipse = stretched contents).
     testwin.py TITLE W H [COLOR]
 SIGUSR1 = the app draws slowly (300 ms per paint) to mimic an app late with its new size."""
-import signal, sys, time
+import os, signal, sys, time
 from PySide6.QtWidgets import QApplication, QWidget, QDialog, QLabel, QVBoxLayout
 from PySide6.QtGui import QPainter, QColor, QPen, QFont
 from PySide6.QtCore import Qt, QTimer
@@ -21,7 +21,7 @@ class W(QWidget):
         if SLOW[0]:
             time.sleep(0.3)
         p = QPainter(s); p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(s.rect(), QColor("#2b2d31"))
+        p.fillRect(s.rect(), QColor(os.environ.get("TESTWIN_FILL", "#2b2d31")))  # TESTWIN_FILL: R2F2 probe
         p.setPen(QPen(QColor("#4a4e55"), 1))
         for x in range(0, s.width(), 40): p.drawLine(x, 0, x, s.height())
         for y in range(0, s.height(), 40): p.drawLine(0, y, s.width(), y)
