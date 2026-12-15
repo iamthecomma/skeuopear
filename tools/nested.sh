@@ -22,7 +22,7 @@ python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exi
 (
   export HOME="$out/home" OUT="$out" T KW="python3 $T/kw.py" WIN="python3 $T/testwin.py"
   export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
-  export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_QPA_PLATFORM=wayland
+  export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_QPA_PLATFORM=wayland QT_FORCE_STDERR_LOGGING=1
   [ "${PERF:-1}" = 1 ] && export KWIN_LOG_PERFORMANCE_DATA=1
   export QT_LOGGING_RULES="${QT_LOGGING_RULES:-js=true;qml=true;kwin_scripting=true;kwin_effects=true}"
   unset WAYLAND_DISPLAY DISPLAY XAUTHORITY SESSION_MANAGER

@@ -1,0 +1,101 @@
+/*
+    Skeuopear Zoom (R1G motion lab) — maximise, full screen and tiling without stretching. JS + GLSL, no C++.
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    Any frame change that is not an interactive move/resize and changes the size (maximise, restore, full
+    screen, quick tile, scripted resize) animates the frame from the old rect to the new one; zoom.frag
+    draws the NEW window texture inside the moving rect as a smart nine-slice with contents at scale 1
+    (RULES 2026-12-12: never stretch contents, not even while the app has not drawn its new size).
+*/
+"use strict";
+
+const POOL = 4;
+
+class Zoom {
+    constructor() {
+        this.duration = animationTime(260);
+        this.pool = [];
+        const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
+        for (let i = 0; i < POOL; i++) this.pool.push({ id: addFragmentShader(traits, "zoom.frag"), window: null });
+        console.log("r1g_zoom: shaders " + JSON.stringify(this.pool.map(s => s.id)));
+        effect.configChanged.connect(() => { this.duration = animationTime(260); });
+        effect.animationEnded.connect(this.ended.bind(this));
+        effects.windowAdded.connect(this.manage.bind(this));
+        for (const w of effects.stackingOrder) this.manage(w);
+    }
+
+    manage(w) {
+        w.windowStartUserMovedResized.connect(w => { w.zoomUser = true; });
+        w.windowFinishUserMovedResized.connect(w => { w.zoomUser = false; });
+        w.windowFrameGeometryChanged.connect(this.changed.bind(this));
+    }
+
+    slot(w) {
+        const s = this.pool.find(p => p.window === w) || this.pool.find(p => p.window === null);
+        if (s) s.window = w;
+        return s;
+    }
+
+    changed(w, old) {
+        const N = w.geometry;
+        if (w.zoomUser || !w.visible || w.minimized || old.width < 2 || old.height < 2) return;
+        if (Math.abs(N.width - old.width) < 2 && Math.abs(N.height - old.height) < 2) return; // moves only
+        if (!w.normalWindow && !w.dialog) return;
+        // an animation already running: restart it from where the frame is drawn now
+        let from = { x: old.x, y: old.y, width: old.width, height: old.height };
+        if (w.zoomAnim && w.zoomFrom && w.zoomTo) {
+            const k = Math.min(1, (Date.now() - w.zoomStart) / this.duration);
+            const e = 1 - Math.pow(1 - k, 3);
+            const f = w.zoomFrom, t = w.zoomTo;
+            from = { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e, width: f.width + (t.width - f.width) * e, height: f.height + (t.height - f.height) * e };
+            cancel(w.zoomAnim); delete w.zoomAnim;
+        }
+        const s = this.slot(w);
+        if (!s) return;
+        const E = w.expandedGeometry, C = w.clientGeometry, Bf = w.bufferGeometry;
+        const pad = 40; // room for the drawn shadow
+        const ux = Math.min(from.x, N.x) - pad, uy = Math.min(from.y, N.y) - pad;
+        const U = { x: ux, y: uy, width: Math.max(from.x + from.width, N.x + N.width) + pad - ux, height: Math.max(from.y + from.height, N.y + N.height) + pad - uy };
+        // hold the frame so the (expanded) quad covers U
+        const sx = U.width / E.width, sy = U.height / E.height;
+        const hold = { value1: N.width * sx, value2: N.height * sy };
+        const ecx = E.x + E.width / 2, ecy = E.y + E.height / 2, ncx = N.x + N.width / 2, ncy = N.y + N.height / 2;
+        // Size scales the frame about its centre; the expanded rect scales with it
+        const qx = (ncx + (E.x - ncx) * sx), qy = (ncy + (E.y - ncy) * sy);
+        const shift = { value1: U.x - qx, value2: U.y - qy };
+        const quad = [U.x, U.y, U.width, U.height];
+        const borders = w.hasDecoration
+            ? [C.x - N.x, C.y - N.y, N.x + N.width - (C.x + C.width), N.y + N.height - (C.y + C.height)]
+            : [0, 0, 0, 0];
+        const fullOrMax = w.fullScreen || (N.width >= effects.virtualScreenGeometry.width - 2);
+        setUniform(s.id, "quad", quad);
+        setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
+        setUniform(s.id, "oldR", [from.x, from.y, from.width, from.height]);
+        setUniform(s.id, "newR", [N.x, N.y, N.width, N.height]);
+        setUniform(s.id, "borders", borders);
+        setUniform(s.id, "drawn", [Bf.width, Bf.height]);
+        setUniform(s.id, "zones", [110, 110, Math.min(220, N.width / 4), 110]);
+        setUniform(s.id, "radius", fullOrMax ? 0.0 : 4.0);
+        setUniform(s.id, "debug", 0.0);
+        console.log("r1g_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
+            + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
+            + " buffer=" + JSON.stringify([Bf.x, Bf.y, Bf.width, Bf.height]) + " shader=" + s.id);
+        w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now();
+        w.zoomAnim = animate({
+            window: w,
+            duration: this.duration,
+            animations: [
+                { type: Effect.Size, from: hold, to: hold },
+                { type: Effect.Translation, from: shift, to: shift },
+                { type: Effect.ShaderUniform, fragmentShader: s.id, uniform: "progress", from: 0.0, to: 1.0, curve: QEasingCurve.OutCubic }
+            ]
+        });
+    }
+
+    ended(w) {
+        for (const s of this.pool) if (s.window === w) s.window = null;
+        delete w.zoomAnim;
+    }
+}
+
+new Zoom();
