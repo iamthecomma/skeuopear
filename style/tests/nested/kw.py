@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copied from R1D's nested kit (frame/ tests, ~/.cache/R1D/test) for the style app shots.
 """Drive the NESTED KWin (only ever run inside a nested run: its own session bus).
     kw.py js 'workspace.activeWindow.minimized = true'   run a KWin script snippet

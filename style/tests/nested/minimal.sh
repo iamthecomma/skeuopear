@@ -1,10 +1,13 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1E: real KDE apps WITHOUT a compositor (no nested lease): Qt's minimal platform dumps each window flush to PNG
 # (QT_DEBUG_BACKINGSTORE, as R1C2's sidebar renders). Window contents only: no title bar, no shadow, no window manager.
 # Run it with output to a file, not a pipe: D-Bus-activated daemons inherit stdout and keep a pipe open.
 # R1E_SLOW=n multiplies every app timeout (cold private bus, hot CPU: 2-3).
 # minimal.sh <skeuopear|skeuopear-c|breeze> <outdir> [app...]   apps: dolphin konsole dialog-question dialog-file systemsettings systemsettings-style
 set -u
+source "$(dirname "$0")/../../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 # own session bus: apps and the daemons they activate never touch the user's bus
 [ -z "${R1E_OWN_BUS:-}" ] && exec env R1E_OWN_BUS=1 dbus-run-session -- "$0" "$@"
 v=$1; out=$2; shift 2; HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)

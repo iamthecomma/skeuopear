@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* R1F2 injector/recorder. Env:
    R1F2_TARGET  class name of the widget to aim at (KItemListContainer, Konsole::TerminalDisplay, QListView...)
                 or "quick:<objectName or empty>" = the tallest Flickable in the first QQuickWindow

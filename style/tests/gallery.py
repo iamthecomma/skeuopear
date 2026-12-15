@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Controls gallery: every common Qt Widgets control in one window, grabbed to PNG.
 
 Run: QT_STYLE_OVERRIDE=Skeuopear python3 style/tests/gallery.py out.png [scale]

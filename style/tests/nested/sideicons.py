@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Throwaway sidebar icon theme for the review-2 pair (DECIDED D1: Dolphin sidebar, skeuomorphic place icons vs symbols).
     sideicons.py A|C OUT_ICONS_DIR      → OUT_ICONS_DIR/SkSide{A,C}/ (inherits breeze-dark); prints the theme name
 A = aluminium-theme drafts '<name>-symbolic/a.svg' (line symbols) tinted color.sidebar_icon (tokens);

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate style/data/SkeuopearDark.colors (KDE colour scheme, rung 1 data) from design/tokens.json.
 
 Usage: python3 style/tools/gen_colors.py [--check]

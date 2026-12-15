@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate Konsole data for Skeuopear (D2 look B) from design/tokens.json:
   style/data/konsole/SkeuopearDark.colorscheme   graphite background, Terminal.app ANSI colours (color.terminal.ansi)
   style/data/konsole/Skeuopear.profile           Ubuntu Mono (font.family_mono), margin color.terminal.pad

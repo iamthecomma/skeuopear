@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Skeuopear scroll core: QtCore-only static library shared by style/ (Widgets) and qtquick/ (Qt Quick)
 cmake_minimum_required(VERSION 3.22)
 project(skeuoscroll LANGUAGES CXX)

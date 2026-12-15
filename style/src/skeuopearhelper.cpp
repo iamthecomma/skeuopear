@@ -1163,6 +1163,7 @@ void Helper::renderStaticTabBarTab(QPainter *painter,
                                    Corners corners,
                                    qreal animation) const
 {
+    Q_UNUSED(corners) // unused since the Skeuopear tab face replaced Breeze's per-corner tab shape
     bool enabled = stateProperties.value("enabled", true);
     bool hovered = stateProperties.value("hovered");
     bool selected = stateProperties.value("selected");

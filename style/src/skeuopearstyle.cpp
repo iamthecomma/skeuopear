@@ -8315,9 +8315,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         } else {
             const bool upsideDown(sliderOption->upsideDown);
 
-            // highlight color
-            const auto &highlight = hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette) : palette.color(HighlightColor);
-
+            // Skeuopear track face: Breeze's highlight-colour fill is no longer drawn here
             if (sliderOption->orientation == Qt::Horizontal) {
                 auto leftRect(grooveRect);
                 leftRect.setRight(handleRect.right() - Metrics::Slider_ControlThickness / 2);

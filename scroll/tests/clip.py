@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """R1F2: a clip + contact sheet from a minimal-platform frame dump (QT_DEBUG_BACKINGSTORE flushes, timed by mtime).
 clip.py <frames dir> <out stem> [from_s to_s] -> <stem>.webm (real timing, 2x slowed: frames are sparse there) and
 <stem>-sheet.png (8 evenly timed frames, 400 px wide each). Same window size frames only (the settled window)."""

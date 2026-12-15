@@ -1,8 +1,11 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1E: one style variant (skeuopear|breeze) in a hidden nested KWin, real KDE apps, fresh config + demo home.
 # run.sh <variant> <outdir>. Nothing from the user's desktop is read or written; kills only its own KWin (S2).
 # Hold `lease.py nested take` around it (go.sh does).
 set -u
+source "$(dirname "$0")/../../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 v=$1; out=$2; HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 source "$HERE/cfg.sh"
 dbus-run-session -- bash -c '

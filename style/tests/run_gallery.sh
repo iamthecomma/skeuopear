@@ -1,6 +1,9 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # run_gallery.sh <Style> <out.png> — offscreen gallery with a fresh config (never the user's): Skeuopear colours + Ubuntu.
 set -eu
+source "$(dirname "$0")/../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 PREFIX=${SKEUOPEAR_STYLE_PREFIX:-$HOME/.cache/R1E/prefix}; FONTS=${SKEUOPEAR_FONTS:-$HOME/.cache/R1E/fonts}
 cfg=$(mktemp -d); trap 'rm -rf "$cfg"' EXIT

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """design/tokens.json -> frame/recipes/skeuopear.json (the approved SK1 'a' Aluminium frame as a frame recipe).
 One source (ARCHITECTURE principle 1): never edit the output by hand; change the tokens and rerun.
 Usage: python3 generators/frame_recipe.py [--check]"""

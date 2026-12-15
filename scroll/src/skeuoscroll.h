@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Skeuopear scroll core (R1F spec §2): Mac-like wheel/touchpad scrolling maths with no Widgets or Qt Quick
    dependency. Front-ends (our QStyle, our Qt Quick style, the line-based coaster) feed it input events and a
    frame clock and apply what it outputs. Physics ported from fedora-mac-desktop's Kvantum momentum patch

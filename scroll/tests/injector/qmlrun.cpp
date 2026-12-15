@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 // R1F2 test aid: QApplication + QQmlApplicationEngine (as KDE Qt Quick apps start), loads argv[1]
 #include <QApplication>
 #include <QQmlApplicationEngine>

@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* ScrollHandler { target: <Flickable> }: filters its own Flickable's wheel events (no tree walk, no app-wide
    filter), keeps contentX/Y inside the Flickable's bounds and shows the rubber band as a Translate on the
    Flickable's contentItem (no margins touched, so no ListView fixup snap and Kirigami's ScrollablePage

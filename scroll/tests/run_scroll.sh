@@ -1,10 +1,13 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1F2 scroll side-by-side: run_scroll.sh <ours|kvantum|stock> <dolphin|konsole|qmllist|systemsettings> <outdir> <minimal|nested>
 # One app, one style, scripted gesture from the r1f2inject plugin; JSON trajectory in <outdir>/<app>.json.
 # minimal = Qt's minimal platform, every flush dumped as PNG in <outdir>/frames (the clip); nested = hidden
 # nested KWin (caller holds the nested lease), real 60 Hz frame pacing for the timing numbers.
 # Fresh config + demo home from R1E's cfg.sh; nothing of the user's is read or written; kills only its own KWin (S2).
 set -u
+source "$(dirname "$0")/../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 var=$1; app=$2; out=$3; plat=$4
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 [ -z "${R1F2_OWN_BUS:-}" ] && exec env R1F2_OWN_BUS=1 dbus-run-session -- "$0" "$@"

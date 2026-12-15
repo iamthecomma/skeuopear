@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dev build container for tests/devbuild/local.sh (podman build -t r1e-build tests/devbuild). Qt from the release repo
+# (not updates) = the host Qt; rebuild when the host Qt moves.
+FROM registry.fedoraproject.org/fedora:45
+RUN dnf -y install --setopt=install_weak_deps=False --exclude='qt6*' cmake extra-cmake-modules gcc-c++ ninja-build && \
+    dnf -y install --setopt=install_weak_deps=False --disablerepo=updates qt6-qtbase-devel && \
+    dnf -y install --setopt=install_weak_deps=False --exclude='qt6*' kdecoration-devel kf6-kcoreaddons-devel && dnf clean all
+RUN dnf -y install --setopt=install_weak_deps=False --disablerepo=updates qt6-qtdeclarative-devel qt6-qtbase-private-devel kf6-kconfig-devel kf6-kiconthemes-devel kf6-kcolorscheme-devel kf6-kguiaddons-devel kf6-kwindowsystem-devel kf6-frameworkintegration-devel && dnf clean all

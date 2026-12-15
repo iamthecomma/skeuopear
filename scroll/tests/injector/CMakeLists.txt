@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1F2 test aid (never shipped): a Qt generic plugin, loaded with QT_QPA_GENERIC_PLUGINS=r1f2inject, that feeds a
 # scripted touchpad/wheel gesture through Qt's own input queue (QWindowSystemInterface) and records, per painted
 # frame, where the content sits on screen. Same input for every style: stock Breeze, old Kvantum patch, ours.

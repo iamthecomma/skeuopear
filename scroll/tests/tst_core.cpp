@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Offscreen golden checks for the scroll core (no GUI): each case runs the physics at 60 Hz and checks the
    numbers the Kvantum patch's maths gives (closed forms where they exist). Prints one CSV trajectory per case
    to argv[1] (optional) for the evidence folder. Exit 1 on any failure. */
@@ -33,7 +35,7 @@ static void fling(Scroller &s, double pxPerEvent, int events, qint64 t0 = 0)
 int main(int argc, char **argv)
 {
     QFile f; QTextStream ts;
-    if (argc > 1) { f.setFileName(argv[1]); f.open(QIODevice::WriteOnly); ts.setDevice(&f); csv = &ts; ts << "case,frame,position,overshoot,mode\n"; }
+    if (argc > 1) { f.setFileName(argv[1]); if (!f.open(QIODevice::WriteOnly)) { qWarning("cannot write %s", argv[1]); return 2; } ts.setDevice(&f); csv = &ts; ts << "case,frame,position,overshoot,mode\n"; }
     Params p;
     const double lam = -std::log(p.decel) * 1000.0;
     { // 1 coast in long content: total = v/lambda, ends when v < stopSpeed

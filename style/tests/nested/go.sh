@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1E: run variants in a half's heavy slice (SLICE=claude-photo-heavy.slice when the caller runs on the photo lane), holding the nested lease. go.sh <tag> <variant>... (skeuopear breeze)
 set -u
 tag=$1; shift; HERE=$(cd "$(dirname "$0")" && pwd); WHO=${WHO:-R1E2}

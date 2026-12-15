@@ -1,8 +1,11 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1F2: does a global QT_QUICK_CONTROLS_STYLE=org.kde.skeuopear reach KWin's and plasmashell's QML? Hidden nested
 # KWin started WITH the variable (as environment.d would give the session), QML_IMPORT_TRACE on; Overview shortcut
 # triggered (KWin QML effect); plasmashell started inside for 25 s. Fresh config; kills only its own processes (S2).
 set -u
+source "$(dirname "$0")/../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 out=$1; mkdir -p "$out"; out=$(cd "$out" && pwd)
 [ -z "${R1F2_OWN_BUS:-}" ] && exec env R1F2_OWN_BUS=1 dbus-run-session -- "$0" "$@"
 C=$HOME/.cache/R1F2; t=$(mktemp -d -p "$C" env.XXXX); mkdir -p "$t/config" "$t/data" "$t/cache"

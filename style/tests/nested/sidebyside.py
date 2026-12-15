@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """sidebyside.py LEFTDIR RIGHTDIR OUTDIR name...  → OUTDIR/<name>.png: left | right with captions (dir names)."""
 import os, sys
 from PIL import Image, ImageDraw, ImageFont

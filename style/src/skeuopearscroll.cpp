@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "skeuopearscroll.h"
 
 #include <KConfigGroup>
@@ -104,6 +106,11 @@ struct ScrollManager::Area {
         : scroller(p)
     {
     }
+    ~Area() // owns its clock and gap timer (also when the manager goes with the style: no stray tick on freed data)
+    {
+        delete clock;
+        delete gap;
+    }
 };
 
 struct ScrollManager::Line {
@@ -115,6 +122,11 @@ struct ScrollManager::Line {
     QTimer *gap = nullptr;
     bool tracking = false, coasting = false, sending = false;
     int startValue = 0, lastValue = 0;
+    ~Line()
+    {
+        delete clock;
+        delete gap;
+    }
     double sumPixel = 0, sumAngle = 0, ratio = 1, v = 0, carry = 0, sinceMove = 0;
     QPointF pos, globalPos;
 };
@@ -132,6 +144,8 @@ ScrollManager::ScrollManager(QObject *parent)
 
 ScrollManager::~ScrollManager()
 {
+    for (QObject *f : m_areas.keys() + m_lines.keys())
+        f->removeEventFilter(this);
     qDeleteAll(m_areas);
     qDeleteAll(m_lines);
 }
@@ -189,14 +203,10 @@ void ScrollManager::forget(QObject *f)
 {
     if (Area *a = m_areas.take(f)) {
         f->removeEventFilter(this);
-        delete a->clock;
-        delete a->gap;
         delete a;
     }
     if (Line *l = m_lines.take(f)) {
         f->removeEventFilter(this);
-        delete l->clock;
-        delete l->gap;
         delete l;
     }
 }
