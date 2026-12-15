@@ -14,6 +14,7 @@
 #include <KSharedConfig>
 #include <QStandardPaths>
 #include <algorithm>
+#include <cmath>
 
 Q_LOGGING_CATEGORY(SKF, "skeuopear.frame", QtInfoMsg)
 
@@ -363,7 +364,7 @@ static UserCorners userCorners()
     auto read = [&g](const char *key) {
         bool ok = false;
         const qreal v = g.readEntry(key, QString()).toDouble(&ok);
-        return ok ? std::clamp<qreal>(v, 0, 24) : -1;
+        return ok && std::isfinite(v) ? std::clamp<qreal>(v, 0, 24) : -1; // junk, nan, empty → the recipe's own
     };
     return {read("TopCornerRadius"), read("BottomCornerRadius")};
 }
