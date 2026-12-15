@@ -1,0 +1,18 @@
+{
+ "format": 1, "id": "wild-frost", "name": "Wild · Frost (translucency)", "extends": "skeuopear",
+ "_doc": "Experiment: see-through frosted title bar (KWin blurs what is behind it), big round corners on all four sides, a cool rim light instead of a dark drop shadow. Inactive windows get clearer glass.",
+ "metrics": {"titlebar": 28},
+ "corners": {"all": {"shape": "round", "r": 10}, "bottom_left": {"shape": "round", "r": 10}, "bottom_right": {"shape": "round", "r": 10}},
+ "bar": {
+  "active":   {"fill": {"gradient": ["#5a6474", "#323a48"], "grain": {"tile": 64, "white_max": 6, "black_max": 6, "seed": 3, "opacity": 0.8}}, "highlight": "#ffffff59", "line": "#ffffff14", "alpha": 0.62},
+  "inactive": {"fill": {"gradient": ["#4a505a", "#30343c"]}, "highlight": "#ffffff26", "line": "#ffffff0a", "alpha": 0.45}
+ },
+ "hairline": {"active": "#9cc4ff55", "inactive": "#ffffff22"},
+ "title": {"color": {"active": "#f4f8ff", "inactive": "#a8b0bc"}, "shadow": {"dy": 1, "color": "#000000", "alpha": 0.45}},
+ "buttons": {"style": "flat"},
+ "shadow": {
+  "active":   [{"blur": 14, "alpha": 120, "dy": 10, "color": "#000000"}, {"blur": 4, "alpha": 90, "dy": 0, "spread": 1, "color": "#6aa6ff"}],
+  "inactive": [{"blur": 9, "alpha": 80, "dy": 5, "color": "#000000"}]
+ },
+ "translucency": {"blur": true}
+}

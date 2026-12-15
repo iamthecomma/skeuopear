@@ -1,0 +1,19 @@
+{
+ "format": 1, "id": "wild-bookbinder", "name": "Wild · Bookbinder (ornaments)", "extends": "skeuopear",
+ "_doc": "Experiment: leather bar with stitching, brass book-corner guards that stick out into the shadow, a satin bookmark hanging from under the window. Ornaments live in the shared shadow (corners) + the bar.",
+ "metrics": {"titlebar": 26, "border": {"left": 0, "right": 0, "bottom": 0}},
+ "corners": {"all": {"shape": "round", "r": 3}, "bottom_left": {"shape": "square", "r": 0}, "bottom_right": {"shape": "square", "r": 0}},
+ "bar": {
+  "active":   {"fill": {"gradient": ["#6b4128", "#4a2a17"], "material": {"kind": "leather", "cell": 3, "seed": 5, "contrast": 0.9}}, "highlight": "#9a6a48", "line": "#1e0f06"},
+  "inactive": {"fill": {"gradient": ["#4e3a2e", "#3a2a20"], "material": {"kind": "leather", "cell": 3, "seed": 5, "contrast": 0.6}}, "highlight": "#6a5446", "line": "#1a120c"}
+ },
+ "hairline": {"active": "#1e0f06", "inactive": "#22180f"},
+ "title": {"color": {"active": "#f1dfc6", "inactive": "#a08c78"}, "shadow": {"dy": -1, "color": "#000000", "alpha": 0.6}},
+ "shadow": {"active": [{"blur": 11, "alpha": 160, "dy": 9}], "inactive": [{"blur": 7, "alpha": 90, "dy": 4}]},
+ "ornaments": [
+  {"kind": "corner_guard", "corners": ["top_left", "top_right"], "size": 17, "overhang": 2.5, "radius": 2.5, "rivet": true, "metal": ["#f6dc95", "#b98a2e", "#5b3b0c"]},
+  {"kind": "corner_guard", "corners": ["bottom_left", "bottom_right"], "size": 15, "overhang": 2.5, "radius": 2.5, "metal": ["#f6dc95", "#b98a2e", "#5b3b0c"]},
+  {"kind": "stitch", "inset": 3, "color": "#e8cfa0aa", "width": 1},
+  {"kind": "ribbon", "at": "bottom_right", "inset": 30, "width": 11, "length": 30, "notch": 5, "color": ["#d4444c", "#8e1c24", "#4e0b10"]}
+ ]
+}
