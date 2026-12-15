@@ -33,6 +33,7 @@ dbus-run-session -- bash -c '
   export WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland
   unset SKEUOPEAR_FRAME_TIMING SKEUOPEAR_FRAME_DUMP
   python3 "$0" "$1"; rc=$?
+  awk "{print \$14+\$15}" /proc/$KWIN_PID/stat > "$1/kwin-cpu-ticks.txt" 2>/dev/null  # RVK: KWin CPU (llvmpipe = render cost)
   kill $KWIN_PID 2>/dev/null; sleep 0.5; kill -9 $KWIN_PID 2>/dev/null
   exit $rc' "$HERE/${DRIVER:-driver.py}" "$out"
 rc=$?
