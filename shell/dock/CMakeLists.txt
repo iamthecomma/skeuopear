@@ -1,0 +1,58 @@
+# macdock — the standalone Dock (fedora-mac-desktop, MOD-REGISTRY §6). Level 2: our own program on public APIs only
+# (Qt, KF6 frameworks, layer-shell-qt, KWin's versioned Wayland protocols), so a Plasma update needs no rebuild.
+cmake_minimum_required(VERSION 3.20)
+# GuiPrivate is used for ONE call: the Dock surface's wl_surface (QPlatformNativeInterface, unchanged since Qt 5), which
+# KWin needs as the minimise target of each window (Genie flies into the icon). Everything else is public API.
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
+project(macdock VERSION 0.3.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui GuiPrivate Widgets Qml Quick WaylandClient DBus)
+find_package(ECM 6.0 REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(KF6KIO 6.0 REQUIRED)
+find_package(KF6Service 6.0 REQUIRED)
+find_package(KF6Config 6.0 REQUIRED)
+find_package(KF6CoreAddons 6.0 REQUIRED)
+find_package(KF6GlobalAccel 6.0 REQUIRED)
+find_package(LayerShellQt REQUIRED)
+find_package(PlasmaWaylandProtocols REQUIRED)
+find_package(Wayland REQUIRED COMPONENTS Client)
+
+qt_add_executable(macdock
+    src/main.cpp
+    src/windowtracker.cpp src/windowtracker.h
+    src/appresolver.cpp src/appresolver.h
+    src/dockmodel.cpp src/dockmodel.h
+    src/dockwindow.cpp src/dockwindow.h
+    src/folderwatch.cpp src/folderwatch.h
+    src/iconprovider.cpp src/iconprovider.h
+    src/launchpadhost.cpp src/launchpadhost.h
+    src/chipprovider.cpp src/chipprovider.h
+)
+qt6_generate_wayland_protocol_client_sources(macdock
+    PRIVATE_CODE
+    FILES ${PLASMA_WAYLAND_PROTOCOLS_DIR}/plasma-window-management.xml)
+
+qt_add_resources(macdock "qml"
+    PREFIX "/"
+    FILES
+        qml/Main.qml qml/DockItem.qml qml/Light.qml qml/Label.qml qml/TrashIcon.qml qml/StackIcon.qml
+        qml/StackPopup.qml qml/Skin.qml
+        qml/launchpad/qmldir qml/launchpad/LaunchpadWindow.qml qml/launchpad/LaunchpadState.qml
+        qml/launchpad/FolderPanel.qml qml/launchpad/TileArt.qml qml/launchpad/Motion.qml qml/launchpad/layout.js
+        qml/launchpad/ContextMenu.qml qml/launchpad/TableBack.qml qml/launchpad/TableFront.qml
+        art/trash-empty.svg art/trash-full.svg art/brushed.png
+        art/pear/wood-walnut@2x.png art/pear/felt-green@2x.png art/pear/felt-green.png art/pear/lamp.png art/pear/vignette.png
+)
+target_compile_definitions(macdock PRIVATE MACDOCK_VERSION="${PROJECT_VERSION}")
+
+target_link_libraries(macdock PRIVATE
+    Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::WaylandClient Qt6::DBus
+    KF6::KIOGui KF6::KIOCore KF6::Service KF6::ConfigCore KF6::CoreAddons KF6::GlobalAccel
+    LayerShellQt::Interface Wayland::Client)
+
+install(TARGETS macdock RUNTIME DESTINATION bin)
