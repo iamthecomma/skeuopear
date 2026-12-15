@@ -78,9 +78,10 @@ if want("save"):
     place("save as", 220, 110, 1000, 640); shot("save", (220, 110, 1000, 640)); stop(p)
 def action(app, proc, name):
     """RVH: trigger a KXmlGui action through the window's D-Bus interface (no keys in the nested session)"""
-    subprocess.run(["gdbus", "call", "--session", "--dest", f"org.kde.{app}-{proc.pid}", "--object-path",
-                    f"/{app}/MainWindow_1", "--method", "org.kde.KMainWindow.activateAction", name],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+    # not waited for: a modal dialog (KWrite Configure) holds the call open until it closes
+    procs.append(subprocess.Popen(["gdbus", "call", "--session", "--dest", f"org.kde.{app}-{proc.pid}", "--object-path",
+                                   f"/{app}/MainWindow_1", "--method", "org.kde.KMainWindow.activateAction", name],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
 
 
 # RVH: two more KDE dialogs with tab bars (segmented, blue selected segment inside dialogs)
