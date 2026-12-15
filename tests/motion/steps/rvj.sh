@@ -18,9 +18,11 @@ run() { # name resourceClass command...
   for i in 1 2; do step max$i 'w.setMaximize(true, true);'; step restore$i 'w.setMaximize(false, false);'; done
   if [ "${EXTRA:-1}" = 1 ]; then
     # reversal mid-way: restore 60 ms after maximise (and maximise 60 ms into a restore)
-    mark $NAME-rev1; ( sleep 0.3; act 'w.setMaximize(true, true);'; sleep 0.06; act 'w.setMaximize(false, false);' ) & $KW burst $OUT/$NAME-rev1 ${BURST:-2}; sleep 0.8
+    # one script: the 2nd call 150 ms after the 1st (separate kw.py calls land ~0.6 s apart = after the animation)
+    rev() { act "w.setMaximize($1, $1); const t = new QTimer(); t.singleShot = true; t.interval = 150; t.timeout.connect(() => w.setMaximize($2, $2)); t.start();"; }
+    mark $NAME-rev1; ( sleep 0.3; rev true false ) & $KW burst $OUT/$NAME-rev1 ${BURST:-2}; sleep 0.8
     act 'w.setMaximize(true, true);'; sleep 1
-    mark $NAME-rev2; ( sleep 0.3; act 'w.setMaximize(false, false);'; sleep 0.06; act 'w.setMaximize(true, true);' ) & $KW burst $OUT/$NAME-rev2 ${BURST:-2}; sleep 0.8
+    mark $NAME-rev2; ( sleep 0.3; rev false true ) & $KW burst $OUT/$NAME-rev2 ${BURST:-2}; sleep 0.8
     act 'w.setMaximize(false, false);'; sleep 1
     act "w.frameGeometry = {x: 240, y: 150, width: 640, height: 420};"; sleep 1
     step tile 'workspace.slotWindowQuickTileLeft();'
@@ -38,6 +40,6 @@ if [[ $A == *" firefox "* ]]; then
     "$(for i in $(seq 40); do echo "<p>Skeuopear line $i: the quick brown fox jumps over the lazy dog</p>"; done)" > $OUT/ff.html
   mkdir -p $OUT/ffprof
   printf 'user_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("browser.aboutwelcome.enabled", false);\nuser_pref("datareporting.policy.dataSubmissionEnabled", false);\nuser_pref("browser.startup.homepage_override.mstone", "ignore");\nuser_pref("trailhead.firstrun.didSeeAboutWelcome", true);\n' > $OUT/ffprof/user.js
-  START=15 run firefox firefox env MOZ_ENABLE_WAYLAND=1 firefox --no-remote --new-instance --profile $OUT/ffprof file://$OUT/ff.html
+  START=15 run firefox org.mozilla.firefox env MOZ_ENABLE_WAYLAND=1 firefox --no-remote --new-instance --profile $OUT/ffprof file://$OUT/ff.html
 fi
 mark end
