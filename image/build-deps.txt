@@ -11,3 +11,9 @@ kf6-ki18n-devel
 kf6-kcolorscheme-devel
 kdecoration-devel
 kwin-devel
+kf6-kwindowsystem-devel
+kf6-kservice-devel
+wayland-devel
+libepoxy-devel
+libdrm-devel
+vulkan-loader-devel

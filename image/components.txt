@@ -1,2 +1,3 @@
 # One CMake source folder per line (relative to the repository root), built into the image in this order.
 # frame/   (add when R1D merges)
+kwin/effects/skeuopear_maximise

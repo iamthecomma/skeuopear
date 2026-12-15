@@ -8,6 +8,8 @@ scaleEnabled=true
 slideEnabled=true
 skeuopear_genieEnabled=true
 skeuopear_zoomEnabled=true
+# maximise "complete" (R2-5): C++ effect, rebuilt per KWin; refuses another KWin -> skeuopear_zoom animates maximise (B')
+skeuopear_maximiseEnabled=true
 skeuopear_liftEnabled=false
 skeuopear_foldEnabled=false
 skeuopear_spacesEnabled=false
