@@ -76,23 +76,24 @@ def _periodic_noise(n: int, rng, fx: float, fy: float) -> np.ndarray:
     return out / (out.std() + 1e-9)
 
 
-def fabric_tile(p: Fabric, scale: int = 1, tile: int = TILE) -> np.ndarray:
-    """RGB float array (tile*scale)^2, 0-255, seamless."""
+def fabric_tile(p: Fabric, scale: int = 1, tile: int = TILE, ss: int = SS) -> np.ndarray:
+    """RGB float array (tile*scale)^2, 0-255, seamless. ss = supersampling (SS for saved/built tiles; 2 = draft for live
+    slider drags in the lab, ~3x faster, same look within ~1 level)."""
     N = tile * scale
     t_req = p.weave_scale * scale
     k = max(2, int(round(N / t_req / 2)) * 2)          # threads per tile: even, so over/under repeats across the seam
     t = N / k                                           # actual thread width (shown to the lab as the real value)
     rng = np.random.default_rng(p.seed)
-    M = N * SS
-    c = (np.arange(M) + 0.5) / SS                       # pixel-centre coordinates in tile px
+    M = N * ss
+    c = (np.arange(M) + 0.5) / ss                       # pixel-centre coordinates in tile px
     i = np.floor(c / t).astype(int) % k                 # thread index
     u = (c / t) % 1.0                                   # position across the thread 0..1
     # per-thread tone and slubs (periodic: indexed mod k; slubs vary along the thread with period N)
     tone_w = rng.normal(0, 1, k); tone_f = rng.normal(0, 1, k)
     slub_w = _periodic_noise(N, rng, 1.5, 6)            # along y for warp (column) threads
     slub_f = _periodic_noise(N, rng, 6, 1.5).T          # along x for weft (row) threads
-    ys = (np.arange(M) // SS)
-    xs = (np.arange(M) // SS)
+    ys = (np.arange(M) // ss)
+    xs = (np.arange(M) // ss)
     X_i, Y_i = np.meshgrid(i, i)                        # X_i = warp index (column), Y_i = weft index (row)
     U, V = np.meshgrid(u, u)
     warp_top = (X_i + Y_i) % 2 == 0
@@ -107,12 +108,12 @@ def fabric_tile(p: Fabric, scale: int = 1, tile: int = TILE) -> np.ndarray:
     # light from the top-left: brightness from height + its slope (cheap emboss), sheen on the ridge
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2     # wrap-around slope: the tile edge is no edge
     gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
-    light = -(gx + gy) * SS * 0.5
+    light = -(gx + gy) * ss * 0.5
     L = (p.contrast * (0.55 * (h - 0.6) + 0.35 * light)
          + 0.10 * p.contrast * ttone + 0.08 * p.contrast * np.clip(slub, 0, None)
          + 0.25 * p.highlight * np.clip(h - 0.85, 0, None) / 0.15)
     # box-filter the supersampled field down to pixels
-    L = L.reshape(N, SS, N, SS).mean(axis=(1, 3))
+    L = L.reshape(N, ss, N, ss).mean(axis=(1, 3))
     # linen fibres: long streaks both ways (anisotropic periodic noise), then grain
     if p.streaks > 0:
         s = 0.6 * _periodic_noise(N, rng, 40 * scale, 2 * scale) + 0.4 * _periodic_noise(N, rng, 2 * scale, 40 * scale)
@@ -126,9 +127,9 @@ def fabric_tile(p: Fabric, scale: int = 1, tile: int = TILE) -> np.ndarray:
     return np.clip(rgb, 0, 255)
 
 
-def bar(p: Fabric, width: int, height: int = 22, scale: int = 1) -> np.ndarray:
+def bar(p: Fabric, width: int, height: int = 22, scale: int = 1, ss: int = SS) -> np.ndarray:
     """The menu bar background (no text): tiled fabric + top bevel line + soft fall-off + bottom hairline. RGB 0-255."""
-    tile = fabric_tile(p, scale)
+    tile = fabric_tile(p, scale, ss=ss)
     W, H = width * scale, height * scale
     reps = (H // tile.shape[0] + 1, W // tile.shape[1] + 1)
     img = np.tile(tile, (reps[0], reps[1], 1))[:H, :W].copy()

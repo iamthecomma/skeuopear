@@ -11,6 +11,9 @@ import json, math, sys
 from pathlib import Path
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests/gallery") if "iconsize" in __file__ else str(Path(__file__).resolve().parent))
+import packsafe as PS                                             # noqa: E402
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure as M
 import rules as R
@@ -147,7 +150,7 @@ def draw(out, fit, rows, alpha):
             # recentred on the visible bbox (what the Dock will do), scaled about the box centre
             _icon(p, fp, QRectF(LABW + k * (ICON + GAP), y + 20, ICON, ICON), smap[fp["label"]])
     p.end()
-    img.save(str(out / "rows.png"))
+    print("rows.png dHash distance", PS.save(img, out / "rows.png"))
 
 
 
@@ -176,10 +179,11 @@ def draw_vertical(out, fit, alpha, show_rules=("0", "A", "C", "D", "G")):
     names = ["Dolphin", "Brave", "Trash", "Konsole", "System Settings", "KinoTime", "Firefox", "Atelier", "Launchpad"]
     sel = [next(f for f in fit if f["label"] == n) for n in names]
     DPR, ICON, GAP, COLW = 2, 56, 10, 150
-    Wd, Hd = 40 + COLW * len(show_rules), 70 + len(sel) * (ICON + GAP) + 20
+    Wd, Hd = 40 + COLW * len(show_rules), 70 + len(sel) * (ICON + GAP) + 20 + 56
     img = QImage(Wd * DPR, Hd * DPR, QImage.Format.Format_ARGB32_Premultiplied); img.setDevicePixelRatio(DPR)
     img.fill(QColor("#1b1d21"))
     p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    p.fillRect(QRectF(0, 0, Wd, 42), QColor("#3a3e46"))                      # title band
     for ci, r in enumerate(show_rules):
         x = 20 + ci * COLW
         s = np.ones(len(fit)) if r == "0" else R.scales(fit, r, **(dict(alpha=alpha) if r == "F" else {}))
@@ -199,7 +203,13 @@ def draw_vertical(out, fit, alpha, show_rules=("0", "A", "C", "D", "G")):
         p.setPen(QPen(QColor(90, 160, 250, 110), 1, Qt.PenStyle.DashLine))
         for xx in (cx - W / 2, cx + W / 2):
             p.drawLine(QPointF(xx, slab.top() + 4), QPointF(xx, slab.bottom() - 4))
-    p.end(); img.save(str(out / "vertical.png"))
+    band = QRectF(0, Hd - 56, Wd, 56)
+    p.fillRect(band, QColor("#2c2f35"))
+    p.setPen(QColor("#e2e2e2")); p.setFont(QFont("Ubuntu", 11))
+    p.drawText(band.adjusted(20, 0, -20, 0), Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap,
+               "Dock on the left (the user's own layout): widths line up here. Dashed lines = the median visible width; "
+               "an icon past them sticks out sideways.")
+    p.end(); print("vertical.png dHash distance", PS.save(img, out / "vertical.png"))
 
 
 def draw_pair(out, fit, alpha, show_rules=("0", "D", "C", "G")):
@@ -230,7 +240,7 @@ def draw_pair(out, fit, alpha, show_rules=("0", "D", "C", "G")):
         p.setFont(QFont("Ubuntu", 10)); p.setPen(QColor("#a8a8a8"))
         p.drawText(QRectF(x, 190, COLW - 20, 44), Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
                    f"Dolphin ÷ Brave: height {ratio_h:.2f} · width {ratio_w:.2f}")
-    p.end(); img.save(str(out / "pair.png"))
+    p.end(); print("pair.png dHash distance", PS.save(img, out / "pair.png"))
 
 
 if __name__ == "__main__":

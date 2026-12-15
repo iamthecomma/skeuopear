@@ -34,6 +34,9 @@ def _qt():
                                    "/var/lib/flatpak/exports/share/icons"])
         QIcon.setThemeName("breeze-dark")
         QIcon.setFallbackThemeName("hicolor")
+        from PySide6.QtGui import QFontDatabase           # labels in Ubuntu (pack D2 UI font; local copy, not shipped)
+        for f in sorted((Path.home() / ".cache/D2/fonts").glob("Ubuntu-*.ttf")):
+            QFontDatabase.addApplicationFont(str(f))
     return QIcon
 
 

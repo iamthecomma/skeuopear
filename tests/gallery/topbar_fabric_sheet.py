@@ -12,6 +12,9 @@ import json, os, sys
 from pathlib import Path
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tests/gallery") if "iconsize" in __file__ else str(Path(__file__).resolve().parent))
+import packsafe as PS                                             # noqa: E402
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "generators/theme"))
@@ -70,7 +73,7 @@ def main(out: Path):
     S = 2
     img = QImage(1000 * S, 22 * S, QImage.Format.Format_RGB32); img.setDevicePixelRatio(S)
     p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-    arr = paint_bar(p, 0, 0, 1000, TF.Fabric(), fam); p.end(); img.save(str(out / "bar-default.png"))
+    arr = paint_bar(p, 0, 0, 1000, TF.Fabric(), fam); p.end(); print("bar-default.png dHash distance", PS.save(img, out / "bar-default.png"))
     meta["default_stats"] = TF.stats(arr)
     # 2. sweep: one row per knob
     CW, CH, LW, GAP = 330, 22, 120, 30
@@ -81,6 +84,8 @@ def main(out: Path):
     zoom = QImage((4 * ZW + LW) * S, (40 + len(SWEEP) * (66 + 26)) * S, QImage.Format.Format_RGB32)
     zoom.setDevicePixelRatio(S); zoom.fill(QColor("#111214"))
     p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    p.fillRect(QRectF(0, 0, LW - 8, H), QColor("#2c2f35"))                    # knob-name column
+    p.fillRect(QRectF(0, 0, W, 32), QColor("#3a3e46"))                        # title band
     pz = QPainter(zoom)
     lab = QFont(fam); lab.setPixelSize(12)
     for P in (p, pz):
@@ -113,7 +118,7 @@ def main(out: Path):
             pz.setPen(QColor("#a8a8a8")); pz.drawText(QRectF(LW + ci * ZW, yz + 66 + 2, 190, 16),
                                                       Qt.AlignmentFlag.AlignLeft, vs)
     p.end(); pz.end()
-    img.save(str(out / "sweep.png")); zoom.save(str(out / "zoom.png"))
+    print("sweep.png dHash distance", PS.save(img, out / "sweep.png")); print("zoom.png dHash distance", PS.save(zoom, out / "zoom.png"))
     (out / "sheet.json").write_text(json.dumps(meta, indent=1))
     print(json.dumps({"font": fam, "default": meta["default_stats"]}))
 
