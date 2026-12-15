@@ -381,6 +381,19 @@ void Style::polish(QWidget *widget)
     // scrollarea polishing is somewhat complex. It is moved to a dedicated method
     polishScrollArea(qobject_cast<QAbstractScrollArea *>(widget));
 
+    if (widget->inherits("KUrlNavigator")) {
+        // R2-3 (the user's Mountain Lion Dolphin mod): the breadcrumb's box is a 28 px toolbar face (+1 px emboss); KIO
+        // sizes the navigator to its 23 px buttons, so it takes the height of its toolbar slot (30) or at least 29
+        bool inToolBar = false;
+        for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+            if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
+                inToolBar = toolBar->orientation() == Qt::Horizontal;
+                break;
+            }
+        }
+        widget->setMinimumHeight(std::max(widget->minimumHeight(), inToolBar ? 30 : 29));
+    }
+
     if (auto itemView = qobject_cast<QAbstractItemView *>(widget)) {
         // enable mouse over effects in the viewport of the itemview
         itemView->viewport()->setAttribute(Qt::WA_Hover);
