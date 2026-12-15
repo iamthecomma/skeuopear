@@ -441,9 +441,6 @@ void Style::polish(QWidget *widget)
             widget->setProperty(PropertyNames::toolButtonAlignment, Qt::AlignLeft);
         }
 
-    } else if (widget->inherits("KUrlNavigator")) {
-        addEventFilter(widget);
-
     } else if (qobject_cast<QDockWidget *>(widget)) {
         // add event filter on dock widgets
         // and alter palette
@@ -1788,8 +1785,6 @@ bool Style::eventFilter(QObject *object, QEvent *event)
             return eventFilterScrollArea(widget, event);
         } else if (widget->inherits("QComboBoxPrivateContainer")) {
             return eventFilterComboBoxContainer(widget, event);
-        } else if (widget->inherits("KUrlNavigator")) {
-            return eventFilterUrlNavigator(widget, event);
         }
     }
 
@@ -1999,41 +1994,6 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
         _helper->renderMenuFrame(&painter, rect, background, outline, hasAlpha);
     }
 
-    return false;
-}
-
-//____________________________________________________________________________
-bool Style::eventFilterUrlNavigator(QWidget *widget, QEvent *event)
-{
-    // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): the breadcrumb sits in a framed box that is a toolbar
-    // segment face (28 px, top aligned with the toolbar buttons). KUrlNavigator::paintEvent draws nothing in
-    // breadcrumb mode and a line edit when editable, so the box is painted only while no editor is shown.
-    if (event->type() != QEvent::Paint) {
-        return false;
-    }
-    const auto combo = widget->findChild<QComboBox *>();
-    if (combo && combo->isVisible()) {
-        return false;
-    }
-    QPainter painter(widget);
-    painter.setClipRegion(static_cast<QPaintEvent *>(event)->region());
-
-    // 28 px face + 1 px emboss; in a horizontal toolbar its top is the buttons' (toolbar y = 1), else centred
-    const int height = 29;
-    int top = (widget->height() - height) / 2;
-    for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
-        if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
-            if (toolBar->orientation() == Qt::Horizontal) {
-                top = widget->mapFrom(toolBar, QPoint(0, 1)).y();
-            }
-            break;
-        }
-    }
-    top = std::clamp(top, 0, std::max(0, widget->height() - height));
-    Face::State st;
-    st.enabled = widget->isEnabled();
-    st.activeWindow = widget->isActiveWindow();
-    Face::face(&painter, QRectF(0, top, widget->width(), height), Tokens::radiusButton, Face::Kind::Band, st, true);
     return false;
 }
 
@@ -4121,6 +4081,32 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
     const auto &palette(option->palette);
     const auto &rect(option->rect);
 
+    if (widget && widget->inherits("KUrlNavigator")) {
+        // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): KUrlNavigator::paintEvent asks for a line-edit frame
+        // behind its breadcrumb; there it is a toolbar segment face, 28 px, top aligned with the toolbar buttons (toolbar
+        // y = 1), else centred. While its editor (KUrlComboBox) shows, the normal field is drawn.
+        const auto combo = widget->findChild<QComboBox *>();
+        if (!combo || !combo->isVisible()) {
+            const int height = 29; // 28 px face + 1 px emboss
+            int top = (rect.height() - height) / 2;
+            for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
+                if (auto toolBar = qobject_cast<QToolBar *>(parent)) {
+                    if (toolBar->orientation() == Qt::Horizontal) {
+                        top = widget->mapFrom(toolBar, QPoint(0, 1)).y();
+                    }
+                    break;
+                }
+            }
+            top = std::clamp(top, rect.top(), std::max(rect.top(), rect.bottom() + 1 - height));
+            Face::State st;
+            st.enabled = true;
+            st.hovered = (option->state & State_MouseOver) && (option->state & State_Enabled);
+            st.activeWindow = widget->isActiveWindow();
+            Face::face(painter, QRectF(rect.left(), top, rect.width(), height), Tokens::radiusButton, Face::Kind::Band, st, true);
+            return true;
+        }
+    }
+
     if (widget) {
         const auto borders = widget->property(PropertyNames::bordersSides);
         if (borders.isValid()) {
@@ -5045,7 +5031,8 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
         if (sidebar) {
             // R2-3 (the user's Mountain Lion Dolphin mod): the selected place is a rounded accent band inset from the
             // sidebar's edges, blue while the window is active (focus elsewhere does not grey it), grey when inactive
-            Face::selection(painter, QRectF(option->rect).adjusted(4, 1, -4, -1), enabled && active, Tokens::radiusSelection);
+            // (KIO's places delegate does not pass State_Active, so the window is asked)
+            Face::selection(painter, QRectF(option->rect).adjusted(4, 1, -4, -1), enabled && actualWidget->isActiveWindow(), Tokens::radiusSelection);
         } else if (isTable || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
             Face::selection(painter, QRectF(option->rect), focusedView, 0);
         } else {
