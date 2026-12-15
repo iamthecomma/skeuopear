@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1E: real KDE apps WITHOUT a compositor (no nested lease): Qt's minimal platform dumps each window flush to PNG
 # (QT_DEBUG_BACKINGSTORE, as R1C2's sidebar renders). Window contents only: no title bar, no shadow, no window manager.
 # Run it with output to a file, not a pipe: D-Bus-activated daemons inherit stdout and keep a pipe open.

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Dev build container for tests/devbuild/local.sh (podman build -t r1e-build tests/devbuild). Qt from the release repo
 # (not updates) = the host Qt; rebuild when the host Qt moves.
 FROM registry.fedoraproject.org/fedora:45

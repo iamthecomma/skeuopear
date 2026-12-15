@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Offscreen golden checks for the scroll core (no GUI): each case runs the physics at 60 Hz and checks the
    numbers the Kvantum patch's maths gives (closed forms where they exist). Prints one CSV trajectory per case
    to argv[1] (optional) for the evidence folder. Exit 1 on any failure. */

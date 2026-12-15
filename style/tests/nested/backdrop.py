@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Copied from R1D's nested kit (frame/ tests, ~/.cache/R1D/test) for the style app shots.
 """R1D: frameless full-screen code-drawn backdrop (stands in for a wallpaper, so translucency shows)."""
 import sys

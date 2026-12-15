@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Skeuopear scrolling, Qt Widgets front-end of the shared core (scroll/src/skeuoscroll.h; R1F spec §2).
    - Pixel views (every QAbstractScrollArea except line-based ones): the core owns the position; applied through
      Qt's public QScrollEvent (contentPos + overshootDistance), which sets the bars and moves the viewport.

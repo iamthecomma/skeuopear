@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """R1E driver, runs INSIDE the nested KWin (run.sh): real KDE apps one at a time over a backdrop, one screenshot each,
 cropped to the window (+ shadow margin). Kills only processes it started (S2). Writes OUT/<shot>.png + OUT/result.json."""
 import json, os, subprocess, sys, time

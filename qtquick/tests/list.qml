@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 // R1F2 test page: a Kirigami ScrollablePage with a long ListView (header + sections), as System Settings lists are
 import QtQuick
 import QtQuick.Controls as QQC2

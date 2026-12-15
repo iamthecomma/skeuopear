@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Skeuopear contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "skeuoscroll.h"
 
 #include <QtCore/QtMath>

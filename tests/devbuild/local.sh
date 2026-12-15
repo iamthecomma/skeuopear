@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # tests/devbuild/local.sh [component...] — build C++ components on a dev machine, in the Fedora 45 build container
 # (Qt pinned to the host's: a plugin built against a newer Qt is refused by the running KWin/apps).
 # Components: frame style scroll qtquick injector (default: frame style scroll qtquick). Tests built too

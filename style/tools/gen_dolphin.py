@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generate Dolphin data for Skeuopear (D1 answer: Dolphin = theme + settings, no Split button in the bar).
 
 Usage: python3 style/tools/gen_dolphin.py OUTDIR [--dolphin /usr/bin/dolphin]

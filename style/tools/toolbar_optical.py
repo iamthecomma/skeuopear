@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rule G (R1L2, status/RUN1/R1L2.md §1) for TOOLBAR icons: measure the toolbar symbols, print T.
 
     python3 style/tools/toolbar_optical.py [--theme /usr/share/icons/breeze-dark]

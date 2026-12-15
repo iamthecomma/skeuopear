@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1E: fresh config + demo home for one style variant (sourced by run.sh and minimal.sh). Needs: v, out, HERE, REPO.
 # Sets cfg (temp dir, caller removes it) and exports the app environment. Nothing of the user's is read or written.
 C=$HOME/.cache/R1E; D=$HOME/.cache/R1D

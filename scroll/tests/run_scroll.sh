@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1F2 scroll side-by-side: run_scroll.sh <ours|kvantum|stock> <dolphin|konsole|qmllist|systemsettings> <outdir> <minimal|nested>
 # One app, one style, scripted gesture from the r1f2inject plugin; JSON trajectory in <outdir>/<app>.json.
 # minimal = Qt's minimal platform, every flush dumped as PNG in <outdir>/frames (the clip); nested = hidden

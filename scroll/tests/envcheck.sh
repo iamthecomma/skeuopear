@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # R1F2: does a global QT_QUICK_CONTROLS_STYLE=org.kde.skeuopear reach KWin's and plasmashell's QML? Hidden nested
 # KWin started WITH the variable (as environment.d would give the session), QML_IMPORT_TRACE on; Overview shortcut
 # triggered (KWin QML effect); plasmashell started inside for 25 s. Fresh config; kills only its own processes (S2).

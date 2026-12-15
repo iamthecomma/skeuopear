@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """R1F2: summarise r1f2inject JSON runs. analyse.py <run.json>... -> one line per run + per-gesture motion.
 Frame interval = time between consecutive painted frames while the content moves (paint of the target viewport for
 widgets, frameSwapped / QQuickWidget paint for Qt Quick). 'moving' = content top changed since the previous frame."""

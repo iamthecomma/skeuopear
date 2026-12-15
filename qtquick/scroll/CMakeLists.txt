@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # org.kde.skeuopear.scroll: the Qt Quick front-end of the shared scroll core (ScrollHandler), used by our
 # Qt Quick Controls style's ScrollView in place of Kirigami.WheelHandler (R1F spec §2.3)
 cmake_minimum_required(VERSION 3.22)
