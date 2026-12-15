@@ -8,31 +8,42 @@
 #include <QScreen>
 #include <qpa/qplatformnativeinterface.h>
 
-DockWindow::DockWindow(int thickness, int width)
+DockWindow::DockWindow(int thickness, int width, const QString &edge)
     : m_thickness(thickness)
-    , m_menuBar(readMenuBarHeight())
+    , m_edge(edge == QLatin1String("right") || edge == QLatin1String("bottom") ? edge : QStringLiteral("left"))
+    , m_menuBar(m_edge == QLatin1String("bottom") ? 0 : readMenuBarHeight())
 {
     s_instance = this;
     connect(this, &QWindow::heightChanged, this, &DockWindow::topInsetChanged);
     setColor(Qt::transparent);
     setResizeMode(QQuickView::SizeRootObjectToView);
     setTitle(QStringLiteral("Dock"));
+    const bool bottom = m_edge == QLatin1String("bottom");
     if (QScreen *s = QGuiApplication::primaryScreen()) {
         setScreen(s);
-        resize(width, s->geometry().height());
+        resize(bottom ? QSize(s->geometry().width(), width) : QSize(width, s->geometry().height()));
     } else {
-        resize(width, 800);
+        resize(bottom ? QSize(1280, width) : QSize(width, 800));
     }
 
     auto *layer = LayerShellQt::Window::get(this);
     layer->setScope(QStringLiteral("dock"));
     layer->setLayer(LayerShellQt::Window::LayerTop);
-    layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorTop
-                                                    | LayerShellQt::Window::AnchorBottom));
+    using LW = LayerShellQt::Window;
+    if (bottom)
+        layer->setAnchors(LW::Anchors(LW::AnchorBottom | LW::AnchorLeft | LW::AnchorRight));
+    else
+        layer->setAnchors(LW::Anchors((m_edge == QLatin1String("right") ? LW::AnchorRight : LW::AnchorLeft) | LW::AnchorTop
+                                      | LW::AnchorBottom));
     layer->setExclusiveZone(thickness);
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     layer->setActivateOnShow(false);
-    layer->setDesiredSize(QSize(width, 0));
+    layer->setDesiredSize(bottom ? QSize(0, width) : QSize(width, 0));
+}
+
+void DockWindow::setRaised(bool raised)
+{
+    LayerShellQt::Window::get(this)->setLayer(raised ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop);
 }
 
 int DockWindow::readMenuBarHeight()

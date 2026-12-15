@@ -11,6 +11,21 @@ Item {
 
     property Skin skin: Skin { name: skinName }
 
+    // ---- the edge (pack D3: left, right AND bottom must work; the user's own Dock is on the left) --------------
+    // Everything below is laid out as the left-edge Dock (x = away from the edge, y = along it); one transform puts it
+    // on the chosen edge, and icons/text are turned back upright (mirror for right, +90 deg for bottom). The launch
+    // light stays on the screen-edge side and labels on the inner side, as on the Mac.
+    readonly property string edge: dockWindow.edge
+    readonly property bool mirrored: edge === "right"
+    readonly property real upright: edge === "bottom" ? 90 : 0
+    readonly property real along: edge === "bottom" ? width : height       // length of the edge the Dock sits on
+    readonly property real across: edge === "bottom" ? height : width      // window extent away from the edge
+    transform: [
+        Scale { xScale: root.mirrored ? -1 : 1; origin.x: root.width / 2 },
+        Rotation { angle: root.edge === "bottom" ? -90 : 0; origin.x: 0; origin.y: 0 },
+        Translate { y: root.edge === "bottom" ? root.height : 0 }
+    ]
+
     // sizes (the Plasma Dock's, measured 2026-11-25: 49 px thick, a 6 px lane for the light, 8 px at both ends)
     readonly property int thickness: dockWindow.thickness
     readonly property int slabWidth: thickness - 1
@@ -34,7 +49,7 @@ Item {
         return s;
     }
     readonly property real places: appearTotal + 2
-    readonly property real room: height - dockWindow.topInset - 2 * margin - 2 * ends - dividerHeight
+    readonly property real room: along - dockWindow.topInset - 2 * margin - 2 * ends - dividerHeight
     // continuous, so a crowded Dock re-fits in one smooth motion; each icon snaps its own position to whole pixels
     // (DockItem), so they stay sharp without the column stepping as a block
     readonly property real place: Math.max(20, Math.min(fullPlace, room / Math.max(1, places)))
@@ -45,7 +60,7 @@ Item {
     readonly property real colHeight: col.height
     readonly property real slabHeight: colHeight + 2 * ends
     readonly property real colY: Math.round(Math.max(dockWindow.topInset + margin + ends,
-                                          dockWindow.topInset + (height - dockWindow.topInset - slabHeight) / 2 + ends))
+                                          dockWindow.topInset + (along - dockWindow.topInset - slabHeight) / 2 + ends))
 
     // no animation for what is already there when the Dock starts
     property bool settled: false
@@ -57,7 +72,12 @@ Item {
             const c = col.children[i];
             const id = c.appId !== undefined ? c.appId : (c === stackIcon ? "stack" : (c.full !== undefined ? "trash" : ""));
             // in screen coordinates: the window starts below the menu bar (Wayland does not tell a window where it is)
-            if (id) console.info("macdock-pos", id, Math.round(root.iconX), Math.round(Screen.height - root.height + root.colY + c.y + c.height / 2));
+            // window coordinates through the edge transform, then screen: left/right windows start below the menu
+            // bar (Wayland does not tell a window where it is), the bottom window ends at the screen's bottom
+            const w = root.mapToItem(null, root.iconX, root.colY + c.y + c.height / 2);
+            const sx = root.edge === "right" ? Screen.width - root.width + w.x : w.x;
+            const sy = root.edge === "bottom" ? Screen.height - root.height + w.y : Screen.height - root.height + w.y;
+            if (id) console.info("macdock-pos", id, Math.round(sx), Math.round(sy));
         }
     }
     onColHeightChanged: dumpTimer.restart()
@@ -68,23 +88,20 @@ Item {
     Timer { id: dumpTimer; interval: 600; onTriggered: root.dumpPlaces() }
 
     // ---- the slab --------------------------------------------------------------------------------------------
-    Rectangle { // outer shadow: a 1 px dark line just outside the edge, so the slab stands off light wallpapers
-        x: -root.skin.radius
-        y: slab.y - 1
-        width: root.slabWidth + root.skin.radius + 1
-        height: slab.height + 2
-        radius: root.skin.radius + 1
-        color: "transparent"
-        border.color: root.skin.outerShadow
-        border.width: 1
-    }
+    // ONE rounded shape (SV1 complaint "Dock artifacts top/bottom", D3 analysis): the old slab stacked three 1 px rings
+    // (outer shadow, bright edge, inner rim) that read as a double/triple line at the rounded ends, on half pixels
+    // (fractional slab height), with an unclipped texture poking past the corners. Now: one fill + one edge line,
+    // every coordinate on whole pixels, the texture kept inside the straight part.
+    readonly property int slabY: Math.round(root.colY - root.ends)
+    readonly property int slabLen: Math.round(root.colY + root.colHeight + root.ends) - slabY
     Rectangle {
         id: slab
         x: -root.skin.radius
-        y: root.colY - root.ends
+        y: root.slabY
         width: root.slabWidth + root.skin.radius
-        height: root.slabHeight
+        height: root.slabLen
         radius: root.skin.radius
+        antialiasing: true
         border.color: root.skin.edge
         border.width: 1
         gradient: Gradient {
@@ -92,18 +109,12 @@ Item {
             GradientStop { position: 0.5; color: root.skin.slabMid }
             GradientStop { position: 1; color: root.skin.slabBottom }
         }
-        Rectangle { // the inner light line, one pixel inside the edge (the 10.8 glass rim)
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: root.skin.radius - 1
-            color: "transparent"
-            border.color: root.skin.innerEdge
-            border.width: 1
-        }
-        Image { // Pearluminium: faint brushed grain along the slab
+        Image { // Pearluminium: faint brushed grain, only where the slab is straight (never past the rounded ends)
             visible: root.skin.brushed
-            anchors.fill: parent
-            anchors.margins: 2
+            x: root.skin.radius + 1
+            y: root.skin.radius
+            width: parent.width - root.skin.radius - 2 - 1
+            height: parent.height - 2 * root.skin.radius
             source: root.skin.brushed ? "qrc:/art/brushed.png" : ""
             fillMode: Image.Tile
             opacity: 0.35
@@ -233,16 +244,17 @@ Item {
         open: root.stackOpen
         x: root.thickness + 3
         arrowY: root.colY + stackIcon.y + stackIcon.height / 2
-        maxHeight: root.height - dockWindow.topInset - 16
+        maxHeight: root.along - dockWindow.topInset - 16
         onCloseRequested: root.stackOpen = false
         onVisibleChanged: root.updateInput()
     }
 
     // ---- where the Dock takes clicks ------------------------------------------------------------------------
     function updateInput() {
-        const rects = [Qt.rect(0, slab.y, root.thickness, slab.height)];
-        if (popup.visible || stackOpen) rects.push(Qt.rect(popup.x, popup.y, popup.width, popup.height));
-        dockWindow.setInputRects(rects);
+        const local = [Qt.rect(0, slab.y, root.thickness, slab.height)];
+        if (popup.visible || stackOpen) local.push(Qt.rect(popup.x, popup.y, popup.width, popup.height));
+        // through the edge transform into window coordinates
+        dockWindow.setInputRects(local.map(r => root.mapToItem(null, r.x, r.y, r.width, r.height)));
     }
     Connections {
         target: slab

@@ -1,8 +1,8 @@
 # Build image for the Skeuopear shell programs (dock, spotlight, desktop, quicklook, delete-helper, keyremap).
-# Qt pinned to the host's so binaries load the host Qt. Build: podman build -t localhost/r1i-shell-build:45 shell/build-image
+# Base repo only (updates carry a newer Qt than the host Kinoite): binaries must load the host Qt 6.11 + KF6 6.32. Build: podman build -t localhost/r1i-shell-build:45 shell/build-image
 FROM registry.fedoraproject.org/fedora:45
 ARG QTVER=6.11.2
-RUN dnf -y -q install --setopt=install_weak_deps=False cmake ninja-build gcc-c++ extra-cmake-modules \
+RUN dnf -y -q install --disablerepo="updates*" --setopt=install_weak_deps=False cmake ninja-build gcc-c++ extra-cmake-modules \
         "qt6-qtbase-devel-${QTVER}" "qt6-qtbase-private-devel-${QTVER}" "qt6-qtdeclarative-devel-${QTVER}" \
         "qt6-qtwayland-devel-${QTVER}" "qt6-qtsvg-devel-${QTVER}" layer-shell-qt-devel plasma-wayland-protocols-devel \
         wayland-devel kf6-kio-devel kf6-kservice-devel kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kiconthemes-devel \

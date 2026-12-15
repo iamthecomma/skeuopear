@@ -18,8 +18,14 @@ Item {
     opacity: shown && text.length > 0 ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+    // edges (Main.qml turns the whole Dock): right = text mirrored back; bottom = the label turned upright and
+    // moved so it sits centred above the icon, without the side arrow
+    readonly property bool onBottom: dockWindow.edge === "bottom"
+    rotation: onBottom ? 90 : 0
+    transform: Translate { x: label.onBottom ? -(label.width - label.height) / 2 + 2 : 0 }
 
     Canvas { // the arrow, joined to the body without a seam
+        visible: !label.onBottom
         id: tip
         x: 0
         y: Math.round(label.arrowY - 7)
@@ -56,6 +62,7 @@ Item {
         Row {
             id: row
             anchors.centerIn: parent
+            transform: Scale { xScale: dockWindow.edge === "right" ? -1 : 1; origin.x: row.width / 2 }
             spacing: 6
             Image {
                 visible: label.iconName.length > 0
@@ -76,6 +83,7 @@ Item {
     }
     // hide the arrow's inner stroke where it meets the body's border
     Rectangle {
+        visible: !label.onBottom
         x: label.arrow; width: 1.5
         y: tip.y + 1.5; height: 11
         color: label.skin.hudFill

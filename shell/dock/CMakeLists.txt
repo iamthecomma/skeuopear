@@ -29,7 +29,7 @@ qt_add_executable(macdock
     src/dockmodel.cpp src/dockmodel.h
     src/dockwindow.cpp src/dockwindow.h
     src/folderwatch.cpp src/folderwatch.h
-    src/iconprovider.cpp src/iconprovider.h
+    src/iconprovider.cpp src/iconprovider.h src/iconsize.cpp src/iconsize.h
     src/launchpadhost.cpp src/launchpadhost.h
     src/chipprovider.cpp src/chipprovider.h
 )
@@ -46,7 +46,7 @@ qt_add_resources(macdock "qml"
         qml/launchpad/FolderPanel.qml qml/launchpad/TileArt.qml qml/launchpad/Motion.qml qml/launchpad/layout.js
         qml/launchpad/ContextMenu.qml qml/launchpad/TableBack.qml qml/launchpad/TableFront.qml
         art/trash-empty.svg art/trash-full.svg art/brushed.png
-        art/pear/wood-walnut@2x.png art/pear/felt-green@2x.png art/pear/felt-green.png art/pear/lamp.png art/pear/vignette.png
+
 )
 target_compile_definitions(macdock PRIVATE MACDOCK_VERSION="${PROJECT_VERSION}")
 

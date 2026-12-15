@@ -77,11 +77,13 @@ Item {
             Behavior on scale { ScaleAnimator { duration: Motion.microDuration; easing.type: Motion.microEasing } }
         }
 
-        Kirigami.Icon {
+        Image { // through the Dock's icon provider: rule G sizes Launchpad icons exactly like the Dock's (pack D5)
             anchors.fill: parent
             visible: !art.isFolder && !art.window.table
-            source: art.app && visible ? art.app.icon : ""
-            animated: false     // no cross-fade on (re)load
+            source: art.app && visible ? "image://icon/" + encodeURIComponent(art.app.icon) : ""
+            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(width * Screen.devicePixelRatio))
+            asynchronous: true
+            smooth: true
             scale: art.mergeHighlight ? 0.78 : 1
             Behavior on scale { ScaleAnimator { duration: Motion.microDuration; easing.type: Motion.microEasing } }
         }

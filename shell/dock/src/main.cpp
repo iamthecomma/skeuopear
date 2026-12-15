@@ -76,6 +76,9 @@ int main(int argc, char **argv)
     args.addVersionOption();
     QCommandLineOption skinOpt(QStringLiteral("skin"), QStringLiteral("mountainlion or pearluminium"), QStringLiteral("skin"));
     args.addOption(skinOpt);
+    QCommandLineOption edgeOpt(QStringLiteral("edge"), QStringLiteral("left (default), right or bottom; else macdockrc [General] edge"),
+                               QStringLiteral("edge"));
+    args.addOption(edgeOpt);
     args.process(app);
 
     // 49 px: the Plasma Dock's own thickness (plasmashellrc), so windows keep their places when it is replaced
@@ -85,7 +88,9 @@ int main(int argc, char **argv)
     constexpr int Width = Thickness + 560;
 
     WindowTracker tracker;
-    DockWindow window(Thickness, Width);
+    QString edge = args.value(edgeOpt);
+    if (edge.isEmpty()) edge = KConfig(QStringLiteral("macdockrc")).group(QStringLiteral("General")).readEntry("edge", QStringLiteral("left"));
+    DockWindow window(Thickness, Width, edge);
     DockModel model(&tracker, &window);
     FolderWatch downloads, trash;
     downloads.setProperty("limit", 30);

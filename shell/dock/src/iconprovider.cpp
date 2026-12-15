@@ -1,6 +1,10 @@
 #include "iconprovider.h"
 
+#include "iconsize.h"
+
+#include <QCache>
 #include <QFile>
+#include <QMutex>
 #include <QIcon>
 #include <QImageReader>
 #include <QUrl>
@@ -21,12 +25,29 @@ QPixmap IconProvider::requestPixmap(const QString &idIn, QSize *size, const QSiz
         icon = QIcon::fromTheme(id);
         if (icon.isNull()) icon = QIcon::fromTheme(QStringLiteral("application-x-executable"));
     }
-    QPixmap pm = icon.pixmap(want);
-    if (pm.size() != want && !pm.isNull()) {
-        pm = pm.scaled(want, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    // rule G (IconSize): every icon looks the same size on both axes, whatever theme drew it; cached per name + size.
+    // SKEUOPEAR_ICON_RULE=off shows the icons as the theme draws them (for before/after pictures).
+    static QMutex lock;
+    static QCache<QString, QImage> cache(400);
+    static const bool off = qEnvironmentVariable("SKEUOPEAR_ICON_RULE") == QLatin1String("off");
+    const QString key = id + QLatin1Char('@') + QString::number(want.width()) + QLatin1Char('x') + QString::number(want.height());
+    QImage img;
+    {
+        QMutexLocker l(&lock);
+        if (QImage *hit = cache.object(key)) img = *hit;
     }
-    if (size) *size = pm.size();
-    return pm;
+    if (img.isNull()) {
+        QPixmap pm = icon.pixmap(want);
+        if (pm.size() != want && !pm.isNull()) {
+            pm = pm.scaled(want, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        }
+        img = pm.toImage();
+        if (!off && img.width() == img.height()) img = IconSize::normalise(img);
+        QMutexLocker l(&lock);
+        cache.insert(key, new QImage(img));
+    }
+    if (size) *size = img.size();
+    return QPixmap::fromImage(img);
 }
 
 ThumbProvider::ThumbProvider()

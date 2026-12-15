@@ -55,6 +55,8 @@ Item {
         width: item.dock.iconSize
         height: width
         x: item.dock.iconX - width / 2
+        rotation: item.dock.upright
+        transform: Scale { xScale: item.dock.mirrored ? -1 : 1; origin.x: width / 2 }
         // whole pixels on screen (the column itself is on whole pixels): sharp at rest, no block steps in motion
         y: Math.round(item.y + (item.height - height) / 2) - item.y
         smooth: true
@@ -74,8 +76,8 @@ Item {
         id: report
         interval: 300
         onTriggered: {
-            const p = icon.mapToItem(null, 0, 0);
-            dockModel.setIconRect(item.index, Math.round(p.x), Math.round(p.y), Math.round(icon.width), Math.round(icon.height));
+            const r = icon.mapToItem(null, 0, 0, icon.width, icon.height);   // through the edge transform
+            dockModel.setIconRect(item.index, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height));
         }
     }
     Connections {

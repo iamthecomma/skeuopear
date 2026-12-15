@@ -1,4 +1,5 @@
 #include "launchpadhost.h"
+#include "dockwindow.h"
 
 #include "dockmodel.h"
 
@@ -189,8 +190,10 @@ void LaunchpadHost::setShown(bool shown)
         if (QScreen *s = m_window->screen()) m_window->resize(s->geometry().size());
         m_window->show();
         m_window->requestActivate();
+        if (DockWindow *d = DockWindow::instance()) d->setRaised(true);   // the Dock stays visible above Launchpad
     } else {
         m_window->hide();
+        if (DockWindow *d = DockWindow::instance()) d->setRaised(false);
     }
 }
 

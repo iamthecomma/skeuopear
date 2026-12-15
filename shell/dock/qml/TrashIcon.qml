@@ -19,6 +19,8 @@ Item {
         width: bin.dock.iconSize
         height: width
         x: bin.dock.iconX - width / 2
+        rotation: bin.dock.upright
+        transform: Scale { xScale: bin.dock.mirrored ? -1 : 1; origin.x: width / 2 }
         y: Math.round(bin.y + (bin.height - height) / 2) - bin.y
         smooth: true
         mipmap: true
