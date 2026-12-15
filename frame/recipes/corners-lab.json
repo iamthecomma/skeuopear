@@ -1,0 +1,6 @@
+{
+ "format": 1, "id": "corners-lab", "name": "Lab · four different corners", "extends": "skeuopear",
+ "_doc": "Shows that each corner is its own shape: round 12, square, chamfer 8, round 4. The window content is clipped to the same radii by KWin (chamfers clip round).",
+ "corners": {"top_left": {"shape": "round", "r": 12}, "top_right": {"shape": "square", "r": 0},
+             "bottom_right": {"shape": "chamfer", "r": 8}, "bottom_left": {"shape": "round", "r": 4}}
+}

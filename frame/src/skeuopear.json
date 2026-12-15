@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Skeuopear window frame, drawn from a frame recipe",
+        "EnabledByDefault": true,
+        "Id": "org.kde.skeuopear",
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear"
+    },
+    "org.kde.kdecoration3": {
+        "blur": true,
+        "kcmodule": false
+    }
+}
