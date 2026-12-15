@@ -4804,7 +4804,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
         if (!right) {
             r.setRight(r.right() - 3);
         }
-        Face::segment(painter, r.adjusted(0, 1, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
+        Face::segment(painter, r.adjusted(0, 0, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
         if (painter->hasClipping()) {
             painter->setClipping(false);
         }

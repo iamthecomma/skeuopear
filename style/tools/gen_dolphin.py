@@ -3,13 +3,15 @@
 settings follow the user's tuned Mountain Lion Dolphin mod, measured in plans/…/status/RUN2/R2DO-spec.md).
 
 Usage: python3 style/tools/gen_dolphin.py OUTDIR [--dolphin /usr/bin/dolphin]
-Writes OUTDIR/dolphinrc (settings) and OUTDIR/kxmlgui5/dolphin/dolphinui.rc (toolbar).
+Writes OUTDIR/dolphinrc (settings), OUTDIR/kxmlgui5/dolphin/dolphinui.rc (toolbar) and OUTDIR/kdeglobals (Open/Save dialog
+settings of the mod: fixed 22 px places icons — with auto-resize KIO grew them to 48 px in a narrow column).
 
 The toolbar file is the INSTALLED Dolphin's own dolphinui.rc (read out of its Qt resources, so it always matches the
 Dolphin version and its menus) with its main toolbar replaced by BAR (the mod's order without Split) and icon-only
 priorities for those buttons; menus untouched. Same version number as
 the installed one, so KXMLGUI takes the local copy, and a newer Dolphin (higher version) wins over it until regenerated.
-Install: OUTDIR/dolphinrc → ~/.config/dolphinrc (merge), OUTDIR/kxmlgui5 → ~/.local/share/kxmlgui5.
+Install: OUTDIR/dolphinrc → ~/.config/dolphinrc (merge), OUTDIR/kdeglobals → ~/.config/kdeglobals (merge the group),
+OUTDIR/kxmlgui5 → ~/.local/share/kxmlgui5.
 """
 import pathlib, re, subprocess, sys
 
@@ -17,12 +19,16 @@ import pathlib, re, subprocess, sys
 # approved R2-3). No separators: groups are drawn by the style (joined segments, 6 px between groups).
 BAR = ('go_back', 'go_forward', 'icons', 'compact', 'details', 'url_navigators', 'toggle_search', 'new_tab', 'hamburger_menu')
 ICON_ONLY = ('go_back', 'go_forward', 'icons', 'compact', 'details', 'toggle_search', 'new_tab')
-PLACES_ICON = 16  # Finder sidebar: 16 px icons, rows size.sidebar_pitch apart
+PLACES_ICON = 22  # the mod's sidebar: 22 px icons, rows 28 px apart (R2DO spec)
 SETTINGS = {  # dolphin_generalsettings.kcfg [General]
     'ShowSelectionToggle': 'false',   # no tick-circle on hover (Finder has none)
     'ShowZoomSlider': 'false',
+    'ShowSpaceInfo': 'false',          # the mod's status bar: text only, no free-space bar
     'ShowStatusBar': 'FullWidth',      # Finder's bottom bar spans the window
     'ShowFullPath': 'false',
+}
+FILE_DIALOG = {  # kdeglobals [KFileDialog Settings] (KIO's Open/Save dialog), the mod's values
+    'Places Icons Auto-resize': 'false', 'Places Icons Static Size': '22',
 }
 ICONS_MODE = {  # dolphin_iconsmodesettings.kcfg [IconsMode] — the mod's grid: 64 px icons, 2 label lines, narrow cells
     'IconSize': '64', 'PreviewSize': '64', 'MaximumTextLines': '2', 'TextWidthIndex': '0',
@@ -68,7 +74,8 @@ def main():
                                    + '\n[IconsMode]\n' + ''.join(f'{k}={v}\n' for k, v in ICONS_MODE.items())
                                    + '\n[MainWindow][Toolbar mainToolBar]\nIconSize=16\n'
                                    + f'\n[PlacesPanel]\nIconSize={PLACES_ICON}\n')
-    print('wrote', p, 'and', out / 'dolphinrc', '— toolbar:', ' '.join(re.findall(r'Action name="(\w+)"', new_bar)))
+    (out / 'kdeglobals').write_text('[KFileDialog Settings]\n' + ''.join(f'{k}={v}\n' for k, v in FILE_DIALOG.items()))
+    print('wrote', p, 'and', out / 'dolphinrc', out / 'kdeglobals', '— toolbar:', ' '.join(re.findall(r'Action name="(\w+)"', new_bar)))
 
 
 if __name__ == '__main__':
