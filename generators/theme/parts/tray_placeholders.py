@@ -108,4 +108,5 @@ def build(ctx):
         (style / "icons/network.svg").write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{16 * 24}" height="{rows * 24}">' + "".join(cells) + "</svg>\n")
         ctx.notes.append(f"tray placeholders: Plasma style icons/network.svg, {len(cells)} elements")
+        made.append(f"plasma/desktoptheme/{ctx.id}/icons")   # image_build copies each part's own outputs right after it
     return made
