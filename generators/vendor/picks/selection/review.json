@@ -96,8 +96,1363 @@
    "pick": "b",
    "status": "approve"
   },
+  "icons:accessories-calculator-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:app-document": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:application-x-executable-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:archive": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:archiver": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:audio-card-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-card-usb-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-headphones-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-headset-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-input-microphone-high-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-input-microphone-low-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-input-microphone-low-zero-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-input-microphone-medium-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-input-microphone-muted-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-off-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-on-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-ready-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-high-danger-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-low-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-low-zero-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-medium-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-muted-blocked-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-muted-blocking-headphones-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-volume-overamplified-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:audio-x-generic-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:battery": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:bug-report": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:calculator": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:calendar": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:camera-photo": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:camera-video": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:camera-web": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-accessories": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cat-development": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cat-education": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:cat-education-language": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cat-education-mathematics": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-education-science": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-engineering": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-games": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-internet": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-multimedia": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-network": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-office": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:cat-other": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cat-science": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:cat-system": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cat-utilities": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:certificate": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:character-map": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:computer": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:computer-apple-ipad-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:computer-fail-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:computer-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:contact": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:cpu": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:database": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:debug-settings": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:desktop-sharing": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:device-scanner": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:dialog-error": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:dialog-error-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:dialog-information": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:dialog-information-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:dialog-password": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:dialog-positive": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:dialog-question": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:dialog-warning": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:dialog-warning-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:discover": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:disk-image": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:document-viewer": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:download-file": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:drawing": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drawing-tablet": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:drive-encrypted": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:drive-external": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:drive-harddisk": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-ieee1394-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-solidstate-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-system": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-system-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-usb": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-harddisk-usb-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-multidisk": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-optical": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:drive-optical-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:drive-partition": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:drive-removable": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:drive-removable-media-pendrive-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:ebook": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:email": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:emblems": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:emoji": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:executable": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:feed": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:file-manager": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:filelight": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:find-files": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:firewall": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-applications": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-burn": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-cloud": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-desktop": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-development": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-documents": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-documents-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-download": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-download-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-drag-accept-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-encrypted": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-favorites": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-games": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-git": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-locked": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-mail": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-music": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-music-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-network": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-open": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-open-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-pictures": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-pictures-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-publicshare": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-publicshare-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-remote": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-remote-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-root": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-saved-search": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-saved-search-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-smart": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-temp": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-templates": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-templates-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-videos": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:folder-videos-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:folder-visiting-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:font": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:font-select-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:formula": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:game-rom": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:gamepad": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:headphones": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:headset": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:help": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:help-browser-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:html": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:image": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:image-crop-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-denoise-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-filter-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-loading-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-missing": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-red-eye-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-resize-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-sharpen-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-straighten-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:image-viewer": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:image-x-generic-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:kdeconnect": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:keyboard": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:laptop": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:launcher": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:launchpad": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:layered-image": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:link": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:log": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:log-viewer": {
+   "pick": "c",
+   "status": "approve"
+  },
   "icons:logo": {
    "pick": "a",
+   "status": "approve"
+  },
+  "icons:mahjongg": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:media-content": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:media-eject": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:media-eject-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:media-flash": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:media-flash-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:media-optical": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:media-optical-cd-audio-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:media-player": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:media-recordable": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:memory": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:menu-editor": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:microphone": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:mines": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:mouse": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:music-player": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:network-card": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:network-server": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:network-server-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:network-socket": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:network-workgroup": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:network-workgroup-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:package": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:paint": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:partitions": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:pdf": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:phone": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:postscript": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:pref-accessibility": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:pref-bluetooth": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-display": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-keyboard": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-locale": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-mouse": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-network": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:pref-notification": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-power": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-printer": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-search": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-sound": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-theme": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-time": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:pref-touchpad": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:pref-user": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:pref-wallpaper": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:preferences-desktop-accessibility-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-desktop-display-randr-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-desktop-keyboard-shortcuts-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-desktop-keyboard-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-desktop-locale-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-details-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-devices-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-network-proxy-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-network-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-notifications-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-parental-controls-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-power-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-privacy-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-search-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-sharing-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:preferences-system-time-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:presentation": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:printer": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:printer-error": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:qr-scanner": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:recent-files": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:recent-locations": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:remote-desktop": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:rich-text": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:scanner": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:screenshot": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:search": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:security-high": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:security-low": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:security-medium": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-applications-all": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-activities": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-animations": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-baloo": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-color": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-cursors": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-default-applications": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-display-randr": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-effects": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-feedback": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-filetype-association": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-font": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-font-installer": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-gaming": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-icons": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-keyboard-shortcut": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-multimedia": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-peripherals": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-plasma-theme": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-tablet": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-theme-applications": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-theme-global": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-theme-windowdecorations": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-thunderbolt": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-desktop-touchscreen": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-desktop-user-password": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-desktop-virtual": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-krunner": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-ktip": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-online-accounts": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-plasma-search": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-security": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-smart-status": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-sys-disks": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-sys-log-out": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:set-sys-login": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-sys-network-proxy": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-sys-run": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-sys-session-services": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-sys-software-update": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-sys-splash": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-sys-tabbox": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:set-sys-users": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-sys-windows": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:set-sys-windows-actions": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-web-browser-shortcuts": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:set-xorg": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:settings": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:shell-script": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:sim-card": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:sound-card": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:source-code": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:speakers": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:special-file": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:spreadsheet": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:subtitle": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:system-file-manager-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:system-info": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:system-monitor": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:tablet": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:terminal": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:text": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:text-editor": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:text-editor-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:text-html-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:text-x-generic-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:text-x-systemd-unit-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:touchpad": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:touchscreen": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:trash": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:trash-full": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:tray-icons": {
+   "status": ""
+  },
+  "icons:tv": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:tv-remote": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:unknown": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:user-home": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:user-home-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:user-trash-full-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:user-trash-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:utilities-system-monitor-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:utilities-terminal-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:vector-image": {
+   "pick": "d",
+   "status": "approve"
+  },
+  "icons:video": {
+   "pick": "c",
+   "status": "approve"
+  },
+  "icons:video-display": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:video-editor": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:video-joined-displays-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:video-x-generic-symbolic": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:wallet": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:widget-folder": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:widget-ksysguardd": {
+   "pick": "b",
+   "status": "approve"
+  },
+  "icons:widget-pager": {
+   "pick": "a",
+   "status": "approve"
+  },
+  "icons:word-document": {
+   "pick": "c",
    "status": "approve"
   },
   "sound:audio-volume-change": {

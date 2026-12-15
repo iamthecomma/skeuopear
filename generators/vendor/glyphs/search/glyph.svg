@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" version="1.1">
+ <!-- Search, 16-24 px: the top bar's loupe as a flat glyph, so it sits with the tray glyphs
+      beside it (Papirus weight: a 1.75 px ring, a 2.5 px handle, one colour from the colour
+      scheme). Larger sizes keep the drawn magnifier (small.svg, icon.svg). -->
+ <defs>
+  <style id="current-color-scheme" type="text/css">
+   .ColorScheme-Text { color:#dfdfdf; }
+  </style>
+ </defs>
+ <path style="fill:currentColor;fill-rule:evenodd" class="ColorScheme-Text" d="M 9.25 3.5 A 5.75 5.75 0 1 0 9.25 15 A 5.75 5.75 0 1 0 9.25 3.5 Z M 9.25 5.25 A 4 4 0 1 1 9.25 13.25 A 4 4 0 1 1 9.25 5.25 Z"/>
+ <path style="fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round" class="ColorScheme-Text" d="M 13.6 13.6 L 17.9 17.9"/>
+</svg>
