@@ -68,7 +68,7 @@ LABEL_FIX = {"application-x-compressed-tar": "TGZ", "application-x-bzip-compress
              # IC2 (2026-11-25): names whose last word is not the extension (the fallback gave EXEC, UNKN, STRE, SHEL, LIST,
              # CALE, COMP, VORB)
              "application-x-executable": "BIN", "unknown": "?", "application-octet-stream": "?",
-             "application-x-shellscript": "SH", "text-uri-list": "URL", "text-calendar": "ICS",
+             "application-x-shellscript": "SH", "text-x-shellscript": "SH", "text-uri-list": "URL", "text-calendar": "ICS",
              "application-x-7z-compressed": "7Z", "audio-x-vorbis+ogg": "OGG"}
 
 
