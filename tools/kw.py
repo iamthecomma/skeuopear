@@ -38,6 +38,8 @@ def save(meta, data, path):
 
 
 cmd = sys.argv[1]
+if os.environ.get("NOSHOT") and cmd in ("shot", "burst"):  # frame-time pass: no captures (they force repaints)
+    time.sleep(float(sys.argv[3]) if cmd == "burst" else 0); sys.exit(0)
 if cmd == "js":
     f = tempfile.NamedTemporaryFile("w", suffix=".js", delete=False); f.write(sys.argv[2]); f.close()
     name = f"r1g{time.monotonic_ns()}"
