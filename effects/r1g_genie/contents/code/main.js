@@ -24,8 +24,10 @@ class Genie {
         console.log("r1g_genie: shaders " + JSON.stringify(this.pool.map(s => s.id)) + " traits " + traits);
         effect.configChanged.connect(() => { this.duration = animationTime(520); });
         effect.animationEnded.connect(this.ended.bind(this));
-        effects.windowMinimized.connect(w => this.start(w, true));
-        effects.windowUnminimized.connect(w => this.start(w, false));
+        // Plasma 6: no effects.windowMinimized; per-window minimizedChanged (as stock squash)
+        const manage = w => w.minimizedChanged.connect(() => this.start(w, w.minimized));
+        effects.windowAdded.connect(manage);
+        for (const w of effects.stackingOrder) manage(w);
     }
 
     iconRect(w) {

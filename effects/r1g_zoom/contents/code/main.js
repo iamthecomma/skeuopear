@@ -52,7 +52,8 @@ class Zoom {
         }
         const s = this.slot(w);
         if (!s) return;
-        const E = w.expandedGeometry, C = w.clientGeometry, Bf = w.bufferGeometry;
+        const E = w.expandedGeometry, cr = w.contentsRect; // 6.8.4 EffectWindow: no clientGeometry/bufferGeometry
+        const C = { x: N.x + cr.x, y: N.y + cr.y, width: cr.width, height: cr.height };
         const pad = 40; // room for the drawn shadow
         const ux = Math.min(from.x, N.x) - pad, uy = Math.min(from.y, N.y) - pad;
         const U = { x: ux, y: uy, width: Math.max(from.x + from.width, N.x + N.width) + pad - ux, height: Math.max(from.y + from.height, N.y + N.height) + pad - uy };
@@ -73,13 +74,13 @@ class Zoom {
         setUniform(s.id, "oldR", [from.x, from.y, from.width, from.height]);
         setUniform(s.id, "newR", [N.x, N.y, N.width, N.height]);
         setUniform(s.id, "borders", borders);
-        setUniform(s.id, "drawn", [Bf.width, Bf.height]);
+        setUniform(s.id, "drawn", [0, 0]); // Wayland: frame geometry changes only once the app committed its new size
         setUniform(s.id, "zones", [110, 110, Math.min(220, N.width / 4), 110]);
         setUniform(s.id, "radius", fullOrMax ? 0.0 : 4.0);
         setUniform(s.id, "debug", 0.0);
         console.log("r1g_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
             + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
-            + " buffer=" + JSON.stringify([Bf.x, Bf.y, Bf.width, Bf.height]) + " shader=" + s.id);
+            + " shader=" + s.id);
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now();
         w.zoomAnim = animate({
             window: w,
