@@ -1,4 +1,4 @@
-// macdock — the name label beside a Dock icon (as the 10.8 side Dock shows it), also used for notices
+// macdock — the name label beside a Dock icon (as the Mac's side Dock shows it), also used for notices
 // ("Steam is running but has not opened a window"). Drawn in the Dock's own surface; takes no clicks.
 import QtQuick
 

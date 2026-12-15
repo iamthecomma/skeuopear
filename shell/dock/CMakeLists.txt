@@ -31,7 +31,7 @@ qt_add_executable(macdock
     src/folderwatch.cpp src/folderwatch.h
     src/iconprovider.cpp src/iconprovider.h src/iconsize.cpp src/iconsize.h src/deleteprogress.cpp src/deleteprogress.h
     src/launchpadhost.cpp src/launchpadhost.h
-    src/chipprovider.cpp src/chipprovider.h
+    src/skinoverlay.cpp src/skinoverlay.h
 )
 qt6_generate_wayland_protocol_client_sources(macdock
     PRIVATE_CODE
@@ -56,3 +56,5 @@ target_link_libraries(macdock PRIVATE
     LayerShellQt::Interface Wayland::Client)
 
 install(TARGETS macdock RUNTIME DESTINATION bin)
+# the Dock's Launchpad place (and a way for menus/KRunner to open it): a D-Bus call to the running Dock
+install(FILES data/org.skeuopear.launchpad.desktop DESTINATION share/applications)

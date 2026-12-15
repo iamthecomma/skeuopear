@@ -8,7 +8,7 @@ one scale factor per icon. Reference implementation for the C++ port in macdock'
 
 Resolution order = the shipped one (ARCHITECTURE: our own icons, Breeze the only fallback): the Skeuopear drawing the user
 approved in Theme Drafts (aluminium-theme selection/review.json) for that name, else breeze-dark/breeze/hicolor through
-QIcon (the app's own icon). Papirus and the Mountain Lion themes are never read (Apple art / not shipped).
+QIcon (the app's own icon). Papirus and third-party Mac-like themes are never read (not ours / not shipped).
 """
 from __future__ import annotations
 import json, os, sys

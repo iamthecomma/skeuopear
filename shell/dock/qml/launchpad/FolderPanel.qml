@@ -126,13 +126,13 @@ Item {
 
     // Same time and curve for everything that belongs to the folder opening (the panel's wipe, the rows it pushes
     // apart, the dimming of the tiles), so the rows below ride exactly on the panel's uncovered edge. The previous
-    // (Mountain Lion) motion and timing: 280 ms OutCubic both ways (Motion.growDuration/growEasing as a Bezier).
+    // (the Mac's) motion and timing: 280 ms OutCubic both ways (Motion.growDuration/growEasing as a Bezier).
     readonly property int openMs: Motion.growDuration
     readonly property int closeMs: Motion.growDuration
     readonly property var openCurve: [0.33, 1, 0.68, 1, 1, 1]
     readonly property var closeCurve: [0.33, 1, 0.68, 1, 1, 1]
 
-    // Opens like Mountain Lion's folder: the grid splits under the folder's row and the linen panel is uncovered
+    // Opens like the Mac's folder: the grid splits under the folder's row and the linen panel is uncovered
     // from the top down while the rows below slide away. On the render thread, without a relayout per frame: a
     // full-height clipping frame slides down from above the row while the panel inside slides up by the same
     // amount, so the panel stands still and is uncovered from the top. (L3 had replaced this with a zoom from the

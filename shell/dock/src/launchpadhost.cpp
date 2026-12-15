@@ -34,7 +34,18 @@
 
 namespace {
 const QString Prefix = QStringLiteral("applications:");
-const QString LaunchpadDesktop = QStringLiteral("org.fedoramountainlion.launchpad.desktop");
+const QString LaunchpadPlugin = QStringLiteral("org.skeuopear.launchpad");
+const QString LaunchpadDesktop = LaunchpadPlugin + QStringLiteral(".desktop");
+
+// Launchpad's own entry (or an older install's, renamed by a skin folder) is never one of its apps
+bool isLaunchpadEntry(const QString &storageId)
+{
+    if (storageId == LaunchpadDesktop) return true;
+    QString base = storageId;
+    if (base.endsWith(QLatin1String(".desktop"))) base.chop(8);
+    static const QHash<QString, QString> renamed = SkinOverlays::renamedIds();   // read once: skin folders are installed, not edited live
+    return renamed.value(base) == LaunchpadPlugin;
+}
 
 // "applications:org.kde.dolphin.desktop" (the widget's ids, kept so its arrangement carries over) → "org.kde.dolphin"
 QString desktopName(const QString &id)
@@ -57,7 +68,7 @@ void walk(const KServiceGroup::Ptr &group, const QString &category, QVariantList
             KService::Ptr s(static_cast<KService *>(p.data()));
             if (!s->isApplication() || s->noDisplay() || !s->showInCurrentDesktop() || s->exec().isEmpty()) continue;
             const QString id = Prefix + s->storageId();
-            if (s->storageId() == LaunchpadDesktop || seen.contains(id)) continue;
+            if (isLaunchpadEntry(s->storageId()) || seen.contains(id)) continue;
             seen.insert(id);
             out.append(QVariantMap{{QStringLiteral("id"), id},
                                    {QStringLiteral("name"), s->name()},
@@ -70,7 +81,7 @@ void walk(const KServiceGroup::Ptr &group, const QString &category, QVariantList
 
 static void installDockAboveScript();   // below, next to raising the Dock
 
-LaunchpadHost::LaunchpadHost(QQmlEngine *engine, DockModel *dock, const QString &skin, QObject *parent)
+LaunchpadHost::LaunchpadHost(QQmlEngine *engine, DockModel *dock, const SkinOverlay &skin, QObject *parent)
     : QObject(parent)
     , m_engine(engine)
     , m_dock(dock)
@@ -89,7 +100,7 @@ LaunchpadHost::LaunchpadHost(QQmlEngine *engine, DockModel *dock, const QString 
 
     // `launchpad-open` (the Application Launcher's Launchpad entry, KRunner) and tests: one D-Bus call
     QDBusConnection bus = QDBusConnection::sessionBus();
-    bus.registerService(QStringLiteral("org.fedoramountainlion.macdock"));
+    bus.registerService(QStringLiteral("org.skeuopear.macdock"));
     bus.registerObject(QStringLiteral("/Launchpad"), this, QDBusConnection::ExportScriptableSlots);
 
     // Meta+F4 (the widget's key, now the Dock's): the same KGlobalAccel component every time, so a key the user
@@ -121,11 +132,13 @@ void LaunchpadHost::importFromWidget()
     QString layout;
     QStringList hidden;
     bool found = false;
+    const QHash<QString, QString> renamed = SkinOverlays::renamedIds();
     for (const QString &c : containments.groupList()) {
         KConfigGroup appletsGroup = containments.group(c).group(QStringLiteral("Applets"));
         for (const QString &a : appletsGroup.groupList()) {
             KConfigGroup ag = appletsGroup.group(a);
-            if (ag.readEntry("plugin") != QLatin1String("org.fedoramountainlion.launchpad")) continue;
+            const QString plugin = ag.readEntry("plugin");
+            if (plugin != LaunchpadPlugin && renamed.value(plugin) != LaunchpadPlugin) continue;
             KConfigGroup general = ag.group(QStringLiteral("Configuration")).group(QStringLiteral("General"));
             layout = general.readEntry("layout", QString());
             hidden = general.readEntry("hiddenApps", QStringList());
@@ -370,39 +383,13 @@ QString LaunchpadHost::wallpaperUrl() const
 
 QString LaunchpadHost::art(const QString &name) const
 {
-    if (m_skin != QLatin1String("mountainlion")) return {};
-    const QString own = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("macdock/art/") + name);
-    if (!own.isEmpty()) return QUrl::fromLocalFile(own).toString();
-    const QString lib = QDir::homePath() + QStringLiteral("/Claude/Software Projects/skeuo-library/assets/curated/macos-10.8.5/");
-    QString path;
-    if (name == QLatin1String("closebox.png"))
-        path = lib + QStringLiteral("by-app/Dock/System~Library~CoreServices~Dock.app~Contents~Resources~closebox@2x.png");
-    else if (name == QLatin1String("linen.png"))
-        path = lib + QStringLiteral("textures/linen/System~Library~CoreServices~NotificationCenter.app~Contents~Resources~linen.tiff~1-256x256.png");
-    return !path.isEmpty() && QFileInfo::exists(path) ? QUrl::fromLocalFile(path).toString() : QString();
+    return m_skin.artUrl(name);
 }
 
-QVariantMap LaunchpadHost::tableSkin() const
+QString LaunchpadHost::sharePath() const
 {
-    QVariantMap out{{QStringLiteral("wood"), QStringLiteral("qrc:/art/pear/wood-walnut@2x.png")},
-                    {QStringLiteral("woodTiled"), true},
-                    {QStringLiteral("felt"), QStringLiteral("qrc:/art/pear/felt-green@2x.png")},
-                    {QStringLiteral("feltTiled"), true}};
-    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/macdock/skin.json"));
-    if (!f.open(QIODevice::ReadOnly)) return out;
-    const QVariantMap skin = QJsonDocument::fromJson(f.readAll()).toVariant().toMap();
-    const QString materials = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-                                   + QStringLiteral("/atelier/materials")).canonicalPath();
-    auto part = [&](const QString &key, const QString &name) {
-        const QString path = skin.value(key).toString();
-        const QFileInfo fi(path);
-        if (path.isEmpty() || !fi.isFile()) return;
-        out[name] = QUrl::fromLocalFile(fi.absoluteFilePath()).toString();
-        out[name + QStringLiteral("Tiled")] = !materials.isEmpty() && fi.canonicalPath() == materials;
-    };
-    part(QStringLiteral("table-wood"), QStringLiteral("wood"));
-    part(QStringLiteral("table-felt"), QStringLiteral("felt"));
-    return out;
+    const QString rel = m_skin.launchpadShare.isEmpty() ? QStringLiteral("skeuopear/launchpad.conf") : m_skin.launchpadShare;
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1Char('/') + rel;
 }
 
 static void collectTouchpad(const KConfigGroup &group, QVariantMap &out)

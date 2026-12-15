@@ -120,7 +120,7 @@ function normalize(pages, perPage) {
 }
 
 // Fresh arrangement: everything by name, Utilities (KDE's System and Utilities categories)
-// as a folder at the end of the first page, as Mountain Lion ships it.
+// as a folder at the end of the first page, as the Mac ships it.
 function seed(apps, categoryOf, perPage) {
     const utilities = [], rest = [];
     for (const a of apps) {

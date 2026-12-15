@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Launchpad
+Comment=Every app on one full screen
+Icon=launchpad
+Exec=dbus-send --session --type=method_call --dest=org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.toggle
+NoDisplay=true
+Categories=System;

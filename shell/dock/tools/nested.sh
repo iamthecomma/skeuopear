@@ -11,7 +11,7 @@
 #   capwait            wait for the captures
 #   app DESKTOPID      launch an app as the Dock would (gtk-launch-like, through kioclient? no: KIO via the Dock is
 #                      tested by clicking; this starts it directly with its .desktop Exec, for windows to exist)
-# Environment: DOCKBIN=path (default macdock/build/macdock), SKIN=mountainlion|pearluminium,
+# Environment: DOCKBIN=path (default macdock/build/macdock), SKIN=skeuopear|pearluminium,
 #   KEEP_PLASMA_DOCK=1 (leave the Plasma Dock panel in place: the hand-over test removes it itself)
 set -euo pipefail
 here=$(dirname "$(realpath "$0")")
@@ -26,12 +26,12 @@ prep=$(mktemp --suffix=.sh)
 trap 'rm -rf "$grant" "$wrap" "$prep"' EXIT
 
 # KWin hands its window-management protocol only to programs whose .desktop file (Exec = the binary's path) asks for
-# it: the real install does the same with ~/.local/share/applications/org.fedoramountainlion.macdock.desktop.
+# it: the real install does the same with ~/.local/share/applications/org.skeuopear.macdock.desktop.
 # The binary is copied (its path must hold no spaces for Exec) together with the capture's own Python.
 mkdir -p "$grant/applications" "$grant/bin"
 cp "$bin" "$grant/bin/macdock"
 cp "$(readlink -f /usr/bin/python3)" "$grant/bin/dock-capture-python"
-cat > "$grant/applications/org.fedoramountainlion.macdock.desktop" <<EOF
+cat > "$grant/applications/org.skeuopear.macdock.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Dock

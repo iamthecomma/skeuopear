@@ -1,5 +1,5 @@
 /*
-    The full-screen Launchpad (fedora-mac-desktop, launchpad/), after OS X 10.8:
+    The full-screen Launchpad (from fedora-mac-desktop, launchpad/):
 
     * the desktop picture, blurred and darkened, behind pages of icons (7 x 5; 8 x 5 on a wide
       screen), page dots at the bottom, a search field at the top;
@@ -8,7 +8,7 @@
     * press and hold an icon (or just drag it) and the icons jiggle: drag to rearrange, to the
       screen's edge to change page, onto another app to make a folder; the close box takes an
       app out of Launchpad (the background's menu brings it back);
-    * a folder opens on linen below its row, pushing the rows under it down; its name is edited
+    * a folder opens on a band below its row, pushing the rows under it down; its name is edited
       by clicking it; drag an app out of the panel to take it out of the folder.
 
     Motion follows the shared animation standard (Motion.qml) and the Mojave recording (v1 2:11-2:39):
@@ -38,10 +38,10 @@ Window {
     color: "transparent"
 
     // ---- skin ----
-    readonly property bool table: false   // pack D5: no table or felt scene; the icons fly out of the Dock's Launchpad icon
-    readonly property string closeBoxArt: host.art("closebox.png")
-    // a folder's band: 10.8's linen (Mountain Lion, run-time Apple art), the felt (Pearluminium), else plain grey
-    readonly property string bandTexture: host.art("linen.png") || (table ? "qrc:/art/pear/felt-green.png" : "")
+    // pack D5: no table or felt scene; the icons fly out of the Dock's Launchpad icon. A skin folder may bring its own
+    // close box and folder band (src/skinoverlay.h "art"); without them both are drawn here.
+    readonly property string closeBoxArt: host.art("closeBox")
+    readonly property string bandTexture: host.art("folderBand")
     flags: Qt.FramelessWindowHint
     title: "Launchpad"
 
@@ -73,21 +73,18 @@ Window {
     readonly property int columns: width > 0 && width / height > 1.7 ? 8 : 7
     readonly property int rows: 5
     readonly property int perPage: columns * rows
-    // the area the grid lives in: the whole screen, or the felt inside the table's recess (TableScene.qml)
+    // the area the grid lives in: the whole screen
     readonly property int insetX: 0
     readonly property int insetTop: 0
     readonly property int insetBottom: 0
     readonly property real areaW: width - 2 * insetX
     readonly property real areaH: height - insetTop - insetBottom
-    readonly property real gridTop: insetTop + Math.round(areaH * (table ? 0.09 : 0.12))
-    readonly property real gridBottom: height - insetBottom - Math.round(areaH * (table ? 0.085 : 0.14))
+    readonly property real gridTop: insetTop + Math.round(areaH * 0.12)
+    readonly property real gridBottom: height - insetBottom - Math.round(areaH * 0.14)
     readonly property real sideMargin: insetX + Math.round(areaW * 0.085)
     readonly property real cellW: (width - 2 * sideMargin) / columns
     readonly property real cellH: (gridBottom - gridTop) / rows
-    // the table: the tile's picture is the whole round chip (the icon is fitted inside it by ChipProvider); as large
-    // as the row allows with its name under it (user, D2 c1/c2: icons never cropped, "check what's best")
-    readonly property int chipSize: Math.round(Math.min(cellW * 0.60, cellH - labelHeight - 20))
-    readonly property int iconSize: table ? chipSize : Math.round(Math.min(cellW * 0.52, cellH * 0.6))
+    readonly property int iconSize: Math.round(Math.min(cellW * 0.52, cellH * 0.6))
     readonly property real iconTop: Math.round((cellH - iconSize - labelHeight - 6) / 2)
     readonly property int labelHeight: 18
 
@@ -837,7 +834,7 @@ Window {
 
         anchors.fill: parent
 
-        // The desktop picture, defocusing as Launchpad opens (10.8, Mojave): the window starts fully
+        // The desktop picture, defocusing as Launchpad opens (as on the Mac): the window starts fully
         // transparent, so the first frame is the desktop exactly as it was; then the sharp picture
         // dissolves into a half-blurred one and that into the fully blurred, darkened one, while the
         // desktop's icons and panels fade out under it. Three cached layers cross-fade (nothing is
@@ -847,9 +844,8 @@ Window {
         Item {
             id: backdrop
             anchors.fill: parent
-            visible: !window.table
             opacity: stage.shown ? 1 : window.idleOpacity
-            // Opening and closing run ~270 ms, as in 10.8 and Mojave. Everything is an Animator (render
+            // Opening and closing run ~270 ms, as on the Mac. Everything is an Animator (render
             // thread: GUI-thread work cannot make a frame late). Nothing starts or ends with a jump:
             // the curves are gentle at both ends (no OutCubic: its first frame already moves a sixth of
             // the way), and the three layers follow each other: sharp -> half blurred -> blurred.
@@ -981,7 +977,7 @@ Window {
             onWheel: wheel => window.wheel(wheel)
         }
 
-        // everything but the backdrop zooms in on opening and out on closing, as in 10.8
+        // everything but the backdrop zooms in on opening and out on closing, as on the Mac
         Item {
             id: content
             width: parent.width
@@ -993,20 +989,19 @@ Window {
             readonly property real flyStart: 0.04   // not "flyScale": that id is the drop animation (resolved first: NaN scale, no tiles)
             readonly property real flyPX: shared.launchpadX >= 0 ? shared.launchpadX : width / 2
             readonly property real flyPY: shared.launchpadY >= 0 ? shared.launchpadY : height
-            readonly property bool flown: !stage.shown && !window.table
+            readonly property bool flown: !stage.shown
             scale: flown ? content.flyStart : 1
             x: flown ? (1 - content.flyStart) * (flyPX - width / 2) : 0
             y: flown ? (1 - content.flyStart) * (flyPY - height / 2) : 0
             readonly property int flyDuration: stage.shown ? 330 : 260      // Mac timing x0.8 (Esboços D4)
             readonly property int flyEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
-                enabled: !stage.still && !window.table
+                enabled: !stage.still
                 OpacityAnimator { duration: stage.shown ? 160 : 200; easing.type: stage.shown ? Easing.OutQuad : Easing.InQuad }
             }
-            Behavior on x { enabled: !stage.still && !window.table; XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
-            Behavior on y { enabled: !stage.still && !window.table; YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
+            Behavior on x { enabled: !stage.still; XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
+            Behavior on y { enabled: !stage.still; YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
             Behavior on scale {
-                enabled: !window.table
                 ScaleAnimator {
                     duration: content.flyDuration
                     easing.type: content.flyEasing
@@ -1589,12 +1584,12 @@ Window {
                                      window.shownPages.map(p => p.length).join(","), "tiles", tileRepeater.count,
                                      "content", content.opacity, content.scale, content.x, content.y,
                                      "fly", content.flyPX, content.flyPY, "visible", window.visible,
-                                     "size", window.width, window.height, "still", stage.still, "table", window.table)
+                                     "size", window.width, window.height, "still", stage.still)
         },
         Timer {
             // fallback only: closing normally ends when the zoom's animator stops (closeFinished)
             id: closeTimer
-            interval: window.table ? 700 : 420
+            interval: 420
             onTriggered: {
                 window.closing = false;
                 if (window.visible) {

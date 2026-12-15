@@ -1,17 +1,13 @@
-// macdock — the standalone Dock of the Mountain Lion / Pearluminium desktop (fedora-mac-desktop).
+// macdock — the standalone Dock of the Skeuopear / Pearluminium desktop (from fedora-mac-desktop).
 // One small program: a layer-shell surface on the left edge (dockwindow), the windows and launches from KWin's
 // Wayland protocols (windowtracker), the app places (dockmodel), Downloads + Trash (folderwatch), drawn in QML.
 #include <KConfig>
 #include <KConfigGroup>
 #include <QApplication>
 #include <QCommandLineParser>
-#include <QFont>
-#include <QIcon>
-#include <QPainter>
 #include <QQmlContext>
 #include <QQmlEngine>
 
-#include "chipprovider.h"
 #include "dockmodel.h"
 #include "dockwindow.h"
 #include "folderwatch.h"
@@ -19,6 +15,7 @@
 #include "deleteprogress.h"
 #include <QQmlPropertyMap>
 #include "launchpadhost.h"
+#include "skinoverlay.h"
 #include "windowtracker.h"
 
 int main(int argc, char **argv)
@@ -37,46 +34,21 @@ int main(int argc, char **argv)
         for (const QString &id : g.readEntry("launchers", QStringList())) printf("%s\n", qPrintable(id));
         return 0;
     }
-    // --chip-sheet OUT.png FELT.png ICON...: the Launchpad chips of these icons on the felt, one sheet (tools, reviews)
-    if (argc > 4 && qstrcmp(argv[1], "--chip-sheet") == 0) {
-        qputenv("QT_QPA_PLATFORM", "offscreen");
-        if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORMTHEME")) qputenv("QT_QPA_PLATFORMTHEME", "kde");   // KDE's icon lookup
-        QGuiApplication gui(argc, argv);
-        if (qEnvironmentVariableIsSet("ICONTHEME")) QIcon::setThemeName(qEnvironmentVariable("ICONTHEME"));
-        const int chip = qEnvironmentVariableIntValue("CHIP") > 0 ? qEnvironmentVariableIntValue("CHIP") : 96;
-        const int px = qRound(chip * ChipProvider::Canvas), cell = chip + 46, cols = 8;
-        const int n = argc - 4, rows = (n + cols - 1) / cols;
-        QImage sheet(cols * cell + 20, rows * cell + 20, QImage::Format_ARGB32_Premultiplied);
-        QPainter p(&sheet);
-        p.fillRect(sheet.rect(), QBrush(QImage(QString::fromLocal8Bit(argv[3]))));
-        p.setFont(QFont(QStringLiteral("Inter"), 9));
-        for (int i = 0; i < n; ++i) {
-            const QString name = QString::fromLocal8Bit(argv[4 + i]);
-            const QPoint at(10 + (i % cols) * cell + cell / 2, 10 + (i / cols) * cell + chip / 2 + 8);
-            p.drawImage(at - QPoint(px / 2, px / 2), ChipProvider::render(name, px));
-            p.setPen(QColor(0, 0, 0, 160));
-            p.drawText(QRect(at.x() - cell / 2, at.y() + chip / 2 + 7, cell, 16), Qt::AlignCenter, name.section(QLatin1Char('/'), -1));
-            p.setPen(Qt::white);
-            p.drawText(QRect(at.x() - cell / 2, at.y() + chip / 2 + 6, cell, 16), Qt::AlignCenter, name.section(QLatin1Char('/'), -1));
-        }
-        p.end();
-        return sheet.save(QString::fromLocal8Bit(argv[2])) ? 0 : 1;
-    }
     // the Dock is a Wayland layer; it means nothing on X11
     qputenv("QT_QPA_PLATFORM", "wayland");
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("macdock"));
-    app.setOrganizationName(QStringLiteral("fedora-mountain-lion"));
-    app.setOrganizationDomain(QStringLiteral("fedoramountainlion.org"));
+    app.setOrganizationName(QStringLiteral("skeuopear"));
+    app.setOrganizationDomain(QStringLiteral("skeuopear.org"));
     app.setApplicationDisplayName(QStringLiteral("Dock"));
     app.setApplicationVersion(QStringLiteral(MACDOCK_VERSION));
-    app.setDesktopFileName(QStringLiteral("org.fedoramountainlion.macdock"));
+    app.setDesktopFileName(QStringLiteral("org.skeuopear.macdock"));
     app.setQuitOnLastWindowClosed(false);
 
     QCommandLineParser args;
     args.addHelpOption();
     args.addVersionOption();
-    QCommandLineOption skinOpt(QStringLiteral("skin"), QStringLiteral("mountainlion or pearluminium"), QStringLiteral("skin"));
+    QCommandLineOption skinOpt(QStringLiteral("skin"), QStringLiteral("skeuopear (default), pearluminium, or an installed skin folder's name (skinoverlay.h)"), QStringLiteral("skin"));
     args.addOption(skinOpt);
     QCommandLineOption edgeOpt(QStringLiteral("edge"), QStringLiteral("left (default), right or bottom; else macdockrc [General] edge"),
                                QStringLiteral("edge"));
@@ -101,7 +73,6 @@ int main(int argc, char **argv)
 
     window.engine()->addImageProvider(QStringLiteral("icon"), new IconProvider);
     window.engine()->addImageProvider(QStringLiteral("thumb"), new ThumbProvider);
-    window.engine()->addImageProvider(QStringLiteral("chip"), new ChipProvider);
     QQmlContext *ctx = window.rootContext();
     ctx->setContextProperty(QStringLiteral("dockModel"), &model);
     ctx->setContextProperty(QStringLiteral("dockWindow"), &window);
@@ -114,21 +85,18 @@ int main(int argc, char **argv)
     ctx->setContextProperty(QStringLiteral("shared"), &shared);
     DeleteProgress deleter;
     ctx->setContextProperty(QStringLiteral("deleter"), &deleter);
-    QString skin = args.value(skinOpt);
-    if (skin.isEmpty()) {
-        // the global theme picks the skin: Pearluminium (and its old id, Pear Aluminium) or Mountain Lion
-        const QString lnf = KConfig(QStringLiteral("kdeglobals")).group(QStringLiteral("KDE")).readEntry("LookAndFeelPackage").toLower();
-        skin = (lnf.contains(QLatin1String("pear")) || lnf.contains(QLatin1String("aluminium"))) ? QStringLiteral("pearluminium")
-                                                                                               : QStringLiteral("mountainlion");
-    }
-    ctx->setContextProperty(QStringLiteral("skinName"), skin);
+    // the skin: --skin, macdockrc, an installed skin folder matching the global theme, else Pearluminium or Skeuopear
+    const QString skin = SkinOverlays::choose(args.value(skinOpt));
+    const SkinOverlay overlay = SkinOverlays::find(skin);
+    ctx->setContextProperty(QStringLiteral("skinOverlay"), overlay.toVariant());
+    ctx->setContextProperty(QStringLiteral("skinName"), SkinOverlays::baseOf(skin));
     ctx->setContextProperty(QStringLiteral("dumpPositions"), qEnvironmentVariableIsSet("MACDOCK_DUMP"));
     window.setSource(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     if (window.status() == QQuickView::Error) return 1;
     window.show();
 
     // Launchpad lives in the Dock: made now (hidden) so its first opening is as quick as every other
-    LaunchpadHost launchpad(window.engine(), &model, skin);
+    LaunchpadHost launchpad(window.engine(), &model, overlay);
     if (launchpad.load()) model.setLaunchpadToggle([&launchpad] { launchpad.toggle(); });
     return app.exec();
 }
