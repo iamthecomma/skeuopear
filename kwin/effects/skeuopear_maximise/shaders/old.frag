@@ -33,12 +33,14 @@ void main() {
     bool inOld = l.x >= oldBody.x && l.y >= oldBody.y && l.x < oldBody.x + oldBody.z && l.y < oldBody.y + oldBody.w;
     float sd = sdBox(s, V.xy + V.zw * 0.5, V.zw * 0.5, radius);
     if (!inBody || !inOld || sd > 0.0 || alpha <= 0.0) { fragColor = vec4(0.0); return; }
+    // the old body's right and bottom edges are cut, not frame edges: feather them (a hard line showed, R2Z run 1)
+    float edge = clamp(min(oldBody.x + oldBody.z - l.x, oldBody.y + oldBody.w - l.y) / 24.0, 0.0, 1.0);
     vec2 tc = fy((oldR.xy + l - src.xy) / src.zw);
     vec4 c = texture(sampler, tc);
     c = encodingToNits(c, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
     c.rgb = (colorimetryTransform * vec4(c.rgb, 1.0)).rgb;
     c = adjustSaturation(c);
-    c *= modulation * alpha;
+    c *= modulation * alpha * smoothstep(0.0, 1.0, edge);
     c.rgb = doTonemapping(c.rgb);
     c = nitsToDestinationEncoding(c);
     fragColor = c * clamp(-sd + 0.5, 0.0, 1.0);
