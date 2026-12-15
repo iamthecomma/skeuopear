@@ -35,7 +35,7 @@ static void fling(Scroller &s, double pxPerEvent, int events, qint64 t0 = 0)
 int main(int argc, char **argv)
 {
     QFile f; QTextStream ts;
-    if (argc > 1) { f.setFileName(argv[1]); f.open(QIODevice::WriteOnly); ts.setDevice(&f); csv = &ts; ts << "case,frame,position,overshoot,mode\n"; }
+    if (argc > 1) { f.setFileName(argv[1]); if (!f.open(QIODevice::WriteOnly)) { qWarning("cannot write %s", argv[1]); return 2; } ts.setDevice(&f); csv = &ts; ts << "case,frame,position,overshoot,mode\n"; }
     Params p;
     const double lam = -std::log(p.decel) * 1000.0;
     { // 1 coast in long content: total = v/lambda, ends when v < stopSpeed
