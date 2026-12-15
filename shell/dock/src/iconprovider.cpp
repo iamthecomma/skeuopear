@@ -37,7 +37,9 @@ QPixmap IconProvider::requestPixmap(const QString &idIn, QSize *size, const QSiz
         if (QImage *hit = cache.object(key)) img = *hit;
     }
     if (img.isNull()) {
-        QPixmap pm = icon.pixmap(want);
+        // DPR 1: QML's sourceSize is already the raster size; icon.pixmap(want) on a scale-2 screen returned a 2x image
+        // with DPR 2, which normalise() then painted at twice the offset (icons cut on the right; nested, R1I2 2026-12-15)
+        QPixmap pm = icon.pixmap(want, 1.0);
         if (pm.size() != want && !pm.isNull()) {
             pm = pm.scaled(want, Qt::KeepAspectRatio, Qt::SmoothTransformation);
         }

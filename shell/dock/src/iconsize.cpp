@@ -132,8 +132,11 @@ QImage normalise(const QImage &img, Footprint *out, double *scaleOut)
     const double s = scaleFor(f);
     if (scaleOut) *scaleOut = s;
     if (f.empty) return img;
+    // paint in pixels (DPR 1 on both), then hand back the source's DPR: a DPR-2 canvas made QPainter's logical
+    // coordinates half of the pixel maths below
+    QImage src = img;
+    src.setDevicePixelRatio(1.0);
     QImage dst(img.size(), QImage::Format_ARGB32_Premultiplied);
-    dst.setDevicePixelRatio(img.devicePixelRatio());
     dst.fill(Qt::transparent);
     QPainter p(&dst);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
@@ -141,8 +144,9 @@ QImage normalise(const QImage &img, Footprint *out, double *scaleOut)
     // the visible box's centre lands on the box's centre; whole pixels so edges stay sharp
     const double dw = W * s, dh = H * s;
     const double dx = std::round(W / 2 - f.cx * dw), dy = std::round(H / 2 - f.cy * dh);
-    p.drawImage(QRectF(dx, dy, std::round(dw), std::round(dh)), img);
+    p.drawImage(QRectF(dx, dy, std::round(dw), std::round(dh)), src);
     p.end();
+    dst.setDevicePixelRatio(img.devicePixelRatio());
     return dst;
 }
 

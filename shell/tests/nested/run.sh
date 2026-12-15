@@ -4,7 +4,7 @@
 # STEPS.sh is sourced inside the nested session with: shot NAME [x y w h] (KWin ScreenShot2, native pixels),
 #   dock [ARGS] (start shell/dock/build/macdock), bg (code-drawn backdrop), kjs 'js' (KWin script), lp (toggle Launchpad),
 #   $OUT, $REPO, $APPHOME (demo home), $NPIDS (pids to stop at the end: only what this run started, S2).
-# Env: SCALE (default 2: the 2015's Retina), W/H logical size (1440x900), ICONS (breeze-dark).
+# Env: SCALE (default 2: the 2015's Retina), W/H logical size (1440x900; KWin 6.8 ignores --scale in --virtual: kscreen-doctor sets it), ICONS (breeze-dark).
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)
 steps=$(realpath "$1"); out=$(realpath -m "$2"); mkdir -p "$out"
@@ -28,11 +28,14 @@ export XDG_DATA_DIRS="$cfg/data:/usr/share:/var/lib/flatpak/exports/share:$HOME/
 export OUT=$out REPO STEPS=$steps HERE SOCK=r1i-$$ KWIN_LOG=$out/kwin.log
 dbus-run-session -- bash -c '
   W=${W:-1440}; H=${H:-900}; S=${SCALE:-2}
-  QT_FORCE_STDERR_LOGGING=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width $((W*S)) --height $((H*S)) \
-    --scale $S --socket "$SOCK" --no-lockscreen >"$KWIN_LOG" 2>&1 &
+  QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true" QT_FORCE_STDERR_LOGGING=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width $((W*S)) --height $((H*S)) \
+    --socket "$SOCK" --no-lockscreen >"$KWIN_LOG" 2>&1 &
   KWIN_PID=$!; NPIDS=""
   for i in $(seq 150); do [ -S "$XDG_RUNTIME_DIR/$SOCK" ] && break; sleep 0.1; done
-  export WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=kde
+  # --scale is ignored by KWin 6.8 --virtual (shots came out at scale 1): set it through output management instead
+  [ "$S" != 1 ] && WAYLAND_DISPLAY=$SOCK kscreen-doctor output.1.scale.$S >"$OUT/kscreen.log" 2>&1; sleep 0.5
+  WAYLAND_DISPLAY=$SOCK kscreen-doctor -o >>"$OUT/kscreen.log" 2>&1
+  export WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=kde QT_FORCE_STDERR_LOGGING=1
   shot() { python3 "$HERE/kw.py" shot "$OUT/$1.png" && [ $# -ge 5 ] && python3 -c "import sys;from PIL import Image;im=Image.open(sys.argv[1]);x,y,w,h=map(int,sys.argv[2:6]);im.crop((x,y,x+w,y+h)).save(sys.argv[1])" "$OUT/$1.png" $2 $3 $4 $5; true; }
   dock() { MACDOCK_DUMP=1 "$REPO/shell/dock/build/macdock" "$@" >>"$OUT/macdock.log" 2>&1 & DOCKPID=$!; NPIDS="$NPIDS $!"; }
   undock() { kill $DOCKPID 2>/dev/null; wait $DOCKPID 2>/dev/null; sleep 0.5; }
