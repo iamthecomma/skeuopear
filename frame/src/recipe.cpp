@@ -403,12 +403,30 @@ UserSettings::UserSettings()
     });
 }
 
+// skeuopear/frame.json along the config cascade (ARCHITECTURE principle 3): $XDG_CONFIG_DIRS (/etc/xdg) first,
+// ~/.config last, so the user's keys win; the "apps" maps merge app by app.
 static QJsonObject frameJson()
 {
-    QFile cfg(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopear/frame.json"));
-    if (!cfg.open(QIODevice::ReadOnly))
-        return {};
-    return QJsonDocument::fromJson(cfg.readAll()).object();
+    const QStringList files = QStandardPaths::locateAll(QStandardPaths::GenericConfigLocation, QStringLiteral("skeuopear/frame.json"));
+    QJsonObject out;
+    for (auto f = files.crbegin(); f != files.crend(); ++f) { // locateAll: user's file first
+        QFile cfg(*f);
+        if (!cfg.open(QIODevice::ReadOnly))
+            continue;
+        const QJsonObject o = QJsonDocument::fromJson(cfg.readAll()).object();
+        for (auto it = o.begin(); it != o.end(); ++it) {
+            if (it.key() == QLatin1String("apps") && it.value().isObject() && out.value(it.key()).isObject()) {
+                QJsonObject apps = out.value(it.key()).toObject();
+                const QJsonObject mine = it.value().toObject();
+                for (auto a = mine.begin(); a != mine.end(); ++a)
+                    apps[a.key()] = a.value();
+                out[it.key()] = apps;
+            } else {
+                out[it.key()] = it.value();
+            }
+        }
+    }
+    return out;
 }
 
 // One cached recipe per file: reloaded when the file or the user corner radii change.

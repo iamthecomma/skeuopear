@@ -110,13 +110,14 @@ private:
     KConfigWatcher::Ptr m_watcher;
 };
 
-// Name or path from $SKEUOPEAR_FRAME_RECIPE, else ~/.config/skeuopear/frame.json {"recipe": ...}, else "skeuopear".
+// Name or path from $SKEUOPEAR_FRAME_RECIPE, else skeuopear/frame.json {"recipe": ...} (~/.config wins over
+// $XDG_CONFIG_DIRS, e.g. /etc/xdg), else "skeuopear".
 // User corner radii (skeuopearrc [Frame] TopCornerRadius/BottomCornerRadius) override the recipe's.
 // Cached by file mtime; "extends" merges the parent recipe first (deep merge, child wins).
 std::shared_ptr<const Recipe> currentRecipe();
 
 // Per-app recipe: windowClass ("resourceName resourceClass", e.g. "konsole org.kde.konsole") is looked up word by word
-// in frame.json "apps" {"org.kde.konsole": "konsole-crt"}, then in per-app.json of the recipe dirs; no match (or
+// in frame.json "apps" (merged along the cascade) {"org.kde.konsole": "konsole-crt"}, then in per-app.json of the recipe dirs; no match (or
 // $SKEUOPEAR_FRAME_APPS=off) = currentRecipe().
 std::shared_ptr<const Recipe> recipeFor(const QString &windowClass);
 QString recipeError();
