@@ -1,0 +1,12 @@
+fpdebug|4|flatpak run --command=sh org.libreoffice.LibreOffice -c 'echo "W=$WAYLAND_DISPLAY D=$DISPLAY"; ls -la "$XDG_RUNTIME_DIR" /tmp/.X11-unix'
+portal|2|gdbus call --session -d org.freedesktop.portal.Desktop -o /org/freedesktop/portal/desktop -m org.freedesktop.portal.Settings.Read org.kde.kdeglobals.KDE widgetStyle
+gwenview-portal|12|flatpak run org.kde.gwenview
+gwenview-routeB|12|flatpak run --env=QT_STYLE_OVERRIDE=Skeuopear org.kde.gwenview
+mediawriter-plain|12|flatpak run org.fedoraproject.MediaWriter
+mediawriter-routeB|12|flatpak run --env=QT_STYLE_OVERRIDE=Skeuopear org.fedoraproject.MediaWriter
+mediawriter-override|12|flatpak run --filesystem="$U/.cache/R1K2/ext/qml:ro" --env=QML_IMPORT_PATH="$U/.cache/R1K2/ext/qml" --env=QT_QUICK_CONTROLS_STYLE=R1K2Probe org.fedoraproject.MediaWriter
+libreoffice-name|20|flatpak run org.libreoffice.LibreOffice --writer
+libreoffice-gtktheme|20|flatpak run --env=GTK_THEME=Skeuopear org.libreoffice.LibreOffice --writer
+simplenote|15|flatpak run com.simplenote.Simplenote
+rustdesk|12|flatpak run com.rustdesk.RustDesk
+firefox|30|mkdir -p "$HOME/ffp"; "$U/.cache/R1K2/ff/firefox/firefox" --no-remote --profile "$HOME/ffp" about:policies

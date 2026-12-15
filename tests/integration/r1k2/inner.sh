@@ -2,6 +2,9 @@
 # R1K2: runs inside the nested KWin session (kwin_wayland --exit-with-session); see nested.sh.
 export QT_QPA_PLATFORM=wayland
 echo "WAYLAND_DISPLAY=$WAYLAND_DISPLAY DISPLAY=${DISPLAY:-}" > "$OUT/session.txt"
+# the private bus was started before KWin: give dbus-activated services (portals) the session's display
+dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY QT_QPA_PLATFORM XDG_CONFIG_DIRS XDG_DATA_DIRS
+mkdir -p "$XDG_CONFIG_HOME"; printf '[General]\nLastSeenVersion=9.9.9\n' > "$XDG_CONFIG_HOME/plasma-welcomerc"  # no Welcome Center
 kded6 >"$OUT/kded.log" 2>&1 &
 sleep 6
 [ -n "$GSET_THEME" ] && gsettings set org.gnome.desktop.interface gtk-theme "$GSET_THEME"
