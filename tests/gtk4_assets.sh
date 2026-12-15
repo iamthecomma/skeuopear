@@ -1,7 +1,7 @@
 #!/bin/bash
-# GTK title-bar buttons for a fresh user: KDE's gtkconfig (kded6, offscreen, private bus) renders our frame's buttons
-# into ~/.config/gtk-3.0/assets from the image defaults alone; /usr/libexec/skeuopear/gtk4-assets (run at login and on
-# every re-render by skeuopear-gtk4-assets.{service,path}) gives GTK 4 the same images. Fails when any url("assets/…")
+# GTK title-bar buttons for a fresh user: kded6 (offscreen, private bus) + /usr/libexec/skeuopear/gtk4-assets (what
+# skeuopear-gtk4-assets.service runs at login): gtkconfig renders our frame's buttons into ~/.config/gtk-3.0/assets
+# and GTK 4 gets the same images. Fails when any url("assets/…")
 # in either window_decorations.css points at a missing file. Run as the test user inside the image: gtk4_assets.sh OUT
 set -u
 OUT=${1:?outdir}; mkdir -p "$OUT"; C=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -12,9 +12,11 @@ mkdir -p "$C"; for m in /usr/lib64/qt6/plugins/kf6/kded/*.so; do n=$(basename "$
   printf '[Module-%s]\nautoload=false\n' "$n"; done > "$C/kded6rc"
 dbus-run-session -- bash -c '
   kded6 > "$0/kded.log" 2>&1 & K=$!
-  for i in $(seq 60); do [ -n "$(ls "$1/gtk-3.0/assets" 2>/dev/null)" ] && [ -s "$1/gtk-4.0/window_decorations.css" ] && break; sleep 0.5; done
+  for i in $(seq 60); do gdbus introspect --session --dest org.kde.kded6 --object-path /GtkConfig >/dev/null 2>&1 && break; sleep 0.5; done
+  /usr/libexec/skeuopear/gtk4-assets; echo "gtk4-assets (in session): rc=$?"
   sleep 2; kill $K; wait $K 2>/dev/null' "$OUT" "$C"
-/usr/libexec/skeuopear/gtk4-assets
+/usr/libexec/skeuopear/gtk4-assets   # second run, as on the next login: must change nothing
+for g in gtk-3.0 gtk-4.0; do cp "$C/$g/settings.ini" "$OUT/$g-settings.ini" 2>/dev/null; done
 fail=0
 for g in gtk-3.0 gtk-4.0; do
   css=$C/$g/window_decorations.css
