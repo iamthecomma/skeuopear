@@ -17,7 +17,7 @@ def spawn(*c): p = subprocess.Popen(list(c), stdout=subprocess.DEVNULL, stderr=s
 def place(t): js(f'for (const w of workspace.windowList()) if (w.caption == "{t}") {{ w.frameGeometry = {{x:{X}, y:{Y}, width:{W}, height:{H}}}; workspace.activeWindow = w; }}')
 def write(top, bottom):
     for k, v in (("TopCornerRadius", top), ("BottomCornerRadius", bottom)):
-        subprocess.run(["kwriteconfig6", "--notify", "--file", "skeuopearrc", "--group", "Frame", "--key", k, v], check=True)
+        subprocess.run(["kwriteconfig6", "--notify", "--file", "skeuopearrc", "--group", "Frame", "--key", k, "--", v], check=True)
 def corners(name):
     time.sleep(SETTLE); p = f"{OUT}/{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB"); s = 28
     boxes = [(X - 4, Y - 4), (X + W - s + 4, Y - 4), (X - 4, Y + H - s + 4), (X + W - s + 4, Y + H - s + 4)]
@@ -36,8 +36,10 @@ base = corners("c-nofile")
 write("4", "4"); check("4/4 written == no file (default 4/4)", same(base, corners("c-4-4")))
 write("12", "0"); c12 = corners("c-12-0"); check("12/0 reaches the open window", not same(base, c12))
 check("12/0: top and bottom differ from each other's default", not same(base[:2], c12[:2]) and not same(base[2:], c12[2:]))
-for junk in ("abc", "nan", ""):
-    write(junk, junk); check(f"junk {junk!r} == recipe default", same(base, corners(f"c-junk-{junk or 'empty'}")))
+for junk in ("abc", "nan", "", "-3x"):
+    tag = junk or "empty"
+    write("12", "0"); check(f"[{tag}] 12/0 again first", same(c12, corners(f"c-pre-{tag}")))
+    write(junk, junk); check(f"junk {junk!r} == recipe default", same(base, corners(f"c-junk-{tag}")))
 write("12", "0"); time.sleep(1)
 a.terminate(); a.wait(); time.sleep(1)
 os.remove(RC); check("file deleted", not os.path.exists(RC))
