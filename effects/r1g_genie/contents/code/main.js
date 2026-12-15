@@ -71,6 +71,7 @@ class Genie {
         const quad = [bcx + (E.x - cx) * sx, bcy + (E.y - cy) * sy, E.width * sx, E.height * sy];
         setUniform(s.id, "quad", quad);
         setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
+        setUniform(s.id, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(s.id, "win", [W.x, W.y, W.width, W.height]);
         setUniform(s.id, "icon", [I.x, I.y, I.width, I.height]);
         setUniform(s.id, "side", this.side(W, I));

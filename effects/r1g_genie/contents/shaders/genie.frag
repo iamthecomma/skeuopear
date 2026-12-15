@@ -8,6 +8,8 @@
 uniform sampler2D sampler;
 uniform vec4 modulation;
 in vec2 texcoord0;
+uniform float flipY;      // 1 = KWin window texture (texcoord y grows toward screen top), 0 = offrender
+vec2 fy(vec2 t) { return vec2(t.x, mix(t.y, 1.0 - t.y, flipY)); }  // texture <-> screen-down, its own inverse
 out vec4 fragColor;
 
 uniform float progress;   // 0 = window, 1 = inside the icon
@@ -38,7 +40,7 @@ vec4 rectF(vec4 r) { // rect (x,y,w,h) -> funnel-space (left, top, right, bottom
 
 void main() {
     if (debug > 0.5) { fragColor = vec4(texcoord0, 0.0, 1.0); return; }
-    vec2 s = quad.xy + texcoord0 * quad.zw;           // screen point of this fragment
+    vec2 s = quad.xy + fy(texcoord0) * quad.zw;           // screen point of this fragment
     vec2 p = toF(s);
     vec4 W = rectF(win), I = rectF(icon);
     float t = progress;
@@ -58,7 +60,7 @@ void main() {
     if (a <= 0.0) { fragColor = vec4(0.0); return; }
     vec2 fp = vec2(mix(W.x, W.z, clamp(u, 0.0, 1.0)), mix(W.y, W.w, clamp(v, 0.0, 1.0)));
     vec2 sp = fromF(fp);                                // point of the original window, screen px
-    vec2 tc = (sp - src.xy) / src.zw;
+    vec2 tc = fy((sp - src.xy) / src.zw);
     vec4 result = texture(sampler, tc);
     result = encodingToNits(result, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
     result.rgb = (colorimetryTransform * vec4(result.rgb, 1.0)).rgb;

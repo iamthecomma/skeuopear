@@ -71,6 +71,7 @@ class Zoom {
         const fullOrMax = w.fullScreen || (N.width >= effects.virtualScreenGeometry.width - 2);
         setUniform(s.id, "quad", quad);
         setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
+        setUniform(s.id, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(s.id, "oldR", [from.x, from.y, from.width, from.height]);
         setUniform(s.id, "newR", [N.x, N.y, N.width, N.height]);
         setUniform(s.id, "borders", borders);

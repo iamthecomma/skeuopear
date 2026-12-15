@@ -23,6 +23,7 @@ class Fold {
         const cx = W.x + W.width / 2, cy = W.y + W.height / 2;
         setUniform(s.id, "quad", [cx + (E.x - cx) * k, cy + (E.y - cy) * k, E.width * k, E.height * k]);
         setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
+        setUniform(s.id, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(s.id, "win", [W.x, W.y, W.width, W.height]);
         const hold = { value1: W.width * k, value2: W.height * k };
         animate({

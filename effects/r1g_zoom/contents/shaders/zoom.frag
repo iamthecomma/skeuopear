@@ -12,6 +12,8 @@
 uniform sampler2D sampler;
 uniform vec4 modulation;
 in vec2 texcoord0;
+uniform float flipY;      // 1 = KWin window texture (texcoord y grows toward screen top), 0 = offrender
+vec2 fy(vec2 t) { return vec2(t.x, mix(t.y, 1.0 - t.y, flipY)); }  // texture <-> screen-down, its own inverse
 out vec4 fragColor;
 
 uniform float progress;   // 0 = old rect, 1 = new rect
@@ -38,7 +40,7 @@ vec4 decode(vec4 c) {
 
 void main() {
     if (debug > 0.5) { fragColor = vec4(texcoord0, 0.0, 1.0); return; }
-    vec2 s = quad.xy + texcoord0 * quad.zw;
+    vec2 s = quad.xy + fy(texcoord0) * quad.zw;
     vec4 V = mix(oldR, newR, progress);
     vec2 l = s - V.xy;                         // point inside V
     float Nw = newR.z, Nh = newR.w;
@@ -73,10 +75,10 @@ void main() {
     if (body && (sp.x >= lim.x || sp.y >= lim.y) && l.x <= V.z - max(borders.z, radius)) {
         // the app's own background: a pixel just inside its drawn area (bottom-left)
         vec2 fp = vec2(borders.x + 2.0, lim.y - 2.0);
-        result = decode(texture(sampler, (newR.xy + fp - src.xy) / src.zw));
+        result = decode(texture(sampler, fy((newR.xy + fp - src.xy) / src.zw)));
     } else {
         sp = clamp(sp, vec2(0.5), vec2(Nw, Nh) - 0.5);
-        vec2 tc = (newR.xy + sp - src.xy) / src.zw;
+        vec2 tc = fy((newR.xy + sp - src.xy) / src.zw);
         result = decode(texture(sampler, tc));
     }
     result = adjustSaturation(result);

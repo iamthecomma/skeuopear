@@ -7,6 +7,8 @@
 uniform sampler2D sampler;
 uniform vec4 modulation;
 in vec2 texcoord0;
+uniform float flipY;      // 1 = KWin window texture (texcoord y grows toward screen top), 0 = offrender
+vec2 fy(vec2 t) { return vec2(t.x, mix(t.y, 1.0 - t.y, flipY)); }  // texture <-> screen-down, its own inverse
 out vec4 fragColor;
 
 uniform float progress;   // 0 = open window, 1 = gone
@@ -15,7 +17,7 @@ uniform vec4 src;         // screen rect of the texture (expanded geometry)
 uniform vec4 win;         // frame rect
 
 vec4 tex(vec2 p) {        // window pixel at screen point p of the unfolded window
-    vec2 tc = (p - src.xy) / src.zw;
+    vec2 tc = fy((p - src.xy) / src.zw);
     vec4 c = texture(sampler, tc);
     c = encodingToNits(c, sourceNamedTransferFunction, sourceTransferFunctionParams.x, sourceTransferFunctionParams.y);
     c.rgb = (colorimetryTransform * vec4(c.rgb, 1.0)).rgb;
@@ -25,7 +27,7 @@ bool inFrame(vec2 p) { return all(greaterThanEqual(p, win.xy)) && all(lessThan(p
 
 void main() {
     float pA = smoothstep(0.0, 0.7, progress), pB = smoothstep(0.55, 1.0, progress);
-    vec2 s = quad.xy + texcoord0 * quad.zw - vec2(0.0, 24.0 * pB);
+    vec2 s = quad.xy + fy(texcoord0) * quad.zw - vec2(0.0, 24.0 * pB);
     float half_ = win.w * 0.5, ym = win.y + half_, cx = win.x + win.z * 0.5;
     float th = 3.14159265 * pA, D = 3.0 * win.w;
     float d = ym - s.y;                                  // + above the fold line

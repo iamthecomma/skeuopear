@@ -51,6 +51,7 @@ class Lift {
         // one shader for all sheets: a second sheet within 300 ms reuses the uniforms (lab limit, see R1G.md)
         const E = w.expandedGeometry, W = w.geometry;
         setUniform(this.sheet, "src", [E.x, E.y, E.width, E.height]);
+        setUniform(this.sheet, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(this.sheet, "win", [W.x, W.y, W.width, W.height]);
         console.log("r1g_lift: sheet " + (opening ? "open" : "close") + " W=" + JSON.stringify([W.x, W.y, W.width, W.height]));
         animate({
