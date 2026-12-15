@@ -57,7 +57,6 @@ public:
     // {wood, woodTiled, felt, feltTiled}: a material tile from Atelier (~/.local/share/atelier/materials/, made at 2x)
     // is tiled at half its size; any other picture is laid once, cropped; a missing part = our own art (tiles).
     Q_INVOKABLE QVariantMap tableSkin() const;
-    Q_INVOKABLE void raiseDock();   // after Launchpad's first frame: the Dock mapped again, above it
     Q_INVOKABLE QVariantMap touchpadSettings() const;
     // items: [{text, icon, enabled, separator, checkable, checked}] → menuChosen(index) or menuClosed()
     Q_INVOKABLE void popupMenu(const QVariantList &items, qreal x, qreal y);

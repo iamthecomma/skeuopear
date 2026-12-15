@@ -24,7 +24,7 @@ public:
     QString edge() const { return m_edge; }
     // while Launchpad is open the Dock sits above it (ARCHITECTURE: "Dock stays visible above Launchpad"):
     // layer-shell layer change on the live surface (layer-shell v2 set_layer)
-    void setRaised(bool raised, bool remap = false);   // remap: map again, on top of its layer
+    void setRaised(bool raised);
 
     // the part of the window under the menu bar: none when KWin already placed the window below it (it does: the
     // menu bar panel's reserved strip counts for layer surfaces too), the menu bar's height when it did not

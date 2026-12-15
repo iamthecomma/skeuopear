@@ -15,6 +15,8 @@
 #include <LayerShellQt/Window>
 #include <QAction>
 #include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusReply>
 #include <QDir>
 #include <QFileInfo>
 #include <QFile>
@@ -65,6 +67,8 @@ void walk(const KServiceGroup::Ptr &group, const QString &category, QVariantList
     }
 }
 }
+
+static void installDockAboveScript();   // below, next to raising the Dock
 
 LaunchpadHost::LaunchpadHost(QQmlEngine *engine, DockModel *dock, const QString &skin, QObject *parent)
     : QObject(parent)
@@ -174,6 +178,7 @@ bool LaunchpadHost::load()
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
     layer->setActivateOnShow(true);
     component.completeCreate();
+    installDockAboveScript();
     qInfo() << "macdock: Launchpad window ready" << (early ? "(platform window made early, remade)" : "");
     return true;
 }
@@ -190,8 +195,8 @@ void LaunchpadHost::setShown(bool shown)
         if (QScreen *s = m_window->screen()) m_window->resize(s->geometry().size());
         m_window->show();
         m_window->requestActivate();
-        // the Dock stays visible above Launchpad: both are in the overlay layer then; raiseDock() maps it again
-        // once Launchpad's first frame is up (KWin stacks the surface mapped last on top within a layer)
+        // the Dock stays visible above Launchpad: both are in the overlay layer then, and the KWin script
+        // (installDockAboveScript) puts the Dock on top of it within that layer
         if (DockWindow *d = DockWindow::instance()) d->setRaised(true);
     } else {
         m_window->hide();
@@ -199,12 +204,41 @@ void LaunchpadHost::setShown(bool shown)
     }
 }
 
-void LaunchpadHost::raiseDock()
+// Dock above Launchpad. Both are layer-shell surfaces in the overlay layer while Launchpad is open, and KWin keeps
+// its own order inside a layer: a layer change keeps the old place, and mapping the Dock again did not move it
+// either (R1I3, nested KWin 6.8: stacking dumps). A KWin script raises the Dock whenever Launchpad (our full-screen
+// surface) appears or is activated, inside the compositor, so there is no frame with the Dock under it.
+// Loaded once per Dock start over KWin's D-Bus scripting interface (as kdotool does); without KWin nothing happens.
+static void installDockAboveScript()
 {
-    if (DockWindow *d = DockWindow::instance(); d && m_window && m_window->isVisible()) {
-        d->setRaised(true, true);
-        qInfo() << "macdock: Dock mapped again above Launchpad, visible" << d->isVisible();
+    static const QString name = QStringLiteral("macdock-dock-above-launchpad");
+    const QString path = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/macdock-dock-above.js");
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return;
+    f.write(R"JS(
+const ours = w => w && w.resourceClass === "macdock";
+const isLaunchpad = w => ours(w) && w.output && w.frameGeometry.width >= w.output.geometry.width
+                         && w.frameGeometry.height >= w.output.geometry.height;
+function lift(w) {
+    if (!isLaunchpad(w)) return;
+    for (const d of workspace.stackingOrder)
+        if (ours(d) && !isLaunchpad(d)) workspace.raiseWindow(d);
+}
+workspace.windowAdded.connect(lift);
+workspace.windowActivated.connect(lift);
+)JS");
+    f.close();
+    QDBusInterface scripting(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"));
+    if (!scripting.isValid()) return;
+    scripting.call(QStringLiteral("unloadScript"), name);   // a script from an earlier Dock run
+    const QDBusReply<int> id = scripting.call(QStringLiteral("loadScript"), path, name);
+    if (!id.isValid() || id.value() < 0) {
+        qWarning().noquote() << "macdock: KWin did not load the Dock-above-Launchpad script:" << id.error().message();
+        return;
     }
+    QDBusInterface(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting/Script") + QString::number(id.value()),
+                   QStringLiteral("org.kde.kwin.Script")).call(QStringLiteral("run"));
+    qInfo() << "macdock: KWin script" << name << "loaded";
 }
 
 void LaunchpadHost::setLayout(const QString &json)

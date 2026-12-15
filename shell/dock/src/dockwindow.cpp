@@ -41,15 +41,9 @@ DockWindow::DockWindow(int thickness, int width, const QString &edge)
     layer->setDesiredSize(bottom ? QSize(0, width) : QSize(width, 0));
 }
 
-void DockWindow::setRaised(bool raised, bool remap)
+void DockWindow::setRaised(bool raised)
 {
     LayerShellQt::Window::get(this)->setLayer(raised ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop);
-    if (remap && isVisible()) {
-        // a new map goes on top of its layer: the scene graph and the input mask are kept, the first frame comes
-        // from the same content, so the Dock is gone for about one frame while Launchpad's first frames are still clear
-        hide();
-        show();
-    }
 }
 
 int DockWindow::readMenuBarHeight()
