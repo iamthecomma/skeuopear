@@ -189,7 +189,7 @@ void DesktopIcons::addItems(const KFileItemList &items)
 {
     for (const KFileItem &it : items)
         if (indexOf(it.name()) < 0)
-            m_icons.append({it, {}, {}});
+            m_icons.append(Icon{it, {}, {}});   // Qt 6.12: a bare brace list is ambiguous (append(const T&) vs append(T&&))
     requestThumbs(items);
     relayout();
 }
