@@ -5,7 +5,7 @@
         "Description": "Automatic tiling on KWin's own tiles: 2x2 grid then spiral, drag off to float, drag back to glue",
         "Icon": "preferences-system-windows-script-test",
         "Id": "skeuopear-tiler",
-        "License": "GPL",
+        "License": "GPL-3.0-or-later",
         "Name": "Skeuopear Tiler",
         "Version": "0.1"
     },

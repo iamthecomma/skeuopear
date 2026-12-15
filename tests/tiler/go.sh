@@ -1,10 +1,11 @@
 #!/bin/bash
 # go.sh TAG DRIVER — hold the nested lease (SESSION-RULES §6), run one nested KWin + DRIVER in the work half's heavy slice.
+# TILER_SLICE = heavy slice of your memory half (default claude-work-heavy.slice).
 # Output (screenshots, kwin.log) in $TILER_CACHE/runs/TAG (default ~/.cache/skeuopear-tiler-tests). WHO = lease holder id.
 K=$(cd "$(dirname "$0")" && pwd); C=${TILER_CACHE:-$HOME/.cache/skeuopear-tiler-tests}; WHO=${WHO:-R1J}
 tag=$1; drv=$(realpath "$2"); o=$C/runs/$tag; rm -rf "$o"; mkdir -p "$C/runs"
 python3 ~/.claude/plans/_shared/lease.py nested take --who "$WHO" || exit 1
-systemd-run --user --wait --pipe --quiet --collect --unit "tiler-$tag-$$" --slice=claude-work-heavy.slice \
+systemd-run --user --wait --pipe --quiet --collect --unit "tiler-$tag-$$" --slice="${TILER_SLICE:-claude-work-heavy.slice}" \
   -p OOMScoreAdjust=900 -p RuntimeMaxSec=600 --setenv=TILER_ON="${TILER_ON:-true}" --setenv=KWINRC_EXTRA="${KWINRC_EXTRA:-}" \
   --setenv=TILER_CACHE="$C" -- "$K/run.sh" "$drv" "$o"
 echo "rc=$? -> $o"
