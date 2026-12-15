@@ -46,7 +46,10 @@ void main() {
     float p2 = smoothstep(0.25, 1.0, t);               // contents slide down into the icon
     float top = mix(W.y, I.y, p2);
     float bot = mix(W.w, I.w, p1);
-    float bend = smoothstep(W.y, I.y, p.y) * p1;       // 0 above the funnel, 1 at the icon
+    // classic genie silhouette: full width over the upper part, an S-curve neck that reaches the icon's
+    // width shortly before the icon, then a straight neck
+    float yn = (p.y - W.y) / max(I.y - W.y, 1.0);
+    float bend = smoothstep(0.30, 0.92, yn) * p1;      // 0 above the funnel, 1 at the neck
     float L = mix(W.x, I.x, bend), R = mix(W.z, I.z, bend);
     float v = (p.y - top) / max(bot - top, 0.001);
     float u = (p.x - L) / max(R - L, 0.001);
@@ -63,5 +66,5 @@ void main() {
     result *= modulation;
     result.rgb = doTonemapping(result.rgb);
     result = nitsToDestinationEncoding(result);
-    fragColor = result * a;
+    fragColor = result * a * (1.0 - smoothstep(0.88, 1.0, t)); // last bit: into the icon
 }
