@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# skeuopear-keys runs as the user and needs (1) read+grab on /dev/input/event* — already root:input 0660 on Fedora —
+# and (2) write on /dev/uinput, root-only by default. This rule gives /dev/uinput to group input as well.
+# Root, once: copy to /etc/udev/rules.d/ (the image ships it in /usr/lib/udev/rules.d/), then
+#   udevadm control --reload && udevadm trigger --sysname-match=uinput    (or reboot)
+# and put the user in group input (Kinoite/Silverblue: copy the group line to /etc/group first, see DESIGN.md).
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# systemd USER unit: systemctl --user enable --now skeuopear-keys.service
+# Needs the user in group input and data/70-skeuopear-keys.rules installed (see DESIGN.md).
+[Unit]
+Description=Skeuopear keys: Mac-style Command shortcuts (context-aware key remapper)
+PartOf=graphical-session.target
+After=graphical-session.target plasma-kwin_wayland.service
+Requisite=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.skeuopear.Keys
+ExecStart=/usr/bin/skeuopear-keys
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target
