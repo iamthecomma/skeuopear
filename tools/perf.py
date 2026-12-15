@@ -6,7 +6,8 @@ import csv, glob, os, statistics as st, sys, time
 
 run = sys.argv[1]
 csvs = glob.glob(f"{run}/**/kwin perf statistics*.csv", recursive=True)
-off = time.time() - time.monotonic()
+off = float(sys.argv[2]) if len(sys.argv) > 2 else time.time() - time.monotonic()  # 2nd arg: offset of an older boot
+#   (journalctl -b -1 -n1 -o json: __REALTIME_TIMESTAMP - __MONOTONIC_TIMESTAMP, in s)
 rows = []
 for c in csvs:
     with open(c) as fh:
