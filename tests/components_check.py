@@ -35,6 +35,12 @@ for what, path in need.items():
             bad.append(f"{what}: unresolved libraries {nf}")
 from PySide6 import QtCore, QtWidgets, QtQml, QtQuickControls2   # noqa: E402
 info["runtime_qt"] = QtCore.qVersion()
+# the test layer (tests/Containerfile) installs PySide6 on top of the image: if that pulled a newer Qt, this check would
+# load our plugins on a Qt the image does not ship and prove nothing about the image
+built_qt = next((l.split()[1].split("-")[0] for l in info["built_against"] if l.startswith("qt6-qtbase ")), None) \
+    if isinstance(info["built_against"], list) else None
+if built_qt != info["runtime_qt"]:
+    bad.append(f"runtime Qt {info['runtime_qt']} != Qt the image was built against ({built_qt}): test layer changed Qt?")
 app = QtWidgets.QApplication(sys.argv)
 keys = QtWidgets.QStyleFactory.keys()
 info["styles"] = keys

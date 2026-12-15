@@ -56,7 +56,9 @@ for d in /usr/share/kwin/scripts/skeuopear*; do
 done
 echo "decoration: $(tr '\n' ' ' < "$OUT/decoration.txt")" | tee -a "$OUT/kwin-checks.txt"
 want=$(sed -n 's/^library=//p' /etc/xdg/kwinrc 2>/dev/null | head -1)
-if [ -n "$want" ] && ! grep -q "Plugin: $want" "$OUT/decoration.txt"; then
+# no library= in /etc/xdg/kwinrc = KWin falls back to Breeze: that is a failure of the image, not a skip
+if [ -z "$want" ]; then echo "decoration: /etc/xdg/kwinrc has no library= (image default missing)" | tee -a "$OUT/kwin-checks.txt"; fail=1
+elif ! grep -q "Plugin: $want" "$OUT/decoration.txt"; then
   echo "decoration: image default $want NOT loaded" | tee -a "$OUT/kwin-checks.txt"; fail=1; fi
 grep -i "skeuopear\|kdecoration\|js:\|qml:" "$OUT/kwin.log" | grep -i "error\|fail\|refus\|cannot\|warning" | head -20 > "$OUT/kwin-errors.txt"
 echo "kwin.log lines mentioning our parts with error/warning: $(wc -l < "$OUT/kwin-errors.txt") (kwin-errors.txt)" | tee -a "$OUT/kwin-checks.txt"
