@@ -107,6 +107,8 @@ def main(out: Path):
     (out / "criteria.md").write_text("\n".join(L) + "\n")
     print("\n".join(L))
     draw(out, fit, rows, alpha)
+    draw_vertical(out, fit, alpha)
+    draw_pair(out, fit, alpha)
 
 
 def draw(out, fit, rows, alpha):
@@ -142,16 +144,93 @@ def draw(out, fit, rows, alpha):
                    f"evenness {r['fit']['score']:.3f} (Dock) · {r['test']['score']:.3f} (test)\n"
                    f"Dolphin/Brave: height {pr['H']:.2f}, width {pr['W']:.2f}, weight {pr['A']:.2f}")
         for k, fp in enumerate(sel):
-            a = fp["_a"]
-            qi = QImage(a.tobytes(), a.shape[1], a.shape[0], a.shape[1] * 4, QImage.Format.Format_RGBA8888_Premultiplied).copy()
-            sc = smap[fp["label"]]
-            box = QRectF(LABW + k * (ICON + GAP), y + 20, ICON, ICON)
-            # recentre on the visible bbox (what the Dock will do), then scale about the box centre
-            dx, dy = (0.5 - fp["cx"]) * ICON, (0.5 - fp["cy"]) * ICON
-            p.save(); p.translate(box.center()); p.scale(sc, sc); p.translate(dx, dy)
-            p.drawImage(QRectF(-ICON / 2, -ICON / 2, ICON, ICON), qi); p.restore()
+            # recentred on the visible bbox (what the Dock will do), scaled about the box centre
+            _icon(p, fp, QRectF(LABW + k * (ICON + GAP), y + 20, ICON, ICON), smap[fp["label"]])
     p.end()
     img.save(str(out / "rows.png"))
+
+
+
+SHORT = {"0": "0 · today", "A": "A · height", "B": "B · longest side", "C": "C · box area", "D": "D · weight (D2)",
+         "E": "E · solid area", "F": "F · fitted blend", "G": "G · recommended"}
+
+
+def _icon(p, fp, box, sc):
+    from PySide6.QtGui import QImage
+    from PySide6.QtCore import QRectF
+    a = fp["_a"]
+    qi = QImage(a.tobytes(), a.shape[1], a.shape[0], a.shape[1] * 4, QImage.Format.Format_RGBA8888_Premultiplied).copy()
+    n = box.width()
+    dx, dy = (0.5 - fp["cx"]) * n, (0.5 - fp["cy"]) * n
+    p.save(); p.translate(box.center()); p.scale(sc, sc); p.translate(dx, dy)
+    p.drawImage(QRectF(-n / 2, -n / 2, n, n), qi); p.restore()
+    # visible bbox after scaling and recentring
+    w, h = fp["w"] * n * sc, fp["h"] * n * sc
+    return QRectF(box.center().x() - w / 2, box.center().y() - h / 2, w, h)
+
+
+def draw_vertical(out, fit, alpha, show_rules=("0", "A", "C", "D", "G")):
+    """The user's Dock is on the LEFT (D3 comment): a column per rule, icons stacked as the vertical Dock does."""
+    from PySide6.QtGui import QImage, QPainter, QColor, QFont, QPen, QLinearGradient, QPainterPath
+    from PySide6.QtCore import QRectF, Qt, QPointF
+    names = ["Dolphin", "Brave", "Trash", "Konsole", "System Settings", "KinoTime", "Firefox", "Atelier", "Launchpad"]
+    sel = [next(f for f in fit if f["label"] == n) for n in names]
+    DPR, ICON, GAP, COLW = 2, 56, 10, 150
+    Wd, Hd = 40 + COLW * len(show_rules), 70 + len(sel) * (ICON + GAP) + 20
+    img = QImage(Wd * DPR, Hd * DPR, QImage.Format.Format_ARGB32_Premultiplied); img.setDevicePixelRatio(DPR)
+    img.fill(QColor("#1b1d21"))
+    p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    for ci, r in enumerate(show_rules):
+        x = 20 + ci * COLW
+        s = np.ones(len(fit)) if r == "0" else R.scales(fit, r, **(dict(alpha=alpha) if r == "F" else {}))
+        smap = {fp["label"]: v for fp, v in zip(fit, s)}
+        p.setPen(QColor("#e2e2e2")); p.setFont(QFont("Ubuntu", 11, QFont.Weight.Bold))
+        title = SHORT[r]
+        p.drawText(QRectF(x, 14, COLW - 10, 22), Qt.AlignmentFlag.AlignCenter, title)
+        slab = QRectF(x + (COLW - 10 - ICON - 24) / 2, 50, ICON + 24, len(sel) * (ICON + GAP) + 10)
+        g = QLinearGradient(slab.topLeft(), slab.topRight()); g.setColorAt(0, QColor(60, 64, 72, 210)); g.setColorAt(1, QColor(34, 36, 41, 230))
+        path = QPainterPath(); path.addRoundedRect(slab, 10, 10); p.fillPath(path, g)
+        cx = slab.center().x()
+        for k, fp in enumerate(sel):
+            box = QRectF(cx - ICON / 2, 58 + k * (ICON + GAP), ICON, ICON)
+            _icon(p, fp, box, smap[fp["label"]])
+        # two guide lines: the median visible width, to see who sticks out sideways
+        W = np.median([fp["w"] * smap[fp["label"]] for fp in sel]) * ICON
+        p.setPen(QPen(QColor(90, 160, 250, 110), 1, Qt.PenStyle.DashLine))
+        for xx in (cx - W / 2, cx + W / 2):
+            p.drawLine(QPointF(xx, slab.top() + 4), QPointF(xx, slab.bottom() - 4))
+    p.end(); img.save(str(out / "vertical.png"))
+
+
+def draw_pair(out, fit, alpha, show_rules=("0", "D", "C", "G")):
+    """Dolphin next to Brave, big, with each icon's visible box drawn: the test case of pack D2."""
+    from PySide6.QtGui import QImage, QPainter, QColor, QFont, QPen
+    from PySide6.QtCore import QRectF, Qt
+    d = next(f for f in fit if f["label"] == "Dolphin"); b = next(f for f in fit if f["label"] == "Brave")
+    DPR, ICON, COLW = 2, 128, 330
+    Wd, Hd = 20 + COLW * len(show_rules), 250
+    img = QImage(Wd * DPR, Hd * DPR, QImage.Format.Format_ARGB32_Premultiplied); img.setDevicePixelRatio(DPR)
+    img.fill(QColor("#1b1d21"))
+    p = QPainter(img); p.setRenderHint(QPainter.RenderHint.Antialiasing); p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    for ci, r in enumerate(show_rules):
+        x = 20 + ci * COLW
+        s = np.ones(len(fit)) if r == "0" else R.scales(fit, r, **(dict(alpha=alpha) if r == "F" else {}))
+        smap = {fp["label"]: v for fp, v in zip(fit, s)}
+        boxes = []
+        for k, fp in enumerate((d, b)):
+            box = QRectF(x + k * (ICON + 20), 50, ICON, ICON)
+            p.setPen(QPen(QColor(255, 255, 255, 28), 1)); p.drawRect(box)
+            boxes.append(_icon(p, fp, box, smap[fp["label"]]))
+        p.setPen(QPen(QColor(90, 160, 250, 150), 1, Qt.PenStyle.DashLine))
+        for bb in boxes:
+            p.drawRect(bb)
+        ratio_h, ratio_w = boxes[0].height() / boxes[1].height(), boxes[0].width() / boxes[1].width()
+        p.setPen(QColor("#e2e2e2")); p.setFont(QFont("Ubuntu", 11, QFont.Weight.Bold))
+        p.drawText(QRectF(x, 14, COLW - 20, 22), Qt.AlignmentFlag.AlignLeft, SHORT[r])
+        p.setFont(QFont("Ubuntu", 10)); p.setPen(QColor("#a8a8a8"))
+        p.drawText(QRectF(x, 190, COLW - 20, 44), Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap,
+                   f"Dolphin ÷ Brave: height {ratio_h:.2f} · width {ratio_w:.2f}")
+    p.end(); img.save(str(out / "pair.png"))
 
 
 if __name__ == "__main__":
