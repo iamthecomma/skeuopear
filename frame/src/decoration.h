@@ -21,7 +21,7 @@ public:
     bool init() override;
     void paint(QPainter *painter, const QRectF &repaintArea) override;
 
-    const Recipe &recipe() const { return *m_recipe; }
+    const Recipe &recipe() const { return m_recipe ? *m_recipe : *currentRecipe(); } // standalone buttons may come before init()
     bool groupHovered() const { return m_groupHover; }
 
 protected:

@@ -4,6 +4,7 @@
 #include "paint.h"
 
 #include <KDecoration3/DecoratedWindow>
+#include <algorithm>
 
 namespace Skeuopear
 {
@@ -18,6 +19,12 @@ Button::Button(DecorationButtonType type, KDecoration3::Decoration *decoration, 
     connect(this, &DecorationButton::hoveredChanged, decoration, [decoration] {
         decoration->update();
     });
+}
+
+Button::Button(QObject *parent, const QVariantList &args)
+    : Button(args.at(0).value<DecorationButtonType>(), args.at(1).value<KDecoration3::Decoration *>(), parent)
+{
+    m_standalone = true;
 }
 
 KDecoration3::DecorationButton *Button::create(DecorationButtonType type, KDecoration3::Decoration *decoration, QObject *parent)
@@ -50,6 +57,17 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
         st = BeadState::Pressed;
     else if (!active)
         st = hot ? BeadState::InactiveHover : BeadState::Inactive;
+    if (m_standalone) { // gtkconfig hands us any square (50 units): scale the bead + socket to fill it
+        const qreal s = d->recipe().diameter + 2;
+        const QRectF g = geometry();
+        const qreal k = std::min(g.width(), g.height()) / s;
+        painter->save();
+        painter->translate(g.center());
+        painter->scale(k, k);
+        drawBead(painter, QRectF(-s / 2, -s / 2, s, s), d->recipe(), kind, st, hot && isEnabled());
+        painter->restore();
+        return;
+    }
     drawBead(painter, geometry(), d->recipe(), kind, st, hot && isEnabled());
 }
 
