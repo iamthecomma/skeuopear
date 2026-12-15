@@ -13,7 +13,7 @@ own_scope() {
   local slice rc   # unit stays global: the EXIT trap reads it
   slice=$(sed -n 's#^0::.*/\([^/]*\.slice\)/[^/]*$#\1#p' /proc/self/cgroup)
   unit="skeuo-test-$(basename "$0" .sh)-$$"
-  trap 'systemctl --user stop "$unit.scope" 2>/dev/null' EXIT
+  trap 'systemctl --user stop "$unit.scope" 2>/dev/null || true' EXIT  # scope may already be gone (rc 5); never let set -e turn that into the exit code
   trap 'exit 130' INT
   trap 'exit 143' TERM HUP
   SKEUO_TEST_SCOPE=$unit systemd-run --user --scope --quiet --collect --unit="$unit" ${slice:+--slice="$slice"} \
