@@ -4,7 +4,7 @@
     testwin.py TITLE W H [COLOR]
 SIGUSR1 = the app draws slowly (300 ms per paint) to mimic an app late with its new size."""
 import signal, sys, time
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QWidget, QDialog, QLabel, QVBoxLayout
 from PySide6.QtGui import QPainter, QColor, QPen, QFont
 from PySide6.QtCore import Qt, QTimer
 
@@ -33,8 +33,21 @@ class W(QWidget):
 def slow(*_): SLOW[0] = not SLOW[0]
 
 
+DLG = []
+
+
+def sheet(*_):  # SIGUSR2: open / close a window-modal dialog (a "sheet" candidate)
+    if DLG:
+        DLG.pop().close(); return
+    d = QDialog(w); d.setWindowTitle("sheet"); d.setWindowModality(Qt.WindowModal); d.resize(420, 220)
+    lay = QVBoxLayout(d); lab = QLabel("Save changes to “test”?\n\n(modal dialog = sheet)"); lab.setAlignment(Qt.AlignCenter)
+    lab.setStyleSheet("font-size: 18px; color: #e8e8e8; background: #3a3d44"); lay.addWidget(lab)
+    d.show(); DLG.append(d)
+
+
 app = QApplication(sys.argv[:1])
 signal.signal(signal.SIGUSR1, slow)
+signal.signal(signal.SIGUSR2, sheet)
 t = QTimer(); t.start(200); t.timeout.connect(lambda: None)  # let Python see signals
 a = sys.argv[1:] + [None] * 4
 w = W(a[0] or "test", int(a[1] or 640), int(a[2] or 420), a[3] or "#4aa3ff"); w.show(); app.exec()
