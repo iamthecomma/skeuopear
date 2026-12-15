@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Point the Finder sidebar places at Skeuopear symbolic icons (review 2, R2-9), or back.
 
-Usage: sidebar_places.py [--xbel FILE] [--revert] [--dry-run]
+Usage: sidebar_places.py [--xbel FILE] [--revert] [--dry-run] [--with-pending]
 FILE defaults to $XDG_DATA_HOME/user-places.xbel (~/.local/share/user-places.xbel), which KIO writes on first use and
 Dolphin, the Open/Save dialogs and every KDE places list read. Only icons that are still KIO's default for that place are
 changed (a place the user gave his own icon keeps it); --revert puts KIO's defaults back. A copy FILE.skeuopear-bak is kept
 before the first change. Run it while no Dolphin/dialog is open (KIO rewrites the file from memory when it saves).
+--with-pending also maps the places whose NEW drawing awaits approval (preview renders only).
 Table and reasons: generators/theme/sidebar.py.
 """
 import os, pathlib, re, shutil, sys
@@ -31,7 +32,7 @@ def patch(text: str, table: dict[str, str]) -> tuple[str, list[str]]:
 def main(argv):
     xbel = pathlib.Path(argv[argv.index("--xbel") + 1]) if "--xbel" in argv else \
         pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home() / ".local/share")) / "user-places.xbel"
-    table = sidebar.mapping()
+    table = sidebar.mapping(with_pending="--with-pending" in argv)
     if "--revert" in argv:
         back: dict[str, str] = {}
         for _p, olds, n, _g, _s in sidebar.PLACES:

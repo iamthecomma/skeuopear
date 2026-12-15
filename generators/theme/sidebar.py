@@ -73,6 +73,6 @@ def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_appro
     return "places/symbolic"
 
 
-def mapping() -> dict[str, str]:
-    """KDE default place icon → sidebar icon (approved + glyph; new ones only once approved)."""
-    return {old: n for _p, olds, n, _g, s in PLACES if s != "new" for old in olds}
+def mapping(with_pending: bool = False) -> dict[str, str]:
+    """KDE default place icon → sidebar icon (approved + glyph; new ones only once approved, or with_pending for previews)."""
+    return {old: n for _p, olds, n, _g, s in PLACES if with_pending or s != "new" for old in olds}
