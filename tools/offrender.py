@@ -128,7 +128,7 @@ def scene(name):
         src = [new[0], new[1], tex_size[0], tex_size[1]] if name == "maximize-late" else new
         rad = 0.0 if new == big else 4.0
         fr = lambda t: {"progress": 1 - (1 - t) ** 3, "quad": full, "src": src, "oldR": old, "newR": new,
-                        "borders": [0, TITLE, 0, 0], "drawn": drawn, "zones": [110, 110, min(220, new[2] / 4), 110], "radius": rad, "debug": 0.0}
+                        "borders": [0, TITLE, 0, 0], "drawn": drawn, "zones": [110, 110, min(220, new[2] / 4), 110], "radius": rad, "debug": 0.0, "fadeIn": float(os.environ.get("FADEIN", "0"))}
         return "r1g_zoom/contents/shaders/zoom.frag", img, desktop(), fr
     if name == "sheet":
         parent = [340, 140, 600, 400]; dlg = [430, 140 + TITLE, 420, 200]

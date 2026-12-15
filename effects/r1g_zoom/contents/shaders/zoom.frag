@@ -26,6 +26,7 @@ uniform vec2 drawn;       // size of what the app has drawn, px (client area), 0
 uniform vec4 zones;       // title bar: left zone, right zone, title half-width, filler column x (from left)
 uniform float radius;     // frame corner radius for the drawn shadow / outer edge
 uniform float debug;
+uniform float fadeIn;     // maximise B' (shader-only): body = app background, the new layout fades in (smoothstep); 0 = A cut/reveal
 
 float sdBox(vec2 p, vec2 c, vec2 e, float r) {
     vec2 q = abs(p - c) - e + vec2(r);
@@ -80,6 +81,11 @@ void main() {
         sp = clamp(sp, vec2(0.5), vec2(Nw, Nh) - 0.5);
         vec2 tc = fy((newR.xy + sp - src.xy) / src.zw);
         result = decode(texture(sampler, tc));
+    }
+    if (fadeIn > 0.5 && body && l.x <= V.z - max(borders.z, radius)) {
+        vec2 bp = vec2(borders.x + 2.0, Nh - max(borders.w, 0.0) - 2.0);     // a body pixel bottom-left = app background
+        vec4 bg = decode(texture(sampler, fy((newR.xy + bp - src.xy) / src.zw)));
+        result = mix(bg, result, smoothstep(0.35, 0.95, progress));
     }
     result = adjustSaturation(result);
     result *= modulation;

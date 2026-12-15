@@ -15,7 +15,8 @@ class Zoom {
     constructor() {
         // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
         this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336);
-        this.fade = effect.readConfig("CrossFade", false);  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
+        this.fade = effect.readConfig("CrossFade", false);
+        this.maxB = effect.readConfig("MaximiseFadeIn", true);  // B' shader-only: bar + app background, new layout fades in (FINAL maximise B)  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
@@ -108,7 +109,12 @@ class Zoom {
             ? [C.x - N.x, C.y - N.y, N.x + N.width - (C.x + C.width), N.y + N.height - (C.y + C.height)]
             : [0, 0, 0, 0];
         const fullOrMax = w.fullScreen || (N.width >= effects.virtualScreenGeometry.width - 2);
+        // fullScreenChanged fires AFTER this geometry change: un-full-screen = the frame was full screen-sized before
+        const vs = effects.virtualScreenGeometry;
+        const fsNow = w.fullScreen || (!w.hasDecoration && N.width >= vs.width - 2 && N.height >= vs.height - 2);
+        const wasFs = w.zoomLastFs === true; w.zoomLastFs = fsNow;
         setUniform(s.id, "quad", quad);
+        setUniform(s.id, "fadeIn", (this.maxB && !fsNow && !wasFs) ? 1.0 : 0.0);
         setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
         setUniform(s.id, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(s.id, "oldR", [from.x, from.y, from.width, from.height]);
@@ -121,13 +127,9 @@ class Zoom {
         console.log("r1g_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
             + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
             + " shader=" + s.id);
-        // fullScreenChanged fires AFTER this geometry change: un-full-screen = the frame was full screen-sized before
-        const vs = effects.virtualScreenGeometry;
-        const fsNow = w.fullScreen || (!w.hasDecoration && N.width >= vs.width - 2 && N.height >= vs.height - 2);
-        const wasFs = w.zoomLastFs === true; w.zoomLastFs = fsNow;
         const dur = (fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
             : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
-        console.log("r1g_zoom: dur " + dur + " fsNow=" + fsNow + " wasFs=" + wasFs);
+        console.log("r1g_zoom: dur " + dur + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + (this.maxB && !fsNow && !wasFs));
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
             window: w,
