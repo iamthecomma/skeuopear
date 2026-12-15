@@ -4084,9 +4084,8 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
     if (widget && widget->inherits("KUrlNavigator")) {
         // Skeuopear (R2-3, the user's Mountain Lion Dolphin mod): KUrlNavigator::paintEvent asks for a line-edit frame
         // behind its breadcrumb; there it is a toolbar segment face, 28 px, top aligned with the toolbar buttons (toolbar
-        // y = 1), else centred. While its editor (KUrlComboBox) shows, the normal field is drawn.
-        const auto combo = widget->findChild<QComboBox *>();
-        if (!combo || !combo->isVisible()) {
+        // y = 1), else centred. In editable mode its KUrlComboBox draws its own field over it.
+        {
             const int height = 29; // 28 px face + 1 px emboss
             int top = (rect.height() - height) / 2;
             for (auto parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
