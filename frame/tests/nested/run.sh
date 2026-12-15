@@ -28,7 +28,7 @@ dbus-run-session -- bash -c '
   unset SKEUOPEAR_FRAME_TIMING SKEUOPEAR_FRAME_DUMP
   python3 "$0" "$1"; rc=$?
   kill $KWIN_PID 2>/dev/null; sleep 0.5; kill -9 $KWIN_PID 2>/dev/null
-  exit $rc' "$HERE/driver.py" "$out"
+  exit $rc' "$HERE/${DRIVER:-driver.py}" "$out"
 rc=$?
 grep -i -E "skeuopear|kdecoration|plugin" "$out/kwin.log" | grep -v paint-timing | head -5 | cut -c1-200
 rm -rf "$cfg"; exit $rc
