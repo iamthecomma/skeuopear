@@ -57,6 +57,7 @@ function clothUp(p) {   // close: from rest, accel up (negative y) until gone
 // mode 'ride': stones sit on the moving cloth from t=0. mode 'throw': cloth already still; stone i appears at
 // stones[i].launch with its (vx,vy) and is a ghost (no collisions) for EMERGE s while it leaves the Dock icon.
 var EMERGE = 0.06;
+var lastHits = 0;          // collisions (approaching contacts) in the last simulate()
 
 function simulate(stones, cloth, tEnd, mode) {
     var n = stones.length, i, j, s;
@@ -67,7 +68,7 @@ function simulate(stones, cloth, tEnd, mode) {
                   launch: s.launch || 0, stuck: mode === 'ride', rest: -1, track: [] });
     }
     var steps = Math.ceil(tEnd / DT), every = Math.round(SAMPLE / DT);
-    var vcPrev = cloth.v(0);
+    var vcPrev = cloth.v(0); lastHits = 0;
     for (var k = 0; k <= steps; k++) {
         var t = k * DT, vc = cloth.v(t), ac = (vc - vcPrev) / DT; vcPrev = vc;
         for (i = 0; i < n; i++) {
@@ -100,11 +101,12 @@ function simulate(stones, cloth, tEnd, mode) {
                 var d = Math.hypot(dx, dy); if (d >= 2 * R || d === 0) continue;
                 var nx = dx / d, ny = dy / d, vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
                 if (vn < 0) {
-                    var jimp = -(1 + 0.4) * vn / 2;
+                    var jimp = -(1 + 0.4) * vn / 2; lastHits++;
                     a.vx -= jimp * nx; a.vy -= jimp * ny; b.vx += jimp * nx; b.vy += jimp * ny;
                     a.stuck = b.stuck = false; a.rest = b.rest = -1;
                 }
-                var push = (2 * R - d) / 2; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+                var push = Math.min((2 * R - d) / 2, 1.5);    // overlap resolved over a few steps, never a jump
+                a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
             }
         }
     }

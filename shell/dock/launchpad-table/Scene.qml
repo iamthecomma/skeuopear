@@ -12,6 +12,7 @@ Item {
     property var meta
     property string felt: "green"
     property string entry: "cloth"
+    property bool nearFirst: false      // test only: launch order that makes stones hit each other
     property real speed: 0.8            // x0.8 of Mac timing (DECIDED RUN1 motion)
     property string mode: "open"        // "open" | "close"
     property real t: 0                  // real seconds since this mode started
@@ -40,6 +41,12 @@ Item {
     property var cloth
     property var clothClose
     property real lastRest: 0
+    property int hits: 0
+    readonly property real clothEnd: cloth ? cloth.end : 0
+    function statsJson() {   // for stats.py: tracks, rest times, cloth edge sampled like the tracks
+        var cy = []; for (var k = 0; k * Phys.SAMPLE <= cloth.end; k++) cy.push(cloth.y(k * Phys.SAMPLE));
+        return JSON.stringify({ tracks: openTracks, rest: restAt, clothY: cy, hits: hits });
+    }
 
     function load() {
         var m = meta;                  // chips.json (macdock: from C++ after the icon scan)
@@ -55,13 +62,13 @@ Item {
             cloth = Phys.clothProfile({ start: 0.24, y0: 0, y1: 736, a1: 34000, vmax: 3200, a2: 16000, vstop: 1500 });
             // farthest first, 8 ms apart: they all arrive about together
             var order = g.map(function (p, k) { return k; }).sort(function (a, b) {
-                return Math.hypot(g[b].x - dockIcon.x, g[b].y - dockIcon.y) - Math.hypot(g[a].x - dockIcon.x, g[a].y - dockIcon.y); });
+                return (nearFirst ? -1 : 1) * (Math.hypot(g[b].x - dockIcon.x, g[b].y - dockIcon.y) - Math.hypot(g[a].x - dockIcon.x, g[a].y - dockIcon.y)); });
             var launch = []; for (i2 = 0; i2 < order.length; i2++) launch[order[i2]] = cloth.end - 0.06 + i2 * 0.008;
             launchTimes = launch;
             res = Phys.solve(g, cloth, 1.6, "throw", { dock: { x: dockIcon.x, y: dockIcon.y }, launch: launch,
                                                       muMin: 0.30, muMax: 0.40, spin: 0.35, seed: 5, iters: 12 });
         }
-        solveMs = Date.now() - t0;
+        solveMs = Date.now() - t0; hits = Phys.lastHits;
         maxErr = res.maxErr; iterations = res.iterations; maxRot = res.maxRot;
         openTracks = res.tracks.map(function (s) { return s.track; });
         var lr = 0; restAt = res.tracks.map(function (s) { lr = Math.max(lr, s.rest); return s.rest; });
