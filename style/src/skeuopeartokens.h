@@ -180,6 +180,7 @@ namespace Skeuopear::Tokens
     inline constexpr qreal radiusField = 0.0;
     inline constexpr qreal radiusMenu = 6.0;
     inline constexpr qreal radiusMenuItem = 3.0;
+    inline constexpr qreal radiusSelection = 4.0;
     inline constexpr qreal radiusTooltip = 4.0;
     inline constexpr qreal radiusPopup = 6.0;
     inline constexpr qreal radiusNotification = 8.0;

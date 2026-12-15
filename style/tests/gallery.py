@@ -84,6 +84,7 @@ def build():
         m.appendRow([it, QStandardItem(sz), QStandardItem(d)])
     tv.setModel(m); tv.setRootIsDecorated(False); tv.setAlternatingRowColors(True)
     tv.setCurrentIndex(m.index(1, 0)); tv.selectionModel().select(m.index(1, 0), tv.selectionModel().SelectionFlag.Rows | tv.selectionModel().SelectionFlag.Select)
+    tv.header().setSortIndicatorShown(True); tv.header().setSortIndicator(0, Qt.AscendingOrder); tv.setFocus()
     tabs.addTab(tv, 'Files'); tabs.addTab(QLabel('General'), 'General'); tabs.addTab(QLabel('Sharing'), 'Sharing')
     g.addWidget(tabs, 2, 0, 1, 2)
     win.setCentralWidget(root)

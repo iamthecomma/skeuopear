@@ -4863,7 +4863,7 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
 
     // store flags
     const State &state(option->state);
-    const bool mouseOver((state & State_MouseOver) && (!abstractItemView || abstractItemView->selectionMode() != QAbstractItemView::NoSelection));
+    bool mouseOver((state & State_MouseOver) && (!abstractItemView || abstractItemView->selectionMode() != QAbstractItemView::NoSelection));
     const bool selected(state & State_Selected);
     const bool enabled(state & State_Enabled);
     const bool active(state & State_Active);
@@ -4872,10 +4872,25 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter 
     const bool hasSolidBackground = !hasCustomBackground || viewItemOption->backgroundBrush.style() == Qt::SolidPattern;
     const bool hasAlternateBackground(viewItemOption->features & QStyleOptionViewItem::Alternate);
 
-    // do nothing if no background is to be rendered
-    if (!(mouseOver || selected || hasCustomBackground || hasAlternateBackground)) {
+    // Skeuopear: Mac lists have no hover band; a selection is the accent band (grey when the view is not the focused one),
+    // continuous across the cells of a row (square ends), rounded only for single items (icon views, sidebars).
+    if (!selected && !hasCustomBackground && !hasAlternateBackground) {
         return true;
     }
+    if (selected && !hasCustomBackground) {
+        const bool focusedView = enabled && active && (!abstractItemView || abstractItemView->hasFocus() || abstractItemView->viewport()->hasFocus());
+        const bool isTable = qobject_cast<const QTableView *>(viewItemOption->widget);
+        if (hasAlternateBackground) {
+            painter->fillRect(option->rect, palette.color(enabled ? (active ? QPalette::Active : QPalette::Inactive) : QPalette::Disabled, QPalette::AlternateBase));
+        }
+        if (isTable || viewItemPosition != QStyleOptionViewItem::OnlyOne) {
+            Face::selection(painter, QRectF(option->rect), focusedView, 0);
+        } else {
+            Face::selection(painter, QRectF(rect), focusedView, Tokens::radiusSelection);
+        }
+        return true;
+    }
+    mouseOver = false;
 
     // define color group
     QPalette::ColorGroup colorGroup;
@@ -6931,6 +6946,15 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
     const bool animated(enabled && _animations->headerViewEngine().isAnimated(widget, rect.topLeft()));
     const qreal opacity(_animations->headerViewEngine().opacity(widget, rect.topLeft()));
 
+    // Skeuopear: Mac list header (light-from-top band, hairline separators, sorted column tinted); no hover
+    if (horizontal && !isCorner) {
+        const bool sorted = headerOption->sortIndicator != QStyleOptionHeader::None;
+        const bool last = reverseLayout ? headerOption->position == QStyleOptionHeader::Beginning
+                                        : (headerOption->position == QStyleOptionHeader::End || headerOption->position == QStyleOptionHeader::OnlyOneSection);
+        Face::headerSection(painter, QRectF(rect), sorted || sunken, last);
+        return true;
+    }
+
     // fill
     const auto &normal = palette.color(QPalette::Button);
     const auto focus(KColorUtils::mix(normal, _helper->focusColor(palette), 0.2));
@@ -7009,6 +7033,11 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
 
     const bool horizontal(option->state & QStyle::State_Horizontal);
     const bool reverseLayout(option->direction == Qt::RightToLeft);
+
+    if (horizontal) {
+        Face::headerSection(painter, QRectF(rect), false, true);
+        return true;
+    }
 
     // fill
     painter->setRenderHint(QPainter::Antialiasing, false);
