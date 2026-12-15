@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{"Name": "Skeuopear"}],
+        "Category": "Appearance",
+        "Description": "Genie minimise without C++: a GLSL funnel drawn inside an animated bounding box",
+        "EnabledByDefault": false,
+        "Id": "skeuopear_genie",
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Genie"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

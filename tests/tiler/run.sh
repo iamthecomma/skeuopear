@@ -5,6 +5,9 @@ set -u
 drv=$1; out=$2; K=$(cd "$(dirname "$0")" && pwd); C=${TILER_CACHE:-$HOME/.cache/skeuopear-tiler-tests}; mkdir -p "$out" "$C"; cfg=$(mktemp -d -p "$C" cfg.XXXX)
 { echo "[General]"; echo "ColorScheme=BreezeDark"; sed -n '/^\[Colors:/,$p' /usr/share/color-schemes/BreezeDark.colors; } > "$cfg/kdeglobals"
 printf '[Plugins]\nskeuopear-tilerEnabled=%s\n' "${TILER_ON:-true}" > "$cfg/kwinrc"
+# the tiler is OFF per desktop by default since R2K; drivers t1-t6 were written for "on" -> on unless the driver says
+# "# tiler: default-off" (t7)
+grep -q '^# tiler: default-off' "$drv" || printf '[Script-skeuopear-tiler]\nenabledByDefault=true\n' >> "$cfg/kwinrc"
 [ -n "${KWINRC_EXTRA:-}" ] && cat "$KWINRC_EXTRA" >> "$cfg/kwinrc"
 mkdir -p "$cfg/data/kwin/scripts"; cp -r "$K/../../kwin/scripts/skeuopear-tiler" "$cfg/data/kwin/scripts/skeuopear-tiler"
 export XDG_DATA_HOME=$cfg/data XDG_CONFIG_HOME=$cfg SOCK=r1j-$$ KWIN_LOG=$out/kwin.log OUT=$out K

@@ -1,0 +1,27 @@
+# Skeuopear Motion — system defaults for kwinrc (to ship as /etc/xdg/kwinrc entries; a user's own kwinrc still wins).
+# Ladder: open/close = rung 1 (stock `scale` reading these values; the r1g_open fork and its OutBack overshoot were
+# dropped by R1C5 2026-12-15, stock scale also has ONE duration, so closing takes 200 ms instead of 144 ms).
+# Desktop switch = rung 1 (stock `slide` + a dark gap). Genie, maximise/full screen = rung 2 (our scripted effects).
+# Lift/Sheet and Fold stay experiments (off, user R2-10); Spaces gestures off until proven on a real trackpad.
+[Plugins]
+scaleEnabled=true
+slideEnabled=true
+skeuopear_genieEnabled=true
+skeuopear_zoomEnabled=true
+skeuopear_liftEnabled=false
+skeuopear_foldEnabled=false
+skeuopear_spacesEnabled=false
+squashEnabled=false
+magiclampEnabled=false
+maximizeEnabled=false
+fullscreenEnabled=false
+fadeEnabled=false
+
+[Effect-scale]
+Duration=200
+InScale=0.9
+OutScale=0.9
+
+[Effect-slide]
+HorizontalGap=56
+SlideBackground=true
