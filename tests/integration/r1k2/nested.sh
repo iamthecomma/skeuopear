@@ -8,7 +8,8 @@
 # Run inside a systemd-run unit (go.sh): the unit's end kills everything this started. Nothing of the user's is read
 # or written except the Flatpak user installation when FPDIR points at it.
 set -u
-out=$1; scen=$2; HERE=$(cd "$(dirname "$0")" && pwd); U=/var/home/$USER
+out=$1; scen=$2; HERE=$(cd "$(dirname "$0")" && pwd); U=$HOME   # the real HOME: R1D/R1E builds + downloads live in $U/.cache
+REPO=$(cd "$HERE/../../.." && pwd)
 rm -rf "$out"; mkdir -p "$out"; out=$(cd "$out" && pwd); W=$out/w
 mkdir -p "$W/home/.config" "$W/home/.local/share" "$W/etc-xdg/gtk-3.0" "$W/etc-xdg/gtk-4.0" "$W/share/themes"
 cp -r "$HERE/theme-standin/Skeuopear" "$W/share/themes/"
@@ -22,8 +23,8 @@ ln -s "$U/.cache/R1D/fonts" "$W/home/.local/share/fonts"
 echo "user-db:r1k2" > "$W/dconf-profile"
 export HOME=$W/home XDG_CONFIG_HOME=$W/home/.config XDG_DATA_HOME=$W/home/.local/share XDG_CACHE_HOME=$W/home/.cache
 export XDG_CONFIG_DIRS=$W/etc-xdg:/etc/xdg XDG_DATA_DIRS=$W/share:/usr/local/share:/usr/share DCONF_PROFILE=$W/dconf-profile
-export QT_PLUGIN_PATH=$U/.cache/R1D/prefix/lib64/qt6/plugins:$U/.cache/R1E/prefix/lib64/qt6/plugins
-export SKEUOPEAR_FRAME_RECIPES_DIR="$U/Claude/Software Projects/skeuopear/frame/recipes" SKEUOPEAR_FRAME_RECIPE=skeuopear
+export QT_PLUGIN_PATH=${SKEUOPEAR_PLUGIN_PATH:-$U/.cache/R1D/prefix/lib64/qt6/plugins:$U/.cache/R1E/prefix/lib64/qt6/plugins}
+export SKEUOPEAR_FRAME_RECIPES_DIR="$REPO/frame/recipes" SKEUOPEAR_FRAME_RECIPE=skeuopear
 [ -n "${FPDIR:-}" ] && export FLATPAK_USER_DIR=$FPDIR
 export R=$HERE U SOCK=r1k2-$$ KWIN_LOG=$out/kwin.log OUT=$out SCEN=$scen KW=$HERE/kw.py GSET_THEME=${GSET_THEME:-}
 unset WAYLAND_DISPLAY DISPLAY
