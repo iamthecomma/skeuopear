@@ -1,12 +1,18 @@
 # System image
 
 bootc `Containerfile` FROM Fedora Kinoite 45; everything ships as system defaults (`/usr/share`, `/etc/xdg`,
-`environment.d`, policies), never written into `~/.config`. Rung: 1 (data) today; C++ parts join through `components.txt`.
+`environment.d`, policies), never written into `~/.config`.
 
 | Stage | What |
 |---|---|
-| `build` (Fedora 45) | `generators/image_build.py` turns `design/tokens.json` into `/usr/share/...` + `/etc/xdg/...` (today: colour scheme + its kdeglobals defaults) and `/usr/share/skeuopear/defaults.json` (what the fresh-user test expects); builds each CMake folder in `components.txt` (deps: `build-deps.txt`; empty = skipped); adds `rootfs/` (ci-watch timer) |
+| `build` (= the base image) | installs `build-deps.txt` on the base and **stops if that would change any package the base has** (a plugin built on a newer Qt/KF/KWin is refused by the one that loads it: R1D trap); builds each CMake folder in `components.txt` (frame, style, qtquick/scroll, shell dock/spotlight/desktop/delete-helper/keyremap), records the versions in `/usr/share/skeuopear/built-against.txt`; `generators/image_build.py` adds the theme data and every repo data file by rule (its docstring: `*/data/xdg/**` → `/etc/xdg`, colour schemes, Konsole, fontconfig, gen_dolphin, KWin effects/scripts) and writes `/usr/share/skeuopear/defaults.json` (what the fresh-user test checks); adds `rootfs/` |
 | final | Kinoite base + ONE added layer (the build output) + `bootc container lint` |
+
+What a fresh user gets: Skeuopear frame (Mac button order), widget style + SkeuopearDark colours, Qt Quick style
+(`environment.d`), Konsole profile, Dolphin settings/toolbar, the RUN 1 motion set (Genie, zoom, scale 90 %, slide
+gap), GTK theme Breeze dark with our title-bar images for GTK 3 and GTK 4 (`skeuopear-gtk4-assets` user units).
+Installed but off: tiler (R2-7t), keyremap service (keys list with the first install), lab effects fold/lift/spaces.
+Built but not started: Dock, desktop, Spotlight (need the Plasma layout change, part `lnf`, not yet).
 
 Build locally: `podman build -f image/Containerfile -t localhost/skeuopear:dev .` then `tests/run.sh localhost/skeuopear:dev`.
 
