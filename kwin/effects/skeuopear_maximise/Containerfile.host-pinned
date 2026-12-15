@@ -1,0 +1,9 @@
+# R2Z: KWin 6.8.4 effect build pinned to the host (MacbookPro): Qt 6.11.2 from the base repo, kwin-devel 6.8.4 headers
+# (-2 rpm installed --nodeps: -2 is a Qt 6.12 rebuild of the same source), linked against the HOST's libkwin.so.6.8.4.
+FROM localhost/r1i-shell-build:45
+RUN dnf -y --disablerepo=updates install kf6-kconfig-devel kf6-kservice-devel kf6-kwindowsystem-devel kf6-kcoreaddons-devel \
+      qt6-qtdeclarative-devel wayland-devel libepoxy-devel libdrm-devel ninja-build 2>&1 | tail -2 \
+ && cd /tmp && dnf -y download kwin-devel-6.8.4-2.fc45.x86_64 2>&1 | tail -1 && rpm -i --nodeps kwin-devel-6.8.4-2.fc45.x86_64.rpm \
+ && rm -f /tmp/*.rpm && rpm -q kwin-devel qt6-qtbase-devel
+COPY libkwin.so.6.8.4 /usr/lib64/libkwin.so.6.8.4
+RUN ln -sf libkwin.so.6.8.4 /usr/lib64/libkwin.so.6 && ln -sf libkwin.so.6 /usr/lib64/libkwin.so && ls -la /usr/lib64/libkwin.so*

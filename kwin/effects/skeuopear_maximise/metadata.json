@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "Skeuopear"}],
+        "Category": "Appearance",
+        "Description": "Maximise and restore with no stretching: the old layout fades out and the new one appears, both at scale 1, while the frame grows",
+        "EnabledByDefault": false,
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Maximise"
+    },
+    "X-KDE-Ordering": 60
+}
