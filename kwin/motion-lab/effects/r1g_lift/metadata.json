@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Skeuopear"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Windows rise into place (uniform scale, no stretch); modal dialogs slide out from under the parent's title bar like a sheet (clip + slide) (R1G lab)",
+        "EnabledByDefault": false,
+        "Id": "r1g_lift",
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Lift + Sheet (lab)"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

@@ -1,0 +1,38 @@
+#!/bin/bash
+# One headless nested KWin (virtual backend, own session bus, own HOME) running STEPS, for the motion lab.
+#   tools/nested.sh STEPS.sh OUTDIR        env: SLOW=<AnimationDurationFactor> (default 1), W/H (1280x800),
+#   NOGS= (empty) keeps global shortcuts/gestures ON (own bus, so harmless)  EFFECTS="r1g_genie r1g_zoom" (enabled in kwinrc), PERF=1
+# STEPS runs inside the nested session (WAYLAND_DISPLAY = nested socket, DBUS = nested bus) with
+#   $T (tools dir), $OUT, $KW ("python3 $T/kw.py"), $WIN (testwin.py launcher).
+# Takes/gives the nested lease itself (--who R1G). Kills nothing it did not start (timeout owns kwin).
+set -uo pipefail
+T="$(dirname "$(realpath "$0")")"; R="$(dirname "$T")"
+steps=$(realpath "$1"); out=$(realpath -m "$2")
+REAL_HOME=/var/home/iamthecomma
+rm -rf "$out"; mkdir -p "$out/home/.config" "$out/home/.local/share/kwin/effects"
+for e in "$R"/effects/*/; do cp -r "$e" "$out/home/.local/share/kwin/effects/"; done
+{
+  echo "[Plugins]"
+  for e in squash magiclamp maximize fullscreen scale fade; do echo "${e}Enabled=false"; done
+  for e in ${EFFECTS:-}; do echo "${e}Enabled=true"; done
+  echo; echo "[Compositing]"; echo "AnimationSpeed=3"
+  echo; echo "[Desktops]"; echo "Number=${DESKTOPS:-3}"; echo "Rows=1"
+  [ -n "${KWINRC_EXTRA:-}" ] && printf '\n%b\n' "$KWINRC_EXTRA"
+} > "$out/home/.config/kwinrc"
+printf '[KDE]\nAnimationDurationFactor=%s\nLookAndFeelPackage=org.kde.breezedark.desktop\n[General]\nColorScheme=BreezeDark\n' "${SLOW:-1}" > "$out/home/.config/kdeglobals"
+python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exit 4
+(
+  export HOME="$out/home" OUT="$out" T KW="python3 $T/kw.py" WIN="python3 $T/testwin.py"
+  export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
+  export KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 QT_QPA_PLATFORM=wayland QT_FORCE_STDERR_LOGGING=1
+  [ "${PERF:-1}" = 1 ] && export KWIN_LOG_PERFORMANCE_DATA=1
+  export QT_LOGGING_RULES="${QT_LOGGING_RULES:-js=true;qml=true;kwin_scripting=true;kwin_effects=true}"
+  unset WAYLAND_DISPLAY DISPLAY XAUTHORITY SESSION_MANAGER
+  cd "$out"
+  timeout -k 5 "${TIMEOUT:-240}" dbus-run-session -- kwin_wayland --virtual --no-lockscreen ${NOGS---no-global-shortcuts} \
+    --width "${W:-1280}" --height "${H:-800}" --socket "r1g-wl-$$" --exit-with-session "$steps" > "$out/kwin.log" 2>&1
+  echo "kwin rc=$?" >> "$out/kwin.log"
+)
+python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested give --who R1G
+find "$out/home" -iname "*perf*" -newer "$out/home/.config/kwinrc" 2>/dev/null | head -3
+tail -3 "$out/kwin.log"
