@@ -16,7 +16,8 @@ class Zoom {
         // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
         this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336);
         this.fade = effect.readConfig("CrossFade", false);
-        this.maxB = effect.readConfig("MaximiseFadeIn", true);  // B' shader-only: bar + app background, new layout fades in (FINAL maximise B)  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
+        this.maxB = effect.readConfig("MaximiseFadeIn", true);
+        this.slideOnMax = effect.readConfig("DebugSlideOnMax", false); // lab only: same slide-away on maximise/restore  // B' shader-only: bar + app background, new layout fades in (FINAL maximise B)  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
@@ -51,9 +52,11 @@ class Zoom {
         return d.length === 0 || d.some(x => x === effects.currentDesktop || (x && effects.currentDesktop && x.id === effects.currentDesktop.id));
     }
 
-    fsChanged(w) {
+    fsChanged(w) { this.slideOthers(w, w.fullScreen); }
+
+    slideOthers(w, on) {
         // full screen A: the rest of the desktop slides 35 % away and darkens while the window grows (own Space)
-        const on = w.fullScreen, X = -0.35 * effects.virtualScreenGeometry.width;
+        const X = -0.35 * effects.virtualScreenGeometry.width;
         w.zoomFsUntil = Date.now() + this.fsDuration + 50; w.zoomLastFs = on;
         let n = 0;
         for (const o of effects.stackingOrder) {
@@ -129,6 +132,7 @@ class Zoom {
             + " shader=" + s.id);
         const dur = (fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
             : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
+        if (this.slideOnMax && !fsNow && !wasFs) this.slideOthers(w, N.width * N.height > from.width * from.height);
         console.log("r1g_zoom: dur " + dur + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + (this.maxB && !fsNow && !wasFs));
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
