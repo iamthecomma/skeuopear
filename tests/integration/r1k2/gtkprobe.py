@@ -2,6 +2,7 @@
 """R1K2: one GTK window (gtk3 | gtk4 | adw) with a client-side header bar; prints what theme/layout GTK resolved."""
 import sys
 kind = sys.argv[1]
+print("start", kind, flush=True)
 import gi
 if kind == "gtk3":
     gi.require_version("Gtk", "3.0"); from gi.repository import Gtk
