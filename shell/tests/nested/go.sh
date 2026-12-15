@@ -1,8 +1,8 @@
 #!/bin/bash
-# R1I: run.sh in the work half's heavy slice holding the nested lease.  go.sh STEPS.sh OUTDIR
+# R1I: run.sh in the work half's heavy slice holding the nested lease.  go.sh STEPS.sh OUTDIR   (HEAVY_SLICE = your half's heavy slice)
 set -u; HERE=$(cd "$(dirname "$0")" && pwd)
 python3 ~/.claude/plans/_shared/lease.py nested take --who "${WHO:-R1I2}" --wait 3000 || exit 1
-systemd-run --user --wait --pipe --quiet --collect --unit "r1i-nested-$$" --slice=claude-work-heavy.slice \
+systemd-run --user --wait --pipe --quiet --collect --unit "r1i-nested-$$" --slice="${HEAVY_SLICE:-claude-work-heavy.slice}" \
   -p OOMScoreAdjust=900 -p RuntimeMaxSec=600 --setenv=SCALE="${SCALE:-2}" --setenv=ICONS="${ICONS:-breeze-dark}" \
   -- "$HERE/run.sh" "$(realpath "$1")" "$(realpath -m "$2")"; rc=$?
 python3 ~/.claude/plans/_shared/lease.py nested give --who "${WHO:-R1I2}"

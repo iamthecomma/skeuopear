@@ -4,7 +4,7 @@
 #   NOGS= (empty) keeps global shortcuts/gestures ON (own bus, so harmless)  EFFECTS="r1g_genie r1g_zoom" (enabled in kwinrc), PERF=1
 # STEPS runs inside the nested session (WAYLAND_DISPLAY = nested socket, DBUS = nested bus) with
 #   $T (tools dir), $OUT, $KW ("python3 $T/kw.py"), $WIN (testwin.py launcher).
-# Takes/gives the nested lease itself (--who R1G). Kills nothing it did not start (timeout owns kwin).
+# Takes/gives the nested lease itself (--who "${WHO:-R1G}"). Kills nothing it did not start (timeout owns kwin).
 set -uo pipefail
 T="$(dirname "$(realpath "$0")")"; R="$(dirname "$T")"
 steps=$(realpath "$1"); out=$(realpath -m "$2")
@@ -20,7 +20,7 @@ for e in "$R"/effects/*/; do cp -r "$e" "$out/home/.local/share/kwin/effects/"; 
   [ -n "${KWINRC_EXTRA:-}" ] && printf '\n%b\n' "$KWINRC_EXTRA"
 } > "$out/home/.config/kwinrc"
 printf '[KDE]\nAnimationDurationFactor=%s\nLookAndFeelPackage=org.kde.breezedark.desktop\n[General]\nColorScheme=BreezeDark\n' "${SLOW:-1}" > "$out/home/.config/kdeglobals"
-python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exit 4
+python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who "${WHO:-R1G}" || exit 4
 (
   export HOME="$out/home" OUT="$out" T KW="python3 $T/kw.py" WIN="python3 $T/testwin.py"
   export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
@@ -33,6 +33,6 @@ python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exi
     --width "${W:-1280}" --height "${H:-800}" --socket "r1g-wl-$$" --exit-with-session "$steps" > "$out/kwin.log" 2>&1
   echo "kwin rc=$?" >> "$out/kwin.log"
 )
-python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested give --who R1G
+python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested give --who "${WHO:-R1G}"
 find "$out/home" -iname "*perf*" -newer "$out/home/.config/kwinrc" 2>/dev/null | head -3
 tail -3 "$out/kwin.log"
