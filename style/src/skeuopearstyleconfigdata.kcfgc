@@ -1,0 +1,6 @@
+File=skeuopear.kcfg
+ClassName=StyleConfigData
+NameSpace=Skeuopear
+Singleton=true
+Mutators=true
+GlobalEnums=true
