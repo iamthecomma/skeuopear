@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Skeuopear"
+            }
+        ],
+        "Category": "Window Management",
+        "Description": "QML scene effect: desktops follow a 3/4-finger swipe (SwipeGestureHandler), velocity-aware finish; Launchpad pinch probe (PinchGestureHandler) (R1G lab)",
+        "EnabledByDefault": false,
+        "Id": "r1g_spaces",
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Spaces gestures (lab)"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "declarativescript"
+}

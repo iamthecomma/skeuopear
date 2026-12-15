@@ -16,6 +16,7 @@ for e in "$R"/effects/*/; do cp -r "$e" "$out/home/.local/share/kwin/effects/"; 
   for e in squash magiclamp maximize fullscreen scale fade; do echo "${e}Enabled=false"; done
   for e in ${EFFECTS:-}; do echo "${e}Enabled=true"; done
   echo; echo "[Compositing]"; echo "AnimationSpeed=3"
+  echo; echo "[Desktops]"; echo "Number=${DESKTOPS:-3}"; echo "Rows=1"
 } > "$out/home/.config/kwinrc"
 printf '[KDE]\nAnimationDurationFactor=%s\nLookAndFeelPackage=org.kde.breezedark.desktop\n[General]\nColorScheme=BreezeDark\n' "${SLOW:-1}" > "$out/home/.config/kdeglobals"
 python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exit 4
