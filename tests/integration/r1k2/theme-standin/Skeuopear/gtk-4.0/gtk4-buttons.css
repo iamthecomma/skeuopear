@@ -1,0 +1,19 @@
+/* GTK 4 selectors for the same assets (Breeze's file only has GTK 3 .titlebutton selectors) */
+windowcontrols button.close { background-image: url("assets/close-normal.svg"); }
+windowcontrols button.close:hover { background-image: url("assets/close-hover.svg"); }
+windowcontrols button.close:active { background-image: url("assets/close-active.svg"); }
+windowcontrols button.close:backdrop { background-image: url("assets/close-backdrop-normal.svg"); }
+windowcontrols button.close:backdrop:hover { background-image: url("assets/close-backdrop-hover.svg"); }
+windowcontrols button.close:backdrop:active { background-image: url("assets/close-backdrop-active.svg"); }
+windowcontrols button.minimize { background-image: url("assets/minimize-normal.svg"); }
+windowcontrols button.minimize:hover { background-image: url("assets/minimize-hover.svg"); }
+windowcontrols button.minimize:active { background-image: url("assets/minimize-active.svg"); }
+windowcontrols button.minimize:backdrop { background-image: url("assets/minimize-backdrop-normal.svg"); }
+windowcontrols button.minimize:backdrop:hover { background-image: url("assets/minimize-backdrop-hover.svg"); }
+windowcontrols button.minimize:backdrop:active { background-image: url("assets/minimize-backdrop-active.svg"); }
+windowcontrols button.maximize { background-image: url("assets/maximize-normal.svg"); }
+windowcontrols button.maximize:hover { background-image: url("assets/maximize-hover.svg"); }
+windowcontrols button.maximize:active { background-image: url("assets/maximize-active.svg"); }
+windowcontrols button.maximize:backdrop { background-image: url("assets/maximize-backdrop-normal.svg"); }
+windowcontrols button.maximize:backdrop:hover { background-image: url("assets/maximize-backdrop-hover.svg"); }
+windowcontrols button.maximize:backdrop:active { background-image: url("assets/maximize-backdrop-active.svg"); }

@@ -1,0 +1,6 @@
+gtk4|12|python3 "$R/gtkprobe.py" gtk4
+adw|12|python3 "$R/gtkprobe.py" adw
+gtk4-cairo|12|GSK_RENDERER=cairo python3 "$R/gtkprobe.py" gtk4
+adw-cairo|12|GSK_RENDERER=cairo python3 "$R/gtkprobe.py" adw
+gtk4-noa11y|12|GTK_A11Y=none python3 "$R/gtkprobe.py" gtk4
+adw-noa11y|12|GTK_A11Y=none python3 "$R/gtkprobe.py" adw

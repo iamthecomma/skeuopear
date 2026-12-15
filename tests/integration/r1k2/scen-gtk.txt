@@ -1,0 +1,4 @@
+gtk3|5|python3 "$R/gtkprobe.py" gtk3
+gtk4|5|python3 "$R/gtkprobe.py" gtk4
+adw|5|python3 "$R/gtkprobe.py" adw
+gtk3-x11|5|GDK_BACKEND=x11 python3 "$R/gtkprobe.py" gtk3

@@ -1,0 +1,5 @@
+warm-gwenview|20|flatpak run --command=true org.kde.gwenview; flatpak run --command=true org.libreoffice.LibreOffice
+gwenview-portal|25|flatpak run org.kde.gwenview
+mediawriter-plain|20|flatpak run org.fedoraproject.MediaWriter
+libreoffice-name|35|flatpak run org.libreoffice.LibreOffice --writer
+simplenote|25|flatpak run com.simplenote.Simplenote

@@ -1,0 +1,3 @@
+module R1K2Probe
+import QtQuick.Controls.Basic auto
+Button 6.0 Button.qml
