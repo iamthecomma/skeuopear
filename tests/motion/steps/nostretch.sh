@@ -15,7 +15,8 @@ step restore 'w.setMaximize(false, false);'
 step fs      'w.fullScreen = true;'
 step unfs    'w.fullScreen = false;'
 step tile    'workspace.slotWindowQuickTileLeft();'
-step untile  'workspace.slotWindowQuickTileLeft();'
+# untile: a 2nd quick-tile-left does NOT untile on KWin 6.8.4 (RVG: window stayed, 0 moving frames) -> scripted resize back
+step untile  'w.frameGeometry = {x: 200, y: 150, width: 600, height: 400};'
 kill -USR1 $APP; sleep 0.5
 step latemax 'w.setMaximize(true, true);'
 step laterestore 'w.setMaximize(false, false);'
