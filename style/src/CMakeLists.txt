@@ -54,7 +54,10 @@ set(skeuopear_PART_SRCS
     skeuopearface.cpp
     skeuopearopticalsize.cpp
     skeuopeartoolsareamanager.cpp
+    skeuopearscroll.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../scroll/src/skeuoscroll.cpp
 )
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../scroll/src)
 
 kconfig_add_kcfg_files(skeuopear_PART_SRCS skeuopearstyleconfigdata.kcfgc)
 

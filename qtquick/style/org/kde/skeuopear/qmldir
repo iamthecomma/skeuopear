@@ -1,0 +1,3 @@
+module org.kde.skeuopear
+import org.kde.desktop auto
+ScrollView 1.0 ScrollView.qml

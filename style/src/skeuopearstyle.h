@@ -46,6 +46,7 @@ class MdiWindowShadowFactory;
 class Mnemonics;
 class ShadowHelper;
 class SplitterFactory;
+class ScrollManager;
 class WidgetExplorer;
 class WindowManager;
 class BlurHelper;
@@ -502,6 +503,7 @@ private:
     std::unique_ptr<FrameShadowFactory> _frameShadowFactory;
     std::unique_ptr<MdiWindowShadowFactory> _mdiWindowShadowFactory;
     std::unique_ptr<SplitterFactory> _splitterFactory;
+    std::unique_ptr<ScrollManager> _scrollManager;
     std::unique_ptr<ToolsAreaManager> _toolsAreaManager;
     std::unique_ptr<WidgetExplorer> _widgetExplorer;
     std::unique_ptr<SkeuopearPrivate::TabBarData> _tabBarData;
