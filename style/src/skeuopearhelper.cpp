@@ -680,7 +680,7 @@ void Helper::renderButtonFrame(QPainter *painter,
         kind = Face::Kind::Pressed;
     } else if (checked) {
         kind = Face::Kind::Selected;
-    } else if (defaultButton) {
+    } else if (defaultButton && enabled) {  // Mac: a disabled default button is a plain grey button
         kind = Face::Kind::Default;
     } else if (flat) {
         kind = Face::Kind::Band;

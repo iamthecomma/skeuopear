@@ -2,6 +2,7 @@
 # R1E: real KDE apps WITHOUT a compositor (no nested lease): Qt's minimal platform dumps each window flush to PNG
 # (QT_DEBUG_BACKINGSTORE, as R1C2's sidebar renders). Window contents only: no title bar, no shadow, no window manager.
 # Run it with output to a file, not a pipe: D-Bus-activated daemons inherit stdout and keep a pipe open.
+# R1E_SLOW=n multiplies every app timeout (cold private bus, hot CPU: 2-3).
 # minimal.sh <skeuopear|skeuopear-c|breeze> <outdir> [app...]   apps: dolphin konsole dialog-question dialog-file systemsettings systemsettings-style
 set -u
 # own session bus: apps and the daemons they activate never touch the user's bus
@@ -15,7 +16,7 @@ run() {  # run <name> <seconds> <WxH> cmd...
   local name=$1 secs=$2 geo=$3; shift 3
   local d="$cfg/shots/$name"; mkdir -p "$d"
   ( cd "$d" && HOME=$H QT_QPA_PLATFORM=minimal:fontconfig QT_DEBUG_BACKINGSTORE=1 QT_QUICK_BACKEND=software \
-      QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=$STYLE timeout "$secs" "$@" ${geo:+-qwindowgeometry "$geo"} >"$out/$name.log" 2>&1 )
+      QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=$STYLE timeout "$((secs * ${R1E_SLOW:-1}))" "$@" ${geo:+-qwindowgeometry "$geo"} >"$out/$name.log" 2>&1 )
   # the last full-size flush = the settled window
   local best; best=$(python3 - "$d" <<'PY'
 import sys, glob, os
