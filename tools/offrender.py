@@ -91,6 +91,8 @@ class GL:
     def draw(s, pr, tex, uni):
         s.fbo.bind(); s.f.glViewport(0, 0, SW, SH)
         s.f.glClearColor(0, 0, 0, 0); s.f.glClear(0x4000)
+        vp = uni.pop("_vp", None)
+        if vp: s.f.glViewport(int(vp[0]), int(SH - vp[1] - vp[3]), int(vp[2]), int(vp[3]))
         pr.bind(); tex.bind(0); pr.setUniformValue1i("sampler", 0)
         from PySide6.QtGui import QVector4D, QVector2D, QMatrix4x4
         pr.setUniformValue("modulation", QVector4D(1, 1, 1, 1)); pr.setUniformValue("colorimetryTransform", QMatrix4x4())
@@ -133,7 +135,7 @@ def scene(name):
         par = window_image(600, 400, "document")
         bg = desktop(extra=lambda p: p.drawImage(parent[0], parent[1], par))
         d = window_image(420, 200, "sheet");
-        fr = lambda t: {"progress": 1 - (1 - t) ** 3, "src": [dlg[0], dlg[1], dlg[2], dlg[3]], "win": dlg}
+        fr = lambda t: {"progress": 1 - (1 - t) ** 3, "src": [dlg[0], dlg[1], dlg[2], dlg[3]], "win": dlg, "_vp": dlg}
         return "r1g_lift/contents/shaders/sheet.frag", d, bg, fr
     if name == "fold":
         win = [340, 160, 600, 400]
