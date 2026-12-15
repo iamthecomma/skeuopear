@@ -37,109 +37,8 @@ Window {
 
     color: "transparent"
 
-    // ---- the wooden table (Pearluminium) ----
-    // open: the felt from the top, left and right edges down to the drawer's wooden front, which lies along the bottom
-    QtObject {
-        id: tableGeometry
-        readonly property int rimH: 44
-        readonly property int feltH: window.height - rimH
-        readonly property int insetX: 0
-        readonly property int insetTop: 0
-        readonly property int insetBottom: rimH
-        // how far the desktop's picture sinks away (about the centre)
-        readonly property real sunk: 0.93
-    }
-    readonly property url wallpaperSource: wallpaperImage.source
-    // the drawer coming down: pulled (a gentle start), then gliding to rest along the bottom
-    readonly property var drawerCurve: [0.30, 0, 0.12, 1, 1, 1]
-    // the felt and the apps exist only once the drawer starts to come down
-    property bool drawerOut: false
-    // wood + felt: Atelier's choice (skin.json, read at every opening), else our own art
-    property var skinParts: host.tableSkin()
-
-    // Opening: the desktop sinks away (its picture fades in over the real desktop, shrinks and darkens), and the felt
-    // is pulled down over it from the top edge by its wooden front, the apps riding on it, until the front comes to rest
-    // along the bottom. Closing: the drawer goes back up first, then the desktop rises.
-    // All render-thread Animators with explicit from/to (~0.48 s in, ~0.43 s out).
-    function tableMove(open: bool): void {
-        tableOpen.stop();
-        tableClose.stop();
-        if (open) {
-            skinParts = host.tableSkin();
-            drawerOut = false;
-            content.y = -window.height;      // the apps start above the screen, on the hidden felt
-            tableOpen.start();
-        } else {
-            tableClose.start();
-        }
-    }
-    readonly property list<QtObject> tableMotion: [
-        ParallelAnimation {
-            id: tableOpen
-            OpacityAnimator { target: tableBack.depth; from: 0; to: 1; duration: 110; easing.type: Easing.InOutQuad }
-            OpacityAnimator { target: tableBack.desk; from: 0; to: 1; duration: 110; easing.type: Easing.InOutQuad }
-            ScaleAnimator { target: tableBack.desk; from: 1; to: tableGeometry.sunk; duration: 300; easing.type: Easing.InOutCubic }
-            OpacityAnimator { target: tableBack.deskShade; from: 0; to: 0.42; duration: 300; easing.type: Easing.InOutQuad }
-            SequentialAnimation {
-                PauseAnimation { duration: 100 }
-                ScriptAction { script: window.drawerOut = true }
-                // one smooth deceleration to the bottom: no bump (a second step after it costs a GUI-thread round trip
-                // between the two, seen as a stop and a hitch in the frame captures)
-                ParallelAnimation {
-                    OpacityAnimator { target: tableFront.rim; from: 0; to: 1; duration: 1 }
-                    OpacityAnimator { target: tableBack.rimShadow; from: 0; to: 1; duration: 1 }
-                    YAnimator { target: tableFront.rim; from: -tableGeometry.rimH; to: tableGeometry.feltH
-                                duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: window.drawerCurve }
-                    YAnimator { target: tableBack.rimShadow; from: 0; to: window.height
-                                duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: window.drawerCurve }
-                    YAnimator { target: tableBack.felt; from: -window.height; to: 0
-                                duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: window.drawerCurve }
-                    YAnimator { target: content; from: -window.height; to: 0
-                                duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: window.drawerCurve }
-                    YAnimator { target: tableBack.lamp; from: window.height; to: 0
-                                duration: 380; easing.type: Easing.BezierSpline; easing.bezierCurve: window.drawerCurve }
-                }
-            }
-        },
-        ParallelAnimation {
-            id: tableClose
-            onFinished: {
-                window.drawerOut = false;
-                window.closeFinished();
-            }
-            ParallelAnimation {
-                YAnimator { target: tableFront.rim; from: tableGeometry.feltH; to: -tableGeometry.rimH
-                            duration: 270; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.75, 0.9, 1, 1] }
-                YAnimator { target: tableBack.rimShadow; from: window.height; to: 0
-                            duration: 270; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.75, 0.9, 1, 1] }
-                YAnimator { target: tableBack.felt; from: 0; to: -window.height
-                            duration: 270; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.75, 0.9, 1, 1] }
-                YAnimator { target: content; from: 0; to: -window.height
-                            duration: 270; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.75, 0.9, 1, 1] }
-                YAnimator { target: tableBack.lamp; from: 0; to: window.height
-                            duration: 270; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.5, 0, 0.75, 0.9, 1, 1] }
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: 190 }
-                ParallelAnimation {
-                    OpacityAnimator { target: tableBack.rimShadow; from: 1; to: 0; duration: 80 }
-                    ScaleAnimator { target: tableBack.desk; from: tableGeometry.sunk; to: 1; duration: 230; easing.type: Easing.InOutCubic }
-                    OpacityAnimator { target: tableBack.deskShade; from: 0.42; to: 0; duration: 230; easing.type: Easing.InOutQuad }
-                    SequentialAnimation {
-                        PauseAnimation { duration: 140 }
-                        ParallelAnimation {
-                            OpacityAnimator { target: tableBack.desk; from: 1; to: 0; duration: 100; easing.type: Easing.InOutQuad }
-                            OpacityAnimator { target: tableBack.depth; from: 1; to: 0; duration: 100; easing.type: Easing.InOutQuad }
-                            OpacityAnimator { target: tableFront.rim; from: 1; to: 0; duration: 1 }
-                        }
-                    }
-                }
-            }
-        }
-    ]
-
     // ---- skin ----
-    readonly property bool table: host.skin === "pearluminium"    // Pearluminium: the wooden table (TableScene.qml)
+    readonly property bool table: false   // pack D5: no table or felt scene; the icons fly out of the Dock's Launchpad icon
     readonly property string closeBoxArt: host.art("closebox.png")
     // a folder's band: 10.8's linen (Mountain Lion, run-time Apple art), the felt (Pearluminium), else plain grey
     readonly property string bandTexture: host.art("linen.png") || (table ? "qrc:/art/pear/felt-green.png" : "")
@@ -175,9 +74,9 @@ Window {
     readonly property int rows: 5
     readonly property int perPage: columns * rows
     // the area the grid lives in: the whole screen, or the felt inside the table's recess (TableScene.qml)
-    readonly property int insetX: table ? tableGeometry.insetX : 0
-    readonly property int insetTop: table ? tableGeometry.insetTop : 0
-    readonly property int insetBottom: table ? tableGeometry.insetBottom : 0
+    readonly property int insetX: 0
+    readonly property int insetTop: 0
+    readonly property int insetBottom: 0
     readonly property real areaW: width - 2 * insetX
     readonly property real areaH: height - insetTop - insetBottom
     readonly property real gridTop: insetTop + Math.round(areaH * (table ? 0.09 : 0.12))
@@ -259,6 +158,7 @@ Window {
     // ---- opening and closing ----
 
     function open(): void {
+        if (dumpPositions) console.info("launchpad-dump open visible", visible, "apps", launchpad.apps.length);
         closeTimer.stop();          // reopened while still closing: keep it open
         closing = false;
         editing = false;
@@ -299,6 +199,7 @@ Window {
     property bool primed: false
     readonly property real idleOpacity: zoomPending && !primed ? 0.005 : 0
     function startZoom(): void {
+        if (dumpPositions) console.info("launchpad-dump startZoom visible", visible, "primed", primed);
         zoomPending = false;
         primed = true;
         stage.still = false;
@@ -928,11 +829,6 @@ Window {
         id: stage
 
         property bool shown: false
-        onShownChanged: {
-            if (window.table) {
-                window.tableMove(shown);
-            }
-        }
         // true from just before the window is shown until the zoom starts: the opacity changes then (the
         // 2% of the first opening's priming frame, and back to 0) are set, not animated. Set before
         // zoomPending, because the order in which two bindings notice one change is not defined: if the
@@ -1034,13 +930,6 @@ Window {
             }
         }
 
-        // Pearluminium: the sinking desktop and the felt cover, under the apps (TableBack.qml)
-        TableBack {
-            id: tableBack
-            visible: window.table
-            window: window
-            geo: tableGeometry
-        }
 
         // background: click closes (or leaves editing), drag turns pages, right-click menu
         MouseArea {
@@ -1097,19 +986,17 @@ Window {
             id: content
             width: parent.width
             height: parent.height
-            // the table: the apps ride on the felt (moved by tableOpen/tableClose), they don't zoom
-            opacity: window.table ? (window.drawerOut ? 1 : (stage.shown || window.closing ? 0 : window.idleOpacity))
-                                  : (stage.shown ? 1 : window.idleOpacity)
+            opacity: stage.shown ? 1 : window.idleOpacity
             // pack D4 B (kept by D5): the icons fly out of the Dock's Launchpad icon and back into it. One scale about
             // that point, done as a centre scale + a move that follows it exactly (scale s about P = scale about
             // the centre C, then move (1 - s)(P - C)): three render-thread Animators on the same curve stay in step.
-            readonly property real flyScale: 0.04
+            readonly property real flyStart: 0.04   // not "flyScale": that id is the drop animation (resolved first: NaN scale, no tiles)
             readonly property real flyPX: shared.launchpadX >= 0 ? shared.launchpadX : width / 2
             readonly property real flyPY: shared.launchpadY >= 0 ? shared.launchpadY : height
             readonly property bool flown: !stage.shown && !window.table
-            scale: flown ? flyScale : 1
-            x: flown ? (1 - flyScale) * (flyPX - width / 2) : 0
-            y: flown ? (1 - flyScale) * (flyPY - height / 2) : 0
+            scale: flown ? content.flyStart : 1
+            x: flown ? (1 - content.flyStart) * (flyPX - width / 2) : 0
+            y: flown ? (1 - content.flyStart) * (flyPY - height / 2) : 0
             readonly property int flyDuration: stage.shown ? 330 : 260      // Mac timing x0.8 (Esboços D4)
             readonly property int flyEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
@@ -1489,13 +1376,6 @@ Window {
             }
         }
 
-        // Pearluminium: the table's top around the recess and the drawer's rim, over the apps (TableFront.qml)
-        TableFront {
-            id: tableFront
-            visible: window.table
-            window: window
-            geo: tableGeometry
-        }
     }
 
     // ---- test steps (main.qml testHook) ----
@@ -1700,6 +1580,16 @@ Window {
                     window.startZoom();
                 }
             }
+        },
+        Timer {
+            // test dump (MACDOCK_DUMP): what the open Launchpad holds once the zoom has had time to finish
+            interval: 1500
+            running: dumpPositions && stage.shown
+            onTriggered: console.info("launchpad-dump apps", window.launchpad.apps.length, "pages",
+                                     window.shownPages.map(p => p.length).join(","), "tiles", tileRepeater.count,
+                                     "content", content.opacity, content.scale, content.x, content.y,
+                                     "fly", content.flyPX, content.flyPY, "visible", window.visible,
+                                     "size", window.width, window.height, "still", stage.still, "table", window.table)
         },
         Timer {
             // fallback only: closing normally ends when the zoom's animator stops (closeFinished)

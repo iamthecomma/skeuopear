@@ -44,7 +44,7 @@ qt_add_resources(macdock "qml"
         qml/StackPopup.qml qml/Skin.qml
         qml/launchpad/qmldir qml/launchpad/LaunchpadWindow.qml qml/launchpad/LaunchpadState.qml
         qml/launchpad/FolderPanel.qml qml/launchpad/TileArt.qml qml/launchpad/Motion.qml qml/launchpad/layout.js
-        qml/launchpad/ContextMenu.qml qml/launchpad/TableBack.qml qml/launchpad/TableFront.qml
+        qml/launchpad/ContextMenu.qml
         art/trash-empty.svg art/trash-full.svg art/brushed.png
 
 )
