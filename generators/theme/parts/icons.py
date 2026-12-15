@@ -1,6 +1,6 @@
 """Icon theme: every icon the user approved in Atelier › Theme Drafts (picked drawing or added option), art/icons/, and the
 flat top-bar glyphs of our own Mountain Lion drawings (skeuo-library original-icons/<own>/glyph.svg, tracked in git).
-The rest inherits Papirus-Dark.
+The rest inherits Breeze (dark), the only fallback (ARCHITECTURE "Icons"; Papirus dropped 2026-12-15, D2).
 Owner: round SKEUOPEAR. Moved from tools/build.py (SD) unchanged except: picks come from ctx.picks, which also resolves
 options the user added from other drawings, and fails loudly for an approved pick with no file.
 Never: reads another theme's INSTALLED files (~/.local/share/icons): until SH (2026-12-02) the OWN: icons were copied from
@@ -11,7 +11,7 @@ from pathlib import Path
 from ..core import PickError, sibling
 
 ORDER = 30
-PURPOSE = "icons (approved drafts + own top-bar glyphs, over Papirus-Dark)"
+PURPOSE = "icons (approved drafts + own top-bar glyphs, over Breeze dark)"
 GLYPH_SIZES = (16, 22, 24)      # a glyph.svg covers 16..24 px (top bar, menus), 1x and 2x: as skeuo-library build_icon_theme.py
 GLYPH_BETWEEN = (25, 31)        # ...and, as <context>/glyphs, the odd sizes up to 31 px
 # icon folder -> index.theme Context. Only the Context values KIconThemes knows (KF6 kicontheme.cpp): a folder whose Context
@@ -19,7 +19,7 @@ GLYPH_BETWEEN = (25, 31)        # ...and, as <context>/glyphs, the odd sizes up 
 # cdir.capitalize(): "Apps" and "Preferences" hid every approved app and settings icon (Launchpad's Dock tile showed '?').
 CONTEXTS = {"actions": "Actions", "apps": "Applications", "categories": "Categories", "devices": "Devices",
             "emblems": "Emblems", "mimetypes": "MimeTypes", "places": "Places", "status": "Status",
-            "preferences": "Applications"}    # settings modules: Papirus keeps them among its apps too
+            "preferences": "Applications"}    # settings modules: KDE files them among the apps (Papirus did too)
 KDE_CONTEXTS = {"Actions", "Animations", "Applications", "Categories", "Devices", "Emblems", "Emotes", "FileSystems",
                 "International", "MimeTypes", "Places", "Status", "Legacy"}
 
@@ -166,7 +166,7 @@ def icons(ctx, out: Path):
             dirs.add(rel.parent.as_posix())
     dirs |= approved_drafts(ctx, out)
     used = sorted(dirs)
-    lines = ["[Icon Theme]", f"Name={ctx.name}", f"Comment={ctx.desc}", "Inherits=Papirus-Dark,breeze-dark,hicolor", "Example=folder",
+    lines = ["[Icon Theme]", f"Name={ctx.name}", f"Comment={ctx.desc}", "Inherits=breeze-dark,hicolor", "Example=folder",
              "FollowsColorScheme=true", "Directories=" + ",".join(used), ""]
     for d in used:
         lines += section(d)
