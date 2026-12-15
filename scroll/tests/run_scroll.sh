@@ -7,6 +7,7 @@
 # nested KWin (caller holds the nested lease), real 60 Hz frame pacing for the timing numbers.
 # Fresh config + demo home from R1E's cfg.sh; nothing of the user's is read or written; kills only its own KWin (S2).
 set -u
+source "$(dirname "$0")/../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 var=$1; app=$2; out=$3; plat=$4
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 [ -z "${R1F2_OWN_BUS:-}" ] && exec env R1F2_OWN_BUS=1 dbus-run-session -- "$0" "$@"

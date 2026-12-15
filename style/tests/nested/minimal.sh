@@ -7,6 +7,7 @@
 # R1E_SLOW=n multiplies every app timeout (cold private bus, hot CPU: 2-3).
 # minimal.sh <skeuopear|skeuopear-c|breeze> <outdir> [app...]   apps: dolphin konsole dialog-question dialog-file systemsettings systemsettings-style
 set -u
+source "$(dirname "$0")/../../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 # own session bus: apps and the daemons they activate never touch the user's bus
 [ -z "${R1E_OWN_BUS:-}" ] && exec env R1E_OWN_BUS=1 dbus-run-session -- "$0" "$@"
 v=$1; out=$2; shift 2; HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd)

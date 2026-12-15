@@ -1,0 +1,15 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# R1D: run variants through systemd-run (a transient service: systemd stops whatever is left when run.sh ends) in a
+# half's heavy slice (SLICE, default claude-work-heavy.slice), holding the nested lease (WHO). go.sh <tag> <variant>...
+set -u
+tag=$1; shift; HERE=$(cd "$(dirname "$0")" && pwd)
+python3 ~/.claude/plans/_shared/lease.py nested take --who "${WHO:-R1D}" || exit 1
+for v in "$@"; do
+  o=${OUTROOT:-$HOME/.cache/R1D/runs}/$tag/$v
+  systemd-run --user --wait --pipe --quiet --collect --unit "r1d-$tag-$v" --slice="${SLICE:-claude-work-heavy.slice}" \
+    -p OOMScoreAdjust=900 -p RuntimeMaxSec=600 --setenv=ONLY_GTK="${ONLY_GTK:-}" --setenv=SKEUOPEAR_FRAME_PREFIX="${SKEUOPEAR_FRAME_PREFIX:-$HOME/.cache/skeuopear-build/frame/prefix}" -- "$HERE/run.sh" "$v" "$o"
+  echo "$v rc=$? -> $o"
+done
+python3 ~/.claude/plans/_shared/lease.py nested give --who "${WHO:-R1D}"
