@@ -87,10 +87,14 @@ run_case() {
     fi
     ms=$(wait_until 10000 inactive); ok=$?
     check "$name: Status().active goes false" "$(( ok == 0 ))" "$("$BIN" --status 2>&1)"
-    check "$name: daemon still running" "$(kill -0 "$DAEMON_PID" 2>/dev/null && echo 1 || echo 0)" "pid $DAEMON_PID"
+    if kill -0 "$DAEMON_PID" 2>/dev/null; then check "$name: daemon still running" 1 "pid $DAEMON_PID"
+    else wait "$DAEMON_PID"; check "$name: daemon still running" 0 "pid $DAEMON_PID exited with status $?"; fi
 }
 
 echo "work dir: $WORK  trash: $TRASH"
+# D-Bus activation as installed (data/org.skeuopear.Delete.service), in the throwaway bus's own service folder
+mkdir -p "$DATA/dbus-1/services"
+printf '[D-BUS Service]\nName=org.skeuopear.Delete\nExec=%s --daemon\n' "$BIN" > "$DATA/dbus-1/services/org.skeuopear.Delete.service"
 make_files "$WORK/src-trash"
 make_files "$WORK/src-delete"
 

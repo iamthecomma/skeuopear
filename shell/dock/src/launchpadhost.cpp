@@ -190,12 +190,20 @@ void LaunchpadHost::setShown(bool shown)
         if (QScreen *s = m_window->screen()) m_window->resize(s->geometry().size());
         m_window->show();
         m_window->requestActivate();
-        // the Dock stays visible above Launchpad: both are in the overlay layer then, and KWin stacks the surface
-        // mapped last on top within a layer (a layer change keeps the old order), so the Dock is mapped again after it
-        if (DockWindow *d = DockWindow::instance()) d->setRaised(true, true);
+        // the Dock stays visible above Launchpad: both are in the overlay layer then; raiseDock() maps it again
+        // once Launchpad's first frame is up (KWin stacks the surface mapped last on top within a layer)
+        if (DockWindow *d = DockWindow::instance()) d->setRaised(true);
     } else {
         m_window->hide();
         if (DockWindow *d = DockWindow::instance()) d->setRaised(false);
+    }
+}
+
+void LaunchpadHost::raiseDock()
+{
+    if (DockWindow *d = DockWindow::instance(); d && m_window && m_window->isVisible()) {
+        d->setRaised(true, true);
+        qInfo() << "macdock: Dock mapped again above Launchpad, visible" << d->isVisible();
     }
 }
 

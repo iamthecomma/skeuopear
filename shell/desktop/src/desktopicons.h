@@ -25,6 +25,7 @@ public:
         bool layerShell = true;
     };
     DesktopIcons(const Options &opt, QuickLookPanel *quickLook);
+    ~DesktopIcons() override;
 
     bool selectByName(const QString &name); // also makes it the current icon
     void selectFirst();                     // the top-right icon

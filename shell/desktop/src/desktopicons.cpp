@@ -49,6 +49,14 @@ QStringList wrapLabel(const QString &text, const QFont &font, int width)
 }
 }
 
+// the lister is a child: QWidget would delete it after our members are gone, and its clear() signal (sent while it is
+// destroyed) runs the lambda below on a destroyed m_icons ("corrupted double-linked list" at exit; ASan: use after free)
+DesktopIcons::~DesktopIcons()
+{
+    m_lister->disconnect(this);
+    delete m_lister;
+}
+
 DesktopIcons::DesktopIcons(const Options &opt, QuickLookPanel *quickLook)
     : m_opt(opt)
     , m_quickLook(quickLook)

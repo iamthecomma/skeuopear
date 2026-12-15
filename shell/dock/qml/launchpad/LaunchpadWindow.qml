@@ -169,6 +169,7 @@ Window {
         stage.shown = false;
         updateWallpaper();
         if (!visible) {
+            dockRaisePending = true;
             stage.still = true;
             zoomPending = true;
             toggle();
@@ -206,7 +207,13 @@ Window {
         showTimer.stop();
         stage.shown = true;
     }
+    // the Dock goes above Launchpad once Launchpad's first frame is up (mapped later = on top: LaunchpadHost::raiseDock)
+    property bool dockRaisePending: false
     onFrameSwapped: {
+        if (dockRaisePending) {
+            dockRaisePending = false;
+            host.raiseDock();
+        }
         if (zoomPending) {
             startZoom();
         }
