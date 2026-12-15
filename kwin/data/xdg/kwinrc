@@ -1,12 +1,15 @@
 # RUN 1 motion set (DECIDED "RUN 1 motion — FINAL" + R1C5 2026-12-15): minimise = Genie, maximise + full screen =
-# skeuopear-zoom (frame grows, new layout fades in; own Space for full screen), open/close = stock scale from 90 %,
+# skeuopear_zoom (frame grows, new layout fades in; own Space for full screen), open/close = stock scale from 90 %,
 # Spaces = stock slide with a dark gap. The stock effects they replace are switched off. Tiler: installed, off
 # (R2-7t: off by default, switched on per desktop).
 [Plugins]
-skeuopear-genieEnabled=true
+skeuopear_genieEnabled=true
 squashEnabled=false
 magiclampEnabled=false
-skeuopear-zoomEnabled=true
+skeuopear_zoomEnabled=true
+# maximise "complete" (R2Z): C++ effect built in the image for its own KWin; refused by another KWin -> skeuopear_zoom's B'.
+# Plugin Ids use "_" (metadata.json Id / C++ file name); the old "skeuopear-" names matched no effect (RVJ).
+skeuopear_maximiseEnabled=true
 maximizeEnabled=false
 fullscreenEnabled=false
 scaleEnabled=true

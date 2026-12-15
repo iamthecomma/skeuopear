@@ -81,6 +81,8 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
         notes.append("gen_dolphin skipped: no /usr/bin/dolphin (not built in the base image)")
     for kind in ("effects", "scripts"):
         for m in sorted((ROOT / "kwin" / kind).glob("*/metadata.json")):
+            if (m.parent / "CMakeLists.txt").exists():  # C++ plugin (skeuopear_maximise): built via image/components.txt (RVJ)
+                continue
             pid = json.loads(m.read_text())["KPlugin"]["Id"]
             put(m.parent, f"kwin/{kind}/{pid}")
     for m in sorted((ROOT / "kwin/motion-lab/effects").glob("r1g_*/metadata.json")):
