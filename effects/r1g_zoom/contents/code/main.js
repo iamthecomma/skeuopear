@@ -13,12 +13,14 @@ const POOL = 4;
 
 class Zoom {
     constructor() {
-        this.duration = animationTime(260);
+        // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
+        this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336);
+        this.fade = effect.readConfig("CrossFade", true);   // maximise B: new layout fades in over the old one
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
         console.log("r1g_zoom: shaders " + JSON.stringify(this.pool.map(s => s.id)));
-        effect.configChanged.connect(() => { this.duration = animationTime(260); });
+        effect.configChanged.connect(() => { this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336); });
         effect.animationEnded.connect(this.ended.bind(this));
         effects.windowAdded.connect(this.manage.bind(this));
         for (const w of effects.stackingOrder) this.manage(w);
@@ -28,6 +30,29 @@ class Zoom {
         w.windowStartUserMovedResized.connect(w => { w.zoomUser = true; });
         w.windowFinishUserMovedResized.connect(w => { w.zoomUser = false; });
         w.windowFrameGeometryChanged.connect(this.changed.bind(this));
+        w.windowMaximizedStateAboutToChange.connect(this.maxAbout.bind(this));
+        w.windowFullScreenChanged.connect(this.fsChanged.bind(this));
+    }
+
+    maxAbout(w) {
+        // maximise B: KWin snapshots the old window now (CrossFadePrevious) and fades it out over the new layout
+        if (!this.fade || !w.visible) return;
+        if (w.zoomFade) cancel(w.zoomFade);
+        w.zoomFade = animate({ window: w, duration: this.duration,
+            animations: [{ type: Effect.CrossFadePrevious, from: 0.0, to: 1.0, curve: QEasingCurve.InOutSine }] });
+    }
+
+    fsChanged(w) {
+        // full screen A: the rest of the desktop slides 35 % away and darkens while the window grows (own Space)
+        const on = w.fullScreen, X = -0.35 * effects.virtualScreenGeometry.width;
+        w.zoomFsUntil = Date.now() + this.fsDuration + 50;
+        for (const o of effects.stackingOrder) {
+            if (o === w || !o.visible || o.minimized || !o.onCurrentDesktop) continue;
+            animate({ window: o, duration: this.fsDuration, animations: [
+                { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.InOutSine },
+                { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
+        }
+        console.log("r1g_zoom: fullscreen " + on);
     }
 
     slot(w) {
@@ -44,7 +69,7 @@ class Zoom {
         // an animation already running: restart it from where the frame is drawn now
         let from = { x: old.x, y: old.y, width: old.width, height: old.height };
         if (w.zoomAnim && w.zoomFrom && w.zoomTo) {
-            const k = Math.min(1, (Date.now() - w.zoomStart) / this.duration);
+            const k = Math.min(1, (Date.now() - w.zoomStart) / (w.zoomDur || this.duration));
             const e = 1 - Math.pow(1 - k, 3);
             const f = w.zoomFrom, t = w.zoomTo;
             from = { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e, width: f.width + (t.width - f.width) * e, height: f.height + (t.height - f.height) * e };
@@ -82,10 +107,12 @@ class Zoom {
         console.log("r1g_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
             + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
             + " shader=" + s.id);
-        w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now();
+        const dur = (w.fullScreen || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
+            : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
+        w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
             window: w,
-            duration: this.duration,
+            duration: dur,
             animations: [
                 { type: Effect.Size, from: hold, to: hold },
                 { type: Effect.Translation, from: shift, to: shift },

@@ -14,7 +14,7 @@ const DEBUG = false;
 
 class Genie {
     constructor() {
-        this.duration = animationTime(520);
+        this.duration = animationTime(320); this.restoreDuration = animationTime(264); // FINAL: classic 400/330 ms x0.8;
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) {
@@ -22,7 +22,7 @@ class Genie {
             this.pool.push({ id: id, window: null });
         }
         console.log("r1g_genie: shaders " + JSON.stringify(this.pool.map(s => s.id)) + " traits " + traits);
-        effect.configChanged.connect(() => { this.duration = animationTime(520); });
+        effect.configChanged.connect(() => { this.duration = animationTime(320); this.restoreDuration = animationTime(264); });
         effect.animationEnded.connect(this.ended.bind(this));
         // Plasma 6: no effects.windowMinimized; per-window minimizedChanged (as stock squash)
         const manage = w => w.minimizedChanged.connect(() => this.start(w, w.minimized));
@@ -83,7 +83,7 @@ class Genie {
         const shift = { value1: bcx - cx, value2: bcy - cy };
         w.genieAnim = animate({
             window: w,
-            duration: this.duration,
+            duration: minimizing ? this.duration : this.restoreDuration,
             keepAlive: false,
             animations: [
                 { type: Effect.Size, from: hold, to: hold },
@@ -91,7 +91,7 @@ class Genie {
                 {
                     type: Effect.ShaderUniform, fragmentShader: s.id, uniform: "progress",
                     from: minimizing ? 0.0 : 1.0, to: minimizing ? 1.0 : 0.0,
-                    curve: minimizing ? QEasingCurve.InOutSine : QEasingCurve.OutSine
+                    curve: QEasingCurve.InOutSine  // Mac ease-in-out (cubic-bezier .42,0,.58,1) both ways
                 }
             ]
         });

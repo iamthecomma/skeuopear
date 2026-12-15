@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Skeuopear"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Windows scale in from 90 % and fade (RUN 1 FINAL pick C); close: 90 % + fade",
+        "EnabledByDefault": false,
+        "Id": "r1g_open",
+        "License": "GPL-2.0-or-later",
+        "Name": "Skeuopear Open/Close (lab)"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}
