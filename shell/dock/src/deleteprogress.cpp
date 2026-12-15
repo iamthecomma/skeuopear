@@ -26,7 +26,7 @@ DeleteProgress::DeleteProgress(QObject *parent)
 
 bool DeleteProgress::trash(const QStringList &urls)
 {
-    QDBusInterface helper(QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface));
+    QDBusInterface helper{QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface)};
     if (!helper.isValid()) return false;   // not installed / cannot be activated
     QDBusReply<uint> r = helper.call(QStringLiteral("Trash"), urls);
     return r.isValid();
@@ -47,7 +47,7 @@ void DeleteProgress::onFinished(uint, bool, const QString &)
 
 void DeleteProgress::poll()
 {
-    QDBusInterface helper(QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface));
+    QDBusInterface helper{QLatin1String(kService), QLatin1String(kPath), QLatin1String(kIface)};
     QDBusReply<QVariantMap> r = helper.call(QStringLiteral("Status"));
     const bool active = r.isValid() && r.value().value(QStringLiteral("active")).toBool();
     if (!active) { m_active = false; m_fraction = 0; Q_EMIT changed(); }
