@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Spotlight Search
+Comment=Search applications, documents, settings and the web
+Exec=skeuopear-search
+Icon=search
+NoDisplay=true
+StartupNotify=false

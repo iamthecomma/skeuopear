@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=all/all;
+Actions=trash;delete;
+
+[Desktop Action trash]
+Name=Move to Trash (background)
+Icon=user-trash
+Exec=skeuopear-delete --trash -- %F
+
+[Desktop Action delete]
+Name=Delete (background)
+Icon=edit-delete
+Exec=skeuopear-delete --delete -- %F

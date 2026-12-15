@@ -1,4 +1,5 @@
 build/
+build-asan/
 __pycache__/
 *.pyc
 # skins other than the public one are separate repositories

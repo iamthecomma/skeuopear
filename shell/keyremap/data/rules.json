@@ -1,0 +1,73 @@
+{
+  "_comment": [
+    "SPDX-License-Identifier: GPL-3.0-or-later",
+    "skeuopear-keys rule set. Left side: what is pressed (always contains Cmd = the physical Command/Meta key).",
+    "Right side: what the system receives (Meta = the real Super key). Any ⌘ combo not listed becomes cmdAs + key,",
+    "so ⌘C ⌘V ⌘X ⌘Z ⌘A ⌘S ⌘F ⌘Q ⌘W ⌘T ⌘N ⌘R ⌘L ... are Ctrl+key everywhere and Ctrl+Shift+key in terminals.",
+    "Extra held modifiers carry over: ⌘⇧Z = Ctrl+Shift+Z, ⌘⇧← = Shift+Home, ⌘⇧Tab = Alt+Shift+Tab.",
+    "Lookup: app exact → default exact → app ⌘+key (+extras) → default ⌘+key (+extras) → cmdAs.",
+    "App ids are desktop-file ids as KWin reports them (case-insensitive, '.desktop' ignored, trailing * = prefix)."
+  ],
+  "version": 1,
+  "cmdAs": "Ctrl",
+  "map": {
+    "Cmd+Space": "Meta+Space",
+    "Cmd+Tab": "Alt+Tab",
+    "Cmd+Grave": "Alt+Grave",
+    "Cmd+Left": "Home",
+    "Cmd+Right": "End",
+    "Cmd+Up": "Ctrl+Home",
+    "Cmd+Down": "Ctrl+End",
+    "Cmd+Comma": "Ctrl+Shift+Comma",
+    "Cmd+M": "Meta+PageDown",
+    "Cmd+H": "Meta+PageDown",
+    "Cmd+Ctrl+Q": "Meta+L",
+    "Cmd+Ctrl+Space": "Meta+Dot",
+    "Cmd+Shift+3": "Shift+Print",
+    "Cmd+Shift+4": "Meta+Shift+Print"
+  },
+  "apps": [
+    {
+      "name": "terminals",
+      "ids": [
+        "org.kde.konsole", "org.kde.yakuake", "kitty", "Alacritty", "org.wezfurlong.wezterm",
+        "com.mitchellh.ghostty", "foot", "org.codeberg.dnkl.foot", "org.gnome.Ptyxis", "org.gnome.Console",
+        "org.gnome.Terminal", "xterm", "io.elementary.terminal", "terminator", "tilix", "com.gexperts.Tilix"
+      ],
+      "cmdAs": "Ctrl+Shift",
+      "map": {
+        "Cmd+Backspace": "Ctrl+U",
+        "Cmd+Equal": "Ctrl+Equal",
+        "Cmd+Minus": "Ctrl+Minus",
+        "Cmd+1": "Alt+1",
+        "Cmd+2": "Alt+2",
+        "Cmd+3": "Alt+3",
+        "Cmd+4": "Alt+4",
+        "Cmd+5": "Alt+5",
+        "Cmd+6": "Alt+6",
+        "Cmd+7": "Alt+7",
+        "Cmd+8": "Alt+8",
+        "Cmd+9": "Alt+9"
+      }
+    },
+    {
+      "name": "dolphin",
+      "ids": ["org.kde.dolphin"],
+      "map": {
+        "Cmd+Backspace": "Delete",
+        "Cmd+Up": "Alt+Up",
+        "Cmd+Down": "Return",
+        "Cmd+I": "Alt+Return",
+        "Cmd+Shift+Dot": "Alt+Dot"
+      }
+    },
+    {
+      "name": "raw: games, virtual machines, remote desktops",
+      "ids": [
+        "steam_app_*", "org.virt_manager.virt-manager", "virt-manager", "org.gnome.Boxes", "org.kde.krdc",
+        "org.remmina.Remmina", "com.moonlight_stream.Moonlight", "virtualbox", "vmware"
+      ],
+      "raw": true
+    }
+  ]
+}
