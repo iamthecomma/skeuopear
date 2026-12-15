@@ -9,7 +9,6 @@
 #include <QHoverEvent>
 #include <QLoggingCategory>
 #include <QPainter>
-#include <QTimer>
 #include <algorithm>
 
 Q_DECLARE_LOGGING_CATEGORY(SKF)
@@ -83,7 +82,6 @@ bool Decoration::init()
         if (window()->windowClass() != m_class) {
             pickRecipe();
             setShadow(shadowFor(m_recipe, window()->isActive()));
-            setOpaque(m_recipe->opaque());
             m_barKey.clear();
             updateAll();
             return;
@@ -101,7 +99,6 @@ bool Decoration::init()
         setShadow(shadowFor(m_recipe, window()->isActive()));
         m_barKey.clear();
         updateAll();
-        repaintWholeFrame();
     });
 
     const Recipe &r = *m_recipe;
@@ -120,7 +117,6 @@ bool Decoration::init()
     }
     m_left->setSpacing(r.gap - 2);
     m_right->setSpacing(r.gap - 2);
-    setOpaque(r.opaque());
     setShadow(shadowFor(m_recipe, w->isActive()));
     updateAll();
     return true;
@@ -132,18 +128,6 @@ void Decoration::updateAll()
     updateLayout();
     updateShape();
     update();
-}
-
-// KWin repaints only part of the window when the corner radius changes: after 4 → 0 the 3 px outside the old bottom
-// arc kept what was behind them (R2F, nested, bottom-right). Taking the outline item away and making it again damages
-// its whole rect, i.e. the full frame; done on the next event-loop turn, after KWin has taken the new radius.
-void Decoration::repaintWholeFrame()
-{
-    QTimer::singleShot(0, this, [this] {
-        setBorderOutline(KDecoration3::BorderOutline());
-        updateShape();
-        update();
-    });
 }
 
 void Decoration::updateBorders()
@@ -166,15 +150,40 @@ void Decoration::updateLayout()
     m_right->setPos(QPointF(size().width() - borderRight() + bz - (r.inset - 1) - m_right->geometry().width(), y));
 }
 
+// Who rounds which corner (R2F2). KWin's corner clip exists for the client surface: the decoration cannot shape the
+// app's pixels. Every corner the decoration paints itself (the title bar's top corners; any corner whose two borders
+// are at least its radius) is already rounded by framePath() in paint(), so it gets clip radius 0, and the frame is
+// not opaque while it owns a rounded corner (its outside-the-arc pixels are transparent; an opaque frame would let
+// KWin skip drawing what lies beneath them).
+// Why not hand KWin all four radii: KWin 6.8 anti-aliases the clip with fwidth() of a box SDF (opengl/base.frag
+// l.73-76, sdf.glsl l.1-8). At a square (r = 0) corner the SDF's gradient switches axis inside the 2x2 pixel quad;
+// with coarse derivatives (llvmpipe, Intel's default) fwidth is 2 instead of 1 and the three pixels at a square
+// BOTTOM-RIGHT corner whose device pixel is odd/odd (half of all windows at scale 1, every window at scale 2) come
+// out 75 % covered: 12/0 showed a quarter of whatever lay beneath, different for a fresh, a live-changed and an
+// un-maximised window. With only the client's corners in the clip, square client corners under rounded title-bar
+// corners give an empty clip and KWin skips the shader. Left: a square bottom-right next to a ROUND client
+// corner (bottom-left) still meets the KWin bug (no recipe or user setting makes that today).
 void Decoration::updateShape()
 {
     const Recipe &r = *m_recipe;
     const auto c = corners();
-    KDecoration3::BorderRadius radius(c[0].clipRadius(), c[1].clipRadius(), c[2].clipRadius(), c[3].clipRadius());
-    setBorderRadius(radius);
+    const KDecoration3::BorderRadius visible(c[0].clipRadius(), c[1].clipRadius(), c[2].clipRadius(), c[3].clipRadius());
+    // corners: TL, TR, BR, BL (recipe and KDecoration3 order); does the client rect enter the corner's r x r square?
+    const qreal side[4][2] = {{borderLeft(), borderTop()}, {borderRight(), borderTop()}, {borderRight(), borderBottom()},
+                              {borderLeft(), borderBottom()}};
+    qreal clip[4];
+    bool ownsRound = false;
+    for (int i = 0; i < 4; ++i) {
+        const qreal rad = c[i].clipRadius();
+        const bool client = side[i][0] < rad && side[i][1] < rad;
+        clip[i] = client ? rad : 0;
+        ownsRound |= rad > 0 && !client;
+    }
+    setBorderRadius(KDecoration3::BorderRadius(clip[0], clip[1], clip[2], clip[3]));
+    setOpaque(r.opaque() && !ownsRound);
     const StateSpec &st = r.state(window()->isActive());
     if (r.hairline > 0 && st.hairline.isValid() && !flush())
-        setBorderOutline(KDecoration3::BorderOutline(r.hairline, st.hairline, radius));
+        setBorderOutline(KDecoration3::BorderOutline(r.hairline, st.hairline, visible));
     else
         setBorderOutline(KDecoration3::BorderOutline());
     if (r.blur) {

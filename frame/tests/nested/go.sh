@@ -11,7 +11,7 @@ python3 ~/.claude/plans/_shared/lease.py nested take --who "${WHO:-R1D}" || exit
 for v in "$@"; do
   o=${OUTROOT:-$HOME/.cache/R1D/runs}/$tag/$v
   systemd-run --user --wait --pipe --quiet --collect --unit "r1d-$tag-$v" --slice="${SLICE:-claude-work-heavy.slice}" \
-    -p OOMScoreAdjust=900 -p RuntimeMaxSec=600 --setenv=ONLY_GTK="${ONLY_GTK:-}" --setenv=FRAME_ETC="${FRAME_ETC:-}" --setenv=MAXIMISED="${MAXIMISED:-}" --setenv=DRIVER="${DRIVER:-driver.py}" --setenv=SKEUOPEAR_FRAME_PREFIX="${SKEUOPEAR_FRAME_PREFIX:-$HOME/.cache/skeuopear-build/frame/prefix}" -- "$HERE/run.sh" "$v" "$o"
+    -p OOMScoreAdjust=900 -p RuntimeMaxSec=600 --setenv=ONLY_GTK="${ONLY_GTK:-}" --setenv=FRAME_ETC="${FRAME_ETC:-}" --setenv=MAXIMISED="${MAXIMISED:-}" --setenv=UNMAX_ONLY="${UNMAX_ONLY:-}" --setenv=DRIVER="${DRIVER:-driver.py}" --setenv=SKEUOPEAR_FRAME_PREFIX="${SKEUOPEAR_FRAME_PREFIX:-$HOME/.cache/skeuopear-build/frame/prefix}" -- "$HERE/run.sh" "$v" "$o"
   echo "$v rc=$? -> $o"
 done
 python3 ~/.claude/plans/_shared/lease.py nested give --who "${WHO:-R1D}"

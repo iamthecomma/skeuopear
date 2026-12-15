@@ -10,6 +10,9 @@ four corners are compared (equal = no channel moves > 2):
   notify). Failures log each corner's largest channel difference. Exit = number of failed checks; OUT/corners.txt.
   MAXIMISED=1 (RVH): a maximised window stays open behind, through every change: its screen corners must not move (flush,
   no corners), and once un-maximised with 12/0 set it must match a fresh 12/0 window at the same place.
+  UNMAX_ONLY=1 (R2F2): 12/0 set before the window opens, maximise + un-maximise, == fresh; nothing else.
+  Square corners are also checked absolutely (R2F2): a 12/0 window's bottom corner pixels must be the client's own (a
+  fresh 12/0 window had them 75 % covered, so live == fresh alone passed a wrong reference).
 Kills only what it started (S2)."""
 import os, subprocess, sys, time
 from PIL import Image, ImageChops
@@ -35,6 +38,7 @@ def screen_corners(name):
     time.sleep(SETTLE); p = f"{OUT}/{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB"); s = 28
     return [im.crop((x, y, x + s, y + s)) for x, y in ((0, 0), (1440 - s, 0), (0, 900 - s), (1440 - s, 900 - s))]
 MAX = os.environ.get("MAXIMISED") == "1"
+UNMAX_ONLY = os.environ.get("UNMAX_ONLY") == "1"   # R2F2: 12/0 set before a window is maximised, then un-maximised
 def diffs(a, b): return [max(c[1] for c in ImageChops.difference(i, j).getextrema()) for i, j in zip(a, b)]
 def same(a, b): return all(d <= 2 for d in diffs(a, b))
 log = []; bad = 0
@@ -44,10 +48,29 @@ def check(name, ok, a=None, b=None):
     why = f"  (max diff TL TR BL BR = {diffs(a, b)})" if not ok and a is not None else ""
     log.append(f"{'ok  ' if ok else 'FAIL'} {name}{why}"); print(log[-1], flush=True)
 def same_chk(name, a, b): check(name, same(a, b), a, b)
+def square_chk(name, c):   # R2F2: a square bottom corner's 3 outermost pixels are the client's own (same column, 4 rows up)
+    worst = 0
+    for crop, xs in ((c[2], (4, 5)), (c[3], (22, 23))):
+        for x, y in ((xs[0], 23), (xs[1], 23), (xs[1] if xs[0] == 22 else xs[0], 22)):
+            a, b = crop.getpixel((x, y)), crop.getpixel((x, y - 4))
+            worst = max(worst, max(abs(i - j) for i, j in zip(a, b)))
+    check(f"{name}: square bottom corners are the client's pixels (max diff {worst})", worst <= 2)
 time.sleep(2)
 spawn(PY, f"{HERE}/backdrop.py"); time.sleep(2.5)
 js('for (const w of workspace.windowList()) if (w.caption == "backdrop") { w.keepBelow = true; w.frameGeometry = {x:0, y:0, width:1440, height:900}; }')
 check("no skeuopearrc at start", not os.path.exists(RC))
+if UNMAX_ONLY:   # no live change at all: 12/0 is in place before the window opens; maximise, un-maximise, vs fresh
+    write("12", "0")
+    m = spawn(PY, f"{HERE}/testwin.py", "Corners U", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners U")
+    js('for (const w of workspace.windowList()) if (w.caption == "Corners U") { w.setMaximize(true, true); }'); time.sleep(1.5)
+    js('for (const w of workspace.windowList()) if (w.caption == "Corners U") { w.setMaximize(false, false); }'); time.sleep(1)
+    place("Corners U"); cu = corners("u-unmax-12-0"); square_chk("un-maximised 12/0", cu)
+    m.terminate(); m.wait(); time.sleep(1)
+    n = spawn(PY, f"{HERE}/testwin.py", "Corners N", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners N")
+    cn = corners("u-fresh-12-0"); square_chk("fresh 12/0", cn); same_chk("un-maximised (no live change) == fresh 12/0 window", cn, cu)
+    open(f"{OUT}/corners.txt", "w").write("\n".join(log) + f"\nfailed: {bad}\n")
+    for p in procs: p.terminate()
+    sys.exit(bad)
 if MAX:
     m = spawn(PY, f"{HERE}/testwin.py", "Corners M", "560", "360", "#5aa4fb"); time.sleep(2.5)
     js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(true, true); }')
@@ -56,7 +79,7 @@ base = corners("c-nofile")
 if MAX:
     mbase = screen_corners("m-max-nofile")   # M inactive behind A, as in every later shot
 write("4", "4"); same_chk("4/4 written == no file (default 4/4)", base, corners("c-4-4"))
-write("12", "0"); c12 = corners("c-12-0"); check("12/0 reaches the open window", not same(base, c12))
+write("12", "0"); c12 = corners("c-12-0"); check("12/0 reaches the open window", not same(base, c12)); square_chk("first live 12/0", c12)
 check("12/0: top and bottom differ from each other's default", not same(base[:2], c12[:2]) and not same(base[2:], c12[2:]))
 for mode in ("one", "two", "plain"):
     MODE[0] = mode
@@ -70,15 +93,16 @@ for mode in ("one", "two", "plain"):
         same_chk(f"<{mode}> maximised window's screen corners unchanged (12/0 now)", mbase, screen_corners(f"m-max-{mode}"))
 MODE[0] = "two"
 write("12", "0"); time.sleep(1)
-live12 = corners("c-live-12-0-last")
+live12 = corners("c-live-12-0-last"); square_chk("last live 12/0", live12)
 a.terminate(); a.wait(); time.sleep(1)
 if not MAX:   # (with M behind, the corner crops' outside pixels differ; the MAX branch has its own fresh check)
     f = spawn(PY, f"{HERE}/testwin.py", "Corners F", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners F")
-    same_chk("live 12/0 (after every change) == a fresh 12/0 window", corners("c-fresh-12-0"), live12)
+    cf = corners("c-fresh-12-0"); square_chk("fresh 12/0", cf)
+    same_chk("live 12/0 (after every change) == a fresh 12/0 window", cf, live12)
     f.terminate(); f.wait(); time.sleep(1)
 if MAX:   # un-maximise the window that lived through every change; a fresh 12/0 window at the same place is the reference
     js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(false, false); }'); time.sleep(1)
-    place("Corners M"); cm = corners("m-unmax-12-0")
+    place("Corners M"); cm = corners("m-unmax-12-0"); square_chk("un-maximised 12/0", cm)
     m.terminate(); m.wait(); time.sleep(1)
     n = spawn(PY, f"{HERE}/testwin.py", "Corners N", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners N")
     cn = corners("m-fresh-12-0"); same_chk("un-maximised after all changes == fresh 12/0 window", cn, cm)
