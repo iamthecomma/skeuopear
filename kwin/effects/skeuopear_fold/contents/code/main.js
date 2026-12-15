@@ -5,11 +5,12 @@
 "use strict";
 
 class Fold {
+    // durations read at each animation start, so a global speed change (AnimationDurationFactor) applies at once (R2K try desk)
+    get duration() { return animationTime(480); }
+
     constructor() {
-        this.duration = animationTime(480);
         this.pool = [];
         for (let i = 0; i < 4; i++) this.pool.push({ id: effect.addFragmentShader(Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation, "fold.frag"), window: null });
-        effect.configChanged.connect(() => { this.duration = animationTime(480); });
         effect.animationEnded.connect(w => { for (const s of this.pool) if (s.window === w) s.window = null; });
         effects.windowClosed.connect(this.closed.bind(this));
     }

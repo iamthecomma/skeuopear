@@ -12,9 +12,13 @@
 const POOL = 4;
 
 class Zoom {
+    // durations read at each animation start, so a global speed change (AnimationDurationFactor) applies at once (R2K try desk)
+    get duration() { return animationTime(200); }
+    get shrinkDuration() { return animationTime(176); }
+    get fsDuration() { return animationTime(336); }
+
     constructor() {
         // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
-        this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336);
         this.fade = effect.readConfig("CrossFade", false);
         this.maxB = effect.readConfig("MaximiseFadeIn", true);
         this.slideOnMax = effect.readConfig("DebugSlideOnMax", false); // lab only: same slide-away on maximise/restore  // B' shader-only: bar + app background, new layout fades in (FINAL maximise B)  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
@@ -22,7 +26,6 @@ class Zoom {
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
         console.log("skeuopear_zoom: shaders " + JSON.stringify(this.pool.map(s => s.id)));
-        effect.configChanged.connect(() => { this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336); });
         effect.animationEnded.connect(this.ended.bind(this));
         effects.windowAdded.connect(this.manage.bind(this));
         for (const w of effects.stackingOrder) this.manage(w);

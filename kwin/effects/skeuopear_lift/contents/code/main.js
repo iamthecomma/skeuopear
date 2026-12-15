@@ -15,7 +15,11 @@ class Lift {
         effects.windowAdded.connect(this.added.bind(this));
         effects.windowClosed.connect(this.closed.bind(this));
     }
-    load() { this.inT = animationTime(230); this.outT = animationTime(170); this.sheetT = animationTime(300); }
+    // durations read at each animation start, so a global speed change (AnimationDurationFactor) applies at once (R2K try desk)
+    load() { }
+    get inT() { return animationTime(230); }
+    get outT() { return animationTime(170); }
+    get sheetT() { return animationTime(300); }
 
     eligible(w) { return (w.normalWindow || w.dialog) && w.visible && !w.skipsCloseAnimation; }
     isSheet(w) { return w.modal && w.transientFor; }

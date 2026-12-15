@@ -13,8 +13,12 @@ const POOL = 4;
 const DEBUG = false;
 
 class Genie {
+    // durations read at each animation start, so a global speed change (AnimationDurationFactor) applies at once (R2K try desk)
+    get duration() { return animationTime(320); }
+    get restoreDuration() { return animationTime(264); }
+
     constructor() {
-        this.duration = animationTime(320); this.restoreDuration = animationTime(264); // FINAL: classic 400/330 ms x0.8;
+        // FINAL: classic 400/330 ms x0.8;
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) {
@@ -22,7 +26,6 @@ class Genie {
             this.pool.push({ id: id, window: null });
         }
         console.log("skeuopear_genie: shaders " + JSON.stringify(this.pool.map(s => s.id)) + " traits " + traits);
-        effect.configChanged.connect(() => { this.duration = animationTime(320); this.restoreDuration = animationTime(264); });
         effect.animationEnded.connect(this.ended.bind(this));
         // Plasma 6: no effects.windowMinimized; per-window minimizedChanged (as stock squash)
         const manage = w => w.minimizedChanged.connect(() => this.start(w, w.minimized));
