@@ -1,0 +1,111 @@
+{
+ "format": 1,
+ "about": "One meaning, one icon (user, 2026-11-25). Parts that mean the same thing share ONE drawing: tools/build.py writes every name of every part in a 'shared' entry from the drawing given (design null = the serving part's own pick in Theme Drafts), and builds nothing from the other parts' own drawings (they stay in drafts, non-destructive). Answers from review pack 2026-11-25-ac/IC0 (A1-A7); written by round Answers XI1.",
+ "shared": [
+  {
+   "id": "A1",
+   "parts": [
+    "pref-display",
+    "set-desktop-display-randr"
+   ],
+   "drawing": {
+    "part": "set-desktop-display-randr",
+    "design": "c"
+   },
+   "answer": "set-desktop-display-randr c · Video wall (your pick)"
+  },
+  {
+   "id": "A2",
+   "parts": [
+    "pref-user",
+    "set-sys-users"
+   ],
+   "drawing": {
+    "part": "set-sys-users",
+    "design": "b"
+   },
+   "answer": "set-sys-users b · Nesting dolls (your pick)"
+  },
+  {
+   "id": "A4",
+   "parts": [
+    "pref-theme",
+    "set-desktop-theme-applications"
+   ],
+   "drawing": {
+    "part": "set-desktop-theme-applications",
+    "design": "c"
+   },
+   "answer": "set-desktop-theme-applications c · Tie rack (the Theme Drafts pick was a; this answer is newer)"
+  },
+  {
+   "id": "A5",
+   "parts": [
+    "folder-network",
+    "folder-remote"
+   ],
+   "drawing": {
+    "part": "folder-network",
+    "design": null
+   },
+   "answer": "One manila drawing for both; decided alone: it is folder-network's pick (Dolphin's Network place)"
+  },
+  {
+   "id": "A3",
+   "parts": [
+    "search",
+    "set-plasma-search"
+   ],
+   "drawing": {
+    "part": "set-plasma-search",
+    "design": "a"
+   },
+   "answer": "Enamel tile (set-plasma-search a) — pack 2026-11-25-answers/XI1 'search', applied by XI2"
+  },
+  {
+   "id": "IX1-drives",
+   "parts": [
+    "drive-external",
+    "drive-harddisk-usb"
+   ],
+   "drawing": {
+    "part": "drive-external",
+    "design": "a"
+   },
+   "answer": "External disk and USB hard disk mean the same: both show the orange rugged drive (pack 2026-12-01-skeuopear/IX1, decided alone, OK 2026-12-12)"
+  },
+  {
+   "id": "IX1-search",
+   "parts": [
+    "pref-search",
+    "set-plasma-search"
+   ],
+   "drawing": {
+    "part": "set-plasma-search",
+    "design": "a"
+   },
+   "answer": "preferences-desktop-search (Mac-era Search pane) is used by nothing in Plasma: the Plasma Search tile serves it (IX1, OK 2026-12-12)"
+  }
+ ],
+ "pending": [],
+ "both_kept": [
+  {
+   "id": "A6",
+   "parts": [
+    "launchpad",
+    "set-applications-all"
+   ],
+   "answer": "Keep starship and apothecary cabinet, i will choose witch goes were in the future."
+  }
+ ],
+ "related": [
+  {
+   "id": "A7",
+   "parts": [
+    "set-desktop-virtual",
+    "widget-pager"
+   ],
+   "answer": "Two related drawings (same idea, visibly different): the next redraw of either part follows the other's idea"
+  }
+ ]
+}
