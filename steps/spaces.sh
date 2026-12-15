@@ -12,4 +12,8 @@ mark slow-short;  $FI swipe 3 900 400 -120 0 400; sleep 1; $KW js "$D"      # 12
 mark slow-long;   ( $FI swipe 3 900 400 -400 0 900 ) & $KW burst $OUT/swipe-long 1.6; sleep 0.5; $KW js "$D"
 mark flick;       ( $FI swipe 3 900 400 -90 0 70 ) & $KW burst $OUT/flick 1.0; sleep 0.5; $KW js "$D"   # short fast flick
 mark back;        $FI swipe 3 300 400 400 0 600; sleep 1; $KW js "$D"
+# stock Slide desktop switch (for R1H): r1g_spaces unloaded, slide loaded, scripted switches
+$KW unload r1g_spaces; $KW load slide; sleep 0.5
+mark slide-switch; ( sleep 0.3; $KW js 'workspace.currentDesktop = workspace.desktops[1];' ) & $KW burst $OUT/slide 1.6
+mark slide-switch2; $KW js 'workspace.currentDesktop = workspace.desktops[0];'; sleep 1.5
 mark end
