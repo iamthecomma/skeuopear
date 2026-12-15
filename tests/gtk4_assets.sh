@@ -28,4 +28,5 @@ for g in gtk-3.0 gtk-4.0; do
   [ "$miss" = 0 ] || fail=1
 done
 cp -rL "$C/gtk-4.0/assets" "$OUT/gtk4-assets" 2>/dev/null; cp "$C"/gtk-4.0/window_decorations.css "$OUT/" 2>/dev/null
+chmod -R a+rX "$OUT" 2>/dev/null   # gtkconfig writes 0600 files; the CI runner uploads them as another user
 exit $fail
