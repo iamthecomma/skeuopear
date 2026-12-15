@@ -1,0 +1,78 @@
+"""Finder sidebar icons (review 2, R2-9, user 2026-12-15): every place in the Dolphin / Open-Save sidebar shows a Skeuopear
+SYMBOLIC icon (the approved thin weight 'b', 1.25 px stroke on the 24 px grid), never a folder icon. A new drawing only where
+no symbolic glyph exists, shown to the user for approval before it ships.
+
+Where the icon comes from: KIO (KFilePlacesModel) stores each place's icon name in ~/.local/share/user-places.xbel
+(Home → user-home, Music → folder-music, …) and Dolphin shows those COLOUR folder icons. Changing the theme's folder-music
+would also change ~/Music in the file view, so instead style/tools/sidebar_places.py points each place at a symbolic name
+(table below) and the theme ships every such name (write()).
+Devices (disks, sticks, discs, phones) are NOT covered: KIO takes their icon from Solid at run time, never from the xbel.
+
+status: approved = an approved symbolic part already ships this name (aluminium-theme selection, variant b)
+        glyph    = the approved glyph, newly shipped under this name (no new drawing)
+        new      = a NEW drawing, pending the user's approval: not shipped (build skips it) until approved
+"""
+from __future__ import annotations
+import sys
+from pathlib import Path
+
+# place, KDE default icon names in the xbel (what we replace), sidebar icon name, glyph, status
+PLACES = [
+    ("Home", ("user-home",), "user-home-symbolic", "house", "approved"),
+    ("Desktop", ("user-desktop",), "user-desktop-symbolic", "monitor", "approved"),
+    ("Documents", ("folder-documents",), "x-office-document-symbolic", "page-lines", "glyph"),
+    ("Downloads", ("folder-downloads", "folder-download"), "download-symbolic", "download", "glyph"),
+    ("Music", ("folder-music",), "audio-x-generic-symbolic", "note", "approved"),
+    ("Pictures", ("folder-pictures",), "camera-photo-symbolic", "camera", "glyph"),
+    ("Videos", ("folder-videos",), "video-x-generic-symbolic", "film", "approved"),
+    ("Network", ("folder-network", "network-workgroup"), "network-workgroup-symbolic", "people", "approved"),
+    ("Trash", ("user-trash",), "user-trash-symbolic", "trash", "approved"),
+    ("Recent Files", ("document-open-recent",), "document-open-recent-symbolic", "clock", "glyph"),
+    ("Recent Locations", ("folder-open-recent",), "folder-open-recent-symbolic", "pin-clock", "new"),
+    ("Root (/)", ("folder-root", "folder-red"), "drive-harddisk-system-symbolic", "hdd+pear", "approved"),
+    ("Public", ("folder-publicshare",), "emblem-shared-symbolic", "share", "glyph"),
+    ("Templates", ("folder-templates",), "text-x-generic-template-symbolic", "ruler", "glyph"),
+    ("Applications", ("folder-applications",), "view-app-grid-symbolic", "grid", "glyph"),
+]
+# KIO shows the trash place as bookmark icon + "-full" when the trash holds files (kfileplacesitem.cpp iconNameForBookmark)
+EXTRA = [("user-trash-symbolic-full", "trash-full", "approved-glyph")]
+# Devices for reference (Solid names → approved symbolic parts); not wired, see module doc
+DEVICES = [("hard disk", "drive-harddisk", "hdd"), ("SSD", "drive-harddisk-solidstate", "ssd"),
+           ("USB disk", "drive-harddisk-usb", "hdd+usb"), ("USB stick", "drive-removable-media-usb-pendrive", "pendrive"),
+           ("optical disc", "media-optical", "disc"), ("SD card", "media-flash", "sdcard"), ("server share", "network-server", "server")]
+TINT = "#9fb7dc"     # design/tokens.json color.sidebar_icon (unused so far; review-3 option)
+NEUTRAL = "#dedede"  # the approved symbolic set's colour
+
+
+def svg(glyph: str, color: str = NEUTRAL) -> str:
+    """The approved symbolic drawing (drafts/icons.symbolic, variant b) of glyph, composites 'a+b' as drafts/make.sym_svg."""
+    gen = Path(__file__).resolve().parents[1]
+    if str(gen) not in sys.path:
+        sys.path.insert(0, str(gen))
+    from drafts import icons as IC, make as M
+    st = IC.STYLES["pear"]["b"]
+    return M.sym_svg(st, glyph, "b").replace("{color:#dedede}", "{color:%s}" % color)
+
+
+def shipped(include_new: bool = False) -> list[tuple[str, str]]:
+    """(icon name, glyph) the theme ships for the sidebar beyond the approved parts; new drawings only if include_new."""
+    out = [(n, g) for _p, _d, n, g, s in PLACES if s == "glyph" or (include_new and s == "new")]
+    return out + [(n, g) for n, g, _s in EXTRA]
+
+
+def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_approved: bool = False) -> str:
+    """Write <out>/places/symbolic/<name>.svg; returns the icon folder. also_approved: write the approved names too
+    (test themes that do not contain the approved build)."""
+    d = out / "places" / "symbolic"
+    d.mkdir(parents=True, exist_ok=True)
+    items = shipped(include_new)
+    if also_approved:
+        items += [(n, g) for _p, _d, n, g, s in PLACES if s == "approved"]
+    for n, g in items:
+        (d / f"{n}.svg").write_text(svg(g, color))
+    return "places/symbolic"
+
+
+def mapping() -> dict[str, str]:
+    """KDE default place icon → sidebar icon (approved + glyph; new ones only once approved)."""
+    return {old: n for _p, olds, n, _g, s in PLACES if s != "new" for old in olds}

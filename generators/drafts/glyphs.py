@@ -131,6 +131,8 @@ G: dict[str, list[str]] = {
     "shield-child": ["@shield", "c:12,10,1.8", "p:M9 16a3 3 0 0 1 6 0"],
     "shield-key": ["@shield", "c:12,10.5,2.2", "p:M12 12.7v4.3"],
     "clock": ["c:12,12,9", "p:M12 7v5l3.5 2.2"],
+    # R2I (review 2, R2-9): Finder sidebar "Recent Locations" (a place pin with clock hands); NEW, pending approval
+    "pin-clock": ["p:M12 21.5c-3.6-4-6.5-7.6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 3.9-2.9 7.5-6.5 11.5z", "p:M12 6.6v3.6l2.4 1.5"],
     "flag": ["p:M5 21V3.5", "p:M5 4h12l-2.5 4 2.5 4H5"],
     "palette": ["p:M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11z", "C:7.5,11,1.3", "C:10,7,1.3", "C:14.5,7,1.3", "C:17,10.5,1.3"],
     "details": ["p:M9 7h11M9 12h11M9 17h11", "C:5,7,1.3", "C:5,12,1.3", "C:5,17,1.3"],
