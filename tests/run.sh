@@ -12,7 +12,9 @@ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); fails=0; : > "$OUT/summary.txt"
 note() { echo "$1" | tee -a "$OUT/summary.txt"; }
 $PODMAN build -q -f "$HERE/Containerfile" --build-arg IMAGE="$IMAGE" -t localhost/skeuopear-test:latest "$HERE" >/dev/null \
   || { note "FAIL build test layer"; exit 9; }
-run() { $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
+# a GPU render node, when there is one (CI loads vgem), lets the nested KWin composite and screenshot
+DRI=(); if ls /dev/dri/renderD* >/dev/null 2>&1; then DRI=(--device /dev/dri); [[ $PODMAN == *sudo* ]] || DRI+=(--group-add keep-groups); fi
+run() { $PODMAN run --rm "${DRI[@]}" --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
 python3 -I "$HERE/no_foreign_art.py" "$REPO" > "$OUT/art.txt" && note "ok   1 art scan" || { note "FAIL 1 art scan (art.txt)"; fails=$((fails+1)); }
 run python3 /repo/tests/fresh_user.py > "$OUT/fresh_user.json" && note "ok   2 fresh-user defaults" \
   || { note "FAIL 2 fresh-user defaults (fresh_user.json)"; fails=$((fails+1)); }

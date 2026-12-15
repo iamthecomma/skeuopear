@@ -41,6 +41,11 @@ jobs:
           sudo podman info --format 'storage driver: {{.Store.GraphDriverName}}'
           sudo podman build -f image/Containerfile --build-arg REVISION=${{ github.sha }} -t localhost/skeuopear:ci .
           sudo podman images
+      - name: Software render node for the nested KWin (no GPU on runners)
+        continue-on-error: true
+        run: |
+          sudo modprobe vgem || sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe vgem
+          sudo chmod 666 /dev/dri/renderD* /dev/dri/card* ; ls -l /dev/dri
       - name: Test (tests/run.sh)
         timeout-minutes: 25
         run: PODMAN="sudo podman" tests/run.sh localhost/skeuopear:ci results
