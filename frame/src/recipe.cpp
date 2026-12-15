@@ -252,6 +252,7 @@ static std::shared_ptr<Recipe> parse(const QJsonObject &o)
     r->titlePx = t.value(QStringLiteral("px")).toDouble(r->titlePx);
     r->titleWeight = t.value(QStringLiteral("weight")).toInt(r->titleWeight);
     r->titleAlign = t.value(QStringLiteral("align")).toString(r->titleAlign);
+    r->titleFamily = t.value(QStringLiteral("family")).toString();
     const QJsonObject ts = t.value(QStringLiteral("shadow")).toObject();
     r->titleShadowDy = ts.value(QStringLiteral("dy")).toDouble(r->titleShadowDy);
     r->titleShadow = col(ts, r->titleShadow);

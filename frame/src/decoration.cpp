@@ -219,6 +219,8 @@ void Decoration::paint(QPainter *p, const QRectF &repaintArea)
     // title
     if (repaintArea.intersects(barRect)) {
         QFont f = settings()->font();
+        if (!r.titleFamily.isEmpty())
+            f.setFamily(r.titleFamily);
         f.setPixelSize(qRound(r.titlePx));
         f.setWeight(QFont::Weight(r.titleWeight));
         p->setFont(f);

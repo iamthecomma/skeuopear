@@ -52,6 +52,7 @@ struct Recipe {
     qreal titlePx = 13;
     int titleWeight = 400;
     QString titleAlign = QStringLiteral("center");
+    QString titleFamily; // empty = the system title font
     qreal titleShadowDy = -1;
     QColor titleShadow = QColor(0, 0, 0, 140);
     QString buttonStyle = QStringLiteral("bead");

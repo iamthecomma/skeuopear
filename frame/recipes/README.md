@@ -16,7 +16,7 @@ Reloaded when the file changes (new windows pick it up).
 | `corners.{all,top_left,top_right,bottom_right,bottom_left}` | `{"shape": "round"\|"square"\|"chamfer", "r": px}` or a number; KWin clips the window content to the same radii (chamfer clips round) |
 | `bar.{active,inactive}` | `fill` (a paint), `highlight` (1 px top line), `line` (1 px bottom line, null = none), `alpha` (bar opacity, < 1 = translucent) |
 | `hairline.{active,inactive}` · `body.{active,inactive}` | outline colour · colour of side/bottom borders |
-| `title` | `px`, `weight`, `align` (center\|left), `color.{active,inactive}`, `shadow {dy, color, alpha}`; font family = the system title font (font study decides) |
+| `title` | `family` (empty = system title font; Skeuopear = Ubuntu, pack D2), `px`, `weight`, `align` (center\|left), `color.{active,inactive}`, `shadow {dy, color, alpha}` |
 | `buttons` | `style` bead\|flat, `diameter`, `gap`, `inset`, `layout` recipe\|system, `left`/`right` lists (close, minimize, maximize), `hover` group\|single (group = all glyphs show together), `maximize_glyph` plus\|arrows, `beads.<kind>` = [highlight, base, dark], `glyph.<kind>` |
 | `shadow.{active,inactive}` | list of layers `{blur (sigma), alpha (0–255 or 0–1), dx, dy, spread, color}`; one shared 9-slice image per state |
 | `translucency.blur` | ask KWin to blur behind the title bar |
