@@ -15,7 +15,7 @@ class Zoom {
     constructor() {
         // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
         this.duration = animationTime(200); this.shrinkDuration = animationTime(176); this.fsDuration = animationTime(336);
-        this.fade = effect.readConfig("CrossFade", true);   // maximise B: new layout fades in over the old one
+        this.fade = effect.readConfig("CrossFade", false);  // OFF: CrossFadePrevious bypasses zoom.frag and magnifies the old snapshot (R1G2 run 5) -> B needs C++
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
