@@ -1,0 +1,10 @@
+/* R1K2 STAND-IN, not the Skeuopear GTK theme (none exists yet): Adwaita dark + title-bar buttons rendered at build
+   time by our KDecoration plugin (assets/ = kde-gtk-config output from org.kde.skeuopear, code-drawn) + a graphite bar. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@import url("window_decorations.css");
+headerbar, .titlebar { background-image: linear-gradient(#4b4b4d, #2f2f31); border-bottom: 1px solid #1a1a1a; }
+headerbar button.titlebutton, .titlebar button.titlebutton { min-width: 16px; min-height: 16px; padding: 0; margin: 0 1px;
+  border: none; box-shadow: none; background-color: transparent; background-repeat: no-repeat; background-position: center; }
+headerbar button.titlebutton image, .titlebar button.titlebutton image { opacity: 0; }
+/* marker so the stand-in is recognisable in apps without header bars (LibreOffice): graphite menu bar + toolbars */
+menubar, .menubar, toolbar, .toolbar { background-image: linear-gradient(#4b4b4d, #2f2f31); }

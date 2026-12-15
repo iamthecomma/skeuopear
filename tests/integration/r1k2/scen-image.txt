@@ -1,0 +1,9 @@
+gtk3|5|python3 "$R/gtkprobe.py" gtk3
+gtk4|5|python3 "$R/gtkprobe.py" gtk4
+adw|5|python3 "$R/gtkprobe.py" adw
+firefox|14|mkdir -p "$HOME/ffp"; "$U/.cache/R1K2/ff/firefox/firefox" --no-remote --profile "$HOME/ffp" about:policies
+firefox-prefs|1|grep -h -i -E 'inTitlebar' "$HOME/ffp/prefs.js" "$HOME/ffp/user.js"; echo "end"
+brave|16|"$U/.cache/R1K2/brave/opt/brave.com/brave/brave-browser" --user-data-dir="$HOME/brave" --ozone-platform=wayland --password-store=basic
+brave-prefs|1|python3 -c "import json,sys; p=json.load(open(sys.argv[1])); print('custom_chrome_frame =', p.get('browser',{}).get('custom_chrome_frame'))" "$HOME/brave/Default/Preferences"
+simplenote|14|flatpak run com.simplenote.Simplenote
+rustdesk|12|flatpak run com.rustdesk.RustDesk

@@ -1,0 +1,9 @@
+kdeglobals|1|ls -la "$HOME/.config/kdeglobals" 2>&1; grep -A2 '^\[KDE\]' "$HOME/.config/kdeglobals" 2>&1; echo end
+gwenview-portal|10|flatpak run org.kde.gwenview
+gwenview-routeB|10|flatpak run --env=QT_STYLE_OVERRIDE=Skeuopear org.kde.gwenview
+keepassxc-portal|10|flatpak run org.keepassxc.KeePassXC
+keepassxc-routeB|10|flatpak run --env=QT_STYLE_OVERRIDE=Skeuopear org.keepassxc.KeePassXC
+libreoffice-name|18|flatpak run org.libreoffice.LibreOffice --writer
+libreoffice-gtktheme|18|flatpak run --env=GTK_THEME=Skeuopear org.libreoffice.LibreOffice --writer
+mediawriter-plain|10|flatpak run org.fedoraproject.MediaWriter
+mediawriter-override|10|flatpak run --filesystem="$U/.cache/R1K2/ext/qml:ro" --env=QML_IMPORT_PATH="$U/.cache/R1K2/ext/qml" --env=QT_QUICK_CONTROLS_STYLE=R1K2Probe org.fedoraproject.MediaWriter
