@@ -94,7 +94,7 @@ def panel():
     for i, (t, fn) in enumerate(buttons):
         b = QPushButton(t); b.clicked.connect(fn); grid.addWidget(b, i // 5, i % 5)
     lay.addLayout(grid)
-    t = QLabel("Para sair: feche a janela da mesa de teste. Nada aqui muda o seu desktop de verdade."); t.setWordWrap(True)
+    t = QLabel("Para sair: feche a janela da mesa de teste. Nada aqui muda os ajustes do seu desktop (mas os arquivos no Dolphin são os seus de verdade)."); t.setWordWrap(True)
     lay.addWidget(t)
     win.setMinimumSize(620, 290); win.resize(620, 290); win.show()
     QTimer.singleShot(1200, lambda: act("keepabove"))
