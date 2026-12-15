@@ -13,9 +13,9 @@ PY
 printf '[Desktop Entry]\nType=Application\nName=Firefox\nIcon=firefox\nExec=true\n' > "$XDG_DATA_HOME/applications/firefox-demo.desktop"
 bg
 dock --edge left --skin mountainlion
-"$B/desktop/build/bin/skeuopear-desktop" --dir "$APPHOME/Desktop" >>"$OUT/desktop.log" 2>&1 & NPIDS="$NPIDS $!"; sleep 8; shot desktop-icons
+"$B/desktop/build/skeuopear-desktop" --dir "$APPHOME/Desktop" >>"$OUT/desktop.log" 2>&1 & NPIDS="$NPIDS $!"; sleep 8; shot desktop-icons
 # Quick Look: the program's own test hook selects Sunset.png and opens the panel; grab the compositor while it shows
-"$B/desktop/build/bin/skeuopear-desktop" --dir "$APPHOME/Desktop" --select Sunset.png --shot "$OUT/ql-self.png" >>"$OUT/desktop-shot.log" 2>&1 & QLP=$!; NPIDS="$NPIDS $QLP"
+"$B/desktop/build/skeuopear-desktop" --dir "$APPHOME/Desktop" --select Sunset.png --shot "$OUT/ql-self.png" >>"$OUT/desktop-shot.log" 2>&1 & QLP=$!; NPIDS="$NPIDS $QLP"
 for t in 1 2 3 4 5 6; do sleep 1.2; shot ql-$t; done; wait $QLP 2>/dev/null
 # Spotlight: resident, then ⌘Space through kglobalaccel (the shortcut it registered), then a query over its D-Bus API
 "$B/spotlight/build/bin/skeuopear-search" >>"$OUT/search.log" 2>&1 & NPIDS="$NPIDS $!"; sleep 6
