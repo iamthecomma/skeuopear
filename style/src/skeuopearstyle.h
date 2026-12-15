@@ -305,6 +305,8 @@ private:
     bool drawCheckBoxLabelControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawComboBoxLabelControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawMenuBarItemControl(const QStyleOption *, QPainter *, const QWidget *) const;
+    static QString macShortcutText(const QString &text);
+    static QSize controlHeight(QSize computed, const QSize &contents);
     bool drawMenuItemControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawProgressBarControl(const QStyleOption *, QPainter *, const QWidget *) const;
     bool drawProgressBarContentsControl(const QStyleOption *, QPainter *, const QWidget *) const;

@@ -6,6 +6,8 @@
  */
 
 #include "skeuopearstyle.h"
+#include "skeuopearface.h"
+#include "skeuopeartokens.h"
 
 #include "skeuopearanimations.h"
 #include "skeuopearblurhelper.h"
@@ -32,6 +34,7 @@
 #include <QDial>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QKeySequence>
 #include <QFormLayout>
 #include <QGraphicsItem>
 #include <QGraphicsProxyWidget>
@@ -938,12 +941,14 @@ int Style::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *
         return StyleConfigData::animationsEnabled() ? StyleConfigData::animationsDuration() : 0;
 
     case SH_DialogButtonBox_ButtonsHaveIcons:
-        return true;
+        return false; // Mac: text-only dialog buttons
+    case SH_DialogButtonLayout:
+        return QDialogButtonBox::MacLayout;
 
     case SH_GroupBox_TextLabelVerticalAlignment:
         return Qt::AlignVCenter;
     case SH_TabBar_Alignment:
-        return StyleConfigData::tabBarDrawCenteredTabs() ? Qt::AlignCenter : Qt::AlignLeft;
+        return Qt::AlignCenter; // Mac: tabs are a centred segmented control
     case SH_ToolBox_SelectedPageTitleBold:
         return false;
     case SH_ScrollBar_MiddleClickAbsolutePosition:
@@ -1115,6 +1120,14 @@ QRect Style::subControlRect(ComplexControl element, const QStyleOptionComplex *o
 }
 
 //______________________________________________________________
+// Skeuopear: one-line controls are size.control_h tall (face + 1 px etch) unless their contents need more
+QSize Style::controlHeight(QSize computed, const QSize &contents)
+{
+    computed.setHeight(std::max(Tokens::sizeControlH, contents.height() + 6));
+    return computed;
+}
+
+//______________________________________________________________
 QSize Style::sizeFromContents(ContentsType element, const QStyleOption *option, const QSize &size, const QWidget *widget) const
 {
     switch (element) {
@@ -1123,15 +1136,15 @@ QSize Style::sizeFromContents(ContentsType element, const QStyleOption *option, 
     case CT_RadioButton:
         return checkBoxSizeFromContents(option, size, widget);
     case CT_LineEdit:
-        return lineEditSizeFromContents(option, size, widget);
+        return controlHeight(lineEditSizeFromContents(option, size, widget), size);
     case CT_ComboBox:
-        return comboBoxSizeFromContents(option, size, widget);
+        return controlHeight(comboBoxSizeFromContents(option, size, widget), size);
     case CT_SpinBox:
-        return spinBoxSizeFromContents(option, size, widget);
+        return controlHeight(spinBoxSizeFromContents(option, size, widget), size);
     case CT_Slider:
         return sliderSizeFromContents(option, size, widget);
     case CT_PushButton:
-        return pushButtonSizeFromContents(option, size, widget);
+        return controlHeight(pushButtonSizeFromContents(option, size, widget), size);
     case CT_ToolButton:
         return toolButtonSizeFromContents(option, size, widget);
     case CT_MenuBar:
@@ -1612,6 +1625,15 @@ void Style::drawItemText(QPainter *painter,
         flags |= Qt::AlignVCenter;
     }
 
+    // Skeuopear (pack D1 "cap"): one-line labels centred vertically put their capitals on the middle line, whole px
+    QRect textRect(rect);
+    if ((flags & Qt::AlignVCenter) && !text.contains(QLatin1Char('\n')) && !(flags & Qt::TextWordWrap)) {
+        const QFontMetricsF fm(painter->font());
+        if (rect.height() < 2 * fm.height()) {
+            textRect.translate(0, Face::capCentreOffset(QRectF(rect), fm));
+        }
+    }
+
     if (_animations->widgetEnabilityEngine().enabled()) {
         /*
          * check if painter engine is registered to WidgetEnabilityEngine, and animated
@@ -1621,12 +1643,12 @@ void Style::drawItemText(QPainter *painter,
         const void *key = painter->device();
         if (_animations->widgetEnabilityEngine().isAnimated(key, AnimationEnable)) {
             const QPalette copy(_helper->disabledPalette(palette, _animations->widgetEnabilityEngine().opacity(key, AnimationEnable)));
-            return ParentStyleClass::drawItemText(painter, rect, flags, copy, enabled, text, textRole);
+            return ParentStyleClass::drawItemText(painter, textRect, flags, copy, enabled, text, textRole);
         }
     }
 
     // fallback
-    return ParentStyleClass::drawItemText(painter, rect, flags, palette, enabled, text, textRole);
+    return ParentStyleClass::drawItemText(painter, textRect, flags, palette, enabled, text, textRole);
 }
 
 bool Style::event(QEvent *e)
@@ -2658,7 +2680,15 @@ QRect Style::tabWidgetTabContentsRect(const QStyleOption *option, const QWidget 
         }
 
     } else {
-        return insideMargin(rect, Metrics::TabWidget_MarginWidth);
+        // keep the page clear of the half of the tab bar that overlaps the pane
+        auto inner = insideMargin(rect, Metrics::TabWidget_MarginWidth);
+        const int half = tabOption->tabBarSize.height() - tabOption->tabBarSize.height() / 2;
+        if (tabOption->shape == QTabBar::RoundedNorth || tabOption->shape == QTabBar::TriangularNorth) {
+            inner.setTop(inner.top() + half);
+        } else if (tabOption->shape == QTabBar::RoundedSouth || tabOption->shape == QTabBar::TriangularSouth) {
+            inner.setBottom(inner.bottom() - half);
+        }
+        return inner;
     }
 }
 
@@ -2677,12 +2707,13 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
     switch (tabOption->shape) {
     case QTabBar::RoundedNorth:
     case QTabBar::TriangularNorth:
-        rect.adjust(0, tabBarSize.height(), 0, 0);
+        // Skeuopear: the segmented tabs sit on the pane's top edge (half in, half out), except in document mode
+        rect.adjust(0, tabOption->lineWidth == 0 ? tabBarSize.height() : tabBarSize.height() / 2, 0, 0);
         break;
 
     case QTabBar::RoundedSouth:
     case QTabBar::TriangularSouth:
-        rect.adjust(0, 0, 0, -tabBarSize.height());
+        rect.adjust(0, 0, 0, tabOption->lineWidth == 0 ? -tabBarSize.height() : -tabBarSize.height() / 2);
         break;
 
     case QTabBar::RoundedWest:
@@ -2807,8 +2838,13 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
 {
     QRect rect = option->rect;
     switch (subControl) {
-    case SC_GroupBoxFrame:
+    case SC_GroupBoxFrame: {
+        const auto groupBoxOption = qstyleoption_cast<const QStyleOptionGroupBox *>(option);
+        if (groupBoxOption && !groupBoxOption->text.isEmpty() && !(groupBoxOption->features & QStyleOptionFrame::Flat)) {
+            rect.setTop(rect.top() + groupBoxOption->fontMetrics.height() + Metrics::GroupBox_TitleMarginWidth);
+        }
         return rect;
+    }
 
     case SC_GroupBoxContents: {
         // cast option and check
@@ -2883,10 +2919,10 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
         // adjust height
         auto titleRect(rect);
         titleRect.setHeight(titleHeight);
-        titleRect.translate(0, Metrics::GroupBox_TitleMarginWidth);
+        // Skeuopear: title left-aligned above the box (Mac), no top margin
 
         // center
-        titleRect = centerRect(titleRect, titleWidth, titleHeight);
+        titleRect = QRect(titleRect.left() + Metrics::GroupBox_TitleMarginWidth, titleRect.top(), titleWidth, titleHeight);
 
         if (subControl == SC_GroupBoxCheckBox) {
             // vertical centering
@@ -4077,7 +4113,9 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
         const auto &background = palette.color(QPalette::Base);
         const auto outline(hasHighlightNeutral(widget, option, mouseOver, hasFocus) ? _helper->neutralText(palette).lighter(mouseOver || hasFocus ? 150 : 100)
                                                                                     : _helper->frameOutlineColor(palette, mouseOver, hasFocus, opacity, mode));
-        _helper->renderFrame(painter, rect, background, outline);
+        Q_UNUSED(background)
+        Q_UNUSED(outline)
+        Face::field(painter, rect, Tokens::radiusField, enabled, hasFocus);
     }
 
     return true;
@@ -4215,7 +4253,9 @@ bool Style::drawFrameGroupBoxPrimitive(const QStyleOption *option, QPainter *pai
      */
 
     painter->setClipRegion(option->rect);
-    _helper->renderFrame(painter, option->rect, background, outline);
+    Q_UNUSED(background)
+    Q_UNUSED(outline)
+    Face::groupPanel(painter, option->rect);
 
     return true;
 }
@@ -4232,6 +4272,10 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
     // do nothing if tabbar is hidden
     const bool isQtQuickControl(this->isQtQuickControl(option, widget));
     if (tabOption->tabBarSize.isEmpty() && !isQtQuickControl) {
+        return true;
+    }
+    if (tabOption->lineWidth != 0) {
+        Face::groupPanel(painter, option->rect);
         return true;
     }
 
@@ -4737,8 +4781,13 @@ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *pai
     const auto &background = palette.color(QPalette::ToolTipBase);
     const auto outline(KColorUtils::mix(palette.color(QPalette::ToolTipBase), palette.color(QPalette::ToolTipText), _helper->frameIntensityBias()));
     const bool hasAlpha(_helper->hasAlphaChannel(widget));
-
-    _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
+    Q_UNUSED(background)
+    Q_UNUSED(outline)
+    if (hasAlpha) {
+        Face::tooltipPanel(painter, option->rect);
+    } else {
+        painter->fillRect(option->rect, Tokens::tooltipBgBottom);
+    }
     return true;
 }
 
@@ -5440,7 +5489,11 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
 
     // render text
     if (hasText && textRect.isValid()) {
-        drawItemText(painter, textRect, textFlags, palette, enabled, buttonOption->text, textRole);
+        // Skeuopear (pack D1 "cap"): the capitals sit centred on the face's middle line, on a whole pixel
+        const QRect face(option->rect.left(), option->rect.top(), option->rect.width(), option->rect.height() - 1);
+        const QRect band(textRect.left(), face.top(), textRect.width(), face.height());
+        const int flags = (textFlags & ~Qt::AlignVertical_Mask) | Qt::AlignVCenter;
+        drawItemText(painter, band, flags, palette, enabled, buttonOption->text, textRole);
     }
 
     return true;
@@ -5948,6 +6001,58 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
 }
 
 //___________________________________________________________________________________
+// Skeuopear: menu shortcuts as Mac symbols in Mac order (⌃⌥⇧⌘ + key), e.g. "Ctrl+Shift+Z" → "⇧⌘Z" (pack D1).
+// Parsed with QKeySequence (NativeText), so translated modifier names work too; unknown text is left untouched.
+QString Style::macShortcutText(const QString &text)
+{
+    if (!StyleConfigData::macMenuSymbols()) {
+        return text;
+    }
+    const QKeySequence seq = QKeySequence::fromString(text, QKeySequence::NativeText);
+    if (seq.isEmpty()) {
+        return text;
+    }
+    QStringList parts;
+    for (int i = 0; i < seq.count(); ++i) {
+        const QKeyCombination combo = seq[i];
+        const Qt::KeyboardModifiers m = combo.keyboardModifiers();
+        QString out;
+        if (m & Qt::MetaModifier) {
+            out += QChar(0x2303); // ⌃ (the physical Ctrl key once keys are swapped)
+        }
+        if (m & Qt::AltModifier) {
+            out += QChar(0x2325); // ⌥
+        }
+        if (m & Qt::ShiftModifier) {
+            out += QChar(0x21E7); // ⇧
+        }
+        if (m & Qt::ControlModifier) {
+            out += QChar(0x2318); // ⌘
+        }
+        QString key = QKeySequence(combo.key()).toString(QKeySequence::NativeText);
+        switch (combo.key()) {
+        case Qt::Key_Backspace: key = QString(QChar(0x232B)); break;
+        case Qt::Key_Delete: key = QString(QChar(0x2326)); break;
+        case Qt::Key_Return: case Qt::Key_Enter: key = QString(QChar(0x21A9)); break;
+        case Qt::Key_Escape: key = QString(QChar(0x238B)); break;
+        case Qt::Key_Tab: key = QString(QChar(0x21E5)); break;
+        case Qt::Key_Left: key = QString(QChar(0x2190)); break;
+        case Qt::Key_Right: key = QString(QChar(0x2192)); break;
+        case Qt::Key_Up: key = QString(QChar(0x2191)); break;
+        case Qt::Key_Down: key = QString(QChar(0x2193)); break;
+        case Qt::Key_PageUp: key = QString(QChar(0x21DE)); break;
+        case Qt::Key_PageDown: key = QString(QChar(0x21DF)); break;
+        case Qt::Key_Home: key = QString(QChar(0x2196)); break;
+        case Qt::Key_End: key = QString(QChar(0x2198)); break;
+        case Qt::Key_Space: key = QStringLiteral("Space"); break;
+        default: break;
+        }
+        parts << out + key;
+    }
+    return parts.join(QLatin1Char(' '));
+}
+
+//___________________________________________________________________________________
 bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
     // cast option and check
@@ -6046,7 +6151,8 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
             }
         }
 
-        _helper->renderFocusRect(painter, rect, color, outlineColor, SideTop | SideBottom | SideLeft | SideRight);
+        Q_UNUSED(sides)
+        Face::menuHighlight(painter, QRectF(rect).adjusted(5, 0, -5, 0));
     }
 
     // get rect available for contents
@@ -6158,7 +6264,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
         const int tabPosition(text.indexOf(QLatin1Char('\t')));
         if (tabPosition >= 0) {
             const int textFlags(Qt::AlignVCenter | Qt::AlignRight);
-            QString accelerator(text.mid(tabPosition + 1));
+            QString accelerator(macShortcutText(text.mid(tabPosition + 1)));
             text = text.left(tabPosition);
             painter->save();
             painter->setOpacity(0.7);
@@ -6288,7 +6394,8 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter 
 
         auto contentsColor(option->state.testFlag(QStyle::State_Selected) ? palette.color(QPalette::HighlightedText) : palette.color(HighlightColor));
 
-        _helper->renderProgressBarGroove(painter, rect, contentsColor, palette.color(QPalette::Window));
+        Q_UNUSED(contentsColor)
+        Face::trackFill(painter, rect, Tokens::radiusProgress, option->state & State_Enabled);
         painter->setClipRegion(oldClipRegion);
     }
 
@@ -6300,7 +6407,8 @@ bool Style::drawProgressBarGrooveControl(const QStyleOption *option, QPainter *p
 {
     const auto &palette(option->palette);
     const auto color(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
-    _helper->renderProgressBarGroove(painter, option->rect, color, palette.color(QPalette::Window));
+    Q_UNUSED(color)
+    Face::track(painter, option->rect, Tokens::radiusProgress);
     return true;
 }
 
@@ -7237,6 +7345,24 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
     // for QtQuickControls, overlap is already accounted for in the option. Unlike in the qwidget case
     const int overlap = isQtQuickControl || isStatic ? 0 : Metrics::TabBar_TabOverlap;
 
+    // Skeuopear: document-mode tabs = Terminal grey strip (D2 look B); other tabs = one centred segmented control
+    {
+        if (tabOption->documentMode) {
+            Face::documentTab(painter, rect, selected, hovered && !selected, isLast);
+            return true;
+        }
+        if (north || south) {
+            Face::State st;
+            st.enabled = enabled;
+            st.hovered = hovered && !selected;
+            st.activeWindow = option->state & State_Active;
+            const qreal h = Tokens::sizeControlH;
+            const QRectF seg(rect.left(), std::round(rect.center().y() - h / 2.0 + 0.5), rect.width(), h);
+            Face::segment(painter, seg, Tokens::radiusTabs, (selected || down) ? Face::Kind::Selected : Face::Kind::Control, st, isFirst, isLast, !isLast);
+            return true;
+        }
+    }
+
     // adjust rect and define corners based on tabbar orientation
     Corners corners;
     switch (tabOption->shape) {
@@ -8069,7 +8195,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
         const auto grooveColor(_helper->alphaColor(palette.color(QPalette::WindowText), 0.2));
 
         if (!enabled) {
-            _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
+            Face::track(painter, grooveRect, Tokens::radiusSliderTrack);
         } else {
             const bool upsideDown(sliderOption->upsideDown);
 
@@ -8088,9 +8214,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
                 }
 
                 // Background
-                _helper->renderSliderGroove(painter, leftRect.united(rightRect), grooveColor, palette.color(QPalette::Window));
+                Face::track(painter, leftRect.united(rightRect), Tokens::radiusSliderTrack);
                 // Fill
-                _helper->renderSliderGroove(painter, upsideDown ? rightRect : leftRect, highlight, palette.color(QPalette::Window));
+                Face::trackFill(painter, upsideDown ? rightRect : leftRect, Tokens::radiusSliderTrack, enabled);
 
             } else {
                 auto topRect(grooveRect);
@@ -8099,9 +8225,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
                 bottomRect.setTop(handleRect.top() + Metrics::Slider_ControlThickness / 2);
 
                 // Background
-                _helper->renderSliderGroove(painter, topRect.united(bottomRect), grooveColor, palette.color(QPalette::Window));
+                Face::track(painter, topRect.united(bottomRect), Tokens::radiusSliderTrack);
                 // Fill
-                _helper->renderSliderGroove(painter, upsideDown ? bottomRect : topRect, highlight, palette.color(QPalette::Window));
+                Face::trackFill(painter, upsideDown ? bottomRect : topRect, Tokens::radiusSliderTrack, enabled);
             }
         }
     }

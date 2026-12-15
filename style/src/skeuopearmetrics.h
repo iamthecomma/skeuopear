@@ -47,7 +47,7 @@ struct Metrics {
     static constexpr int Layout_DefaultSpacing = 6;
 
     // line editors
-    static constexpr int LineEdit_FrameWidth = 6;
+    static constexpr int LineEdit_FrameWidth = 3;
 
     // menu items
     static constexpr int Menu_FrameWidth = 0;
@@ -60,7 +60,7 @@ struct Metrics {
     static constexpr int MenuItem_TextLeftMargin = 8;
 
     // combobox
-    static constexpr int ComboBox_FrameWidth = 6;
+    static constexpr int ComboBox_FrameWidth = 3;
     static constexpr int ComboBox_ItemMarginWidth = 3;
 
     // spinbox
@@ -94,7 +94,7 @@ struct Metrics {
     static constexpr int MenuBarItem_MarginHeight = 6;
 
     // scrollbars
-    static constexpr int ScrollBar_Extend = 21;
+    static constexpr int ScrollBar_Extend = 15;
     static constexpr int ScrollBar_SliderWidth = 8;
     static constexpr int ScrollBar_MinSliderHeight = 20;
     static constexpr int ScrollBar_NoButtonHeight = 3;
@@ -113,7 +113,7 @@ struct Metrics {
 
     // progressbars
     static constexpr int ProgressBar_BusyIndicatorSize = 14;
-    static constexpr int ProgressBar_Thickness = 6;
+    static constexpr int ProgressBar_Thickness = 9;
     static constexpr int ProgressBar_ItemSpacing = 4;
 
     // mdi title bar
@@ -122,8 +122,8 @@ struct Metrics {
     // sliders
     static constexpr int Slider_TickLength = 8;
     static constexpr int Slider_TickMarginWidth = 2;
-    static constexpr int Slider_GrooveThickness = 6;
-    static constexpr int Slider_ControlThickness = 20;
+    static constexpr int Slider_GrooveThickness = 5;
+    static constexpr int Slider_ControlThickness = 17;
 
     // tabbar
     static constexpr int TabBar_TabMarginHeight = 4;

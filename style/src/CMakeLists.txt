@@ -51,6 +51,7 @@ set(skeuopear_PART_SRCS
     skeuopeartileset.cpp
     skeuopearwindowmanager.cpp
     common/skeuopearboxshadowrenderer.cpp
+    skeuopearface.cpp
     skeuopeartoolsareamanager.cpp
 )
 
