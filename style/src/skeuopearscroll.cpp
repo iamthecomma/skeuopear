@@ -102,9 +102,11 @@ struct ScrollManager::Area {
     QTimer *gap = nullptr;
     double lastSet[2] = {0, 0};
     bool dolphin = false;
-    // an item view's own scroll modes before we forced ScrollPerPixel: put back on unpolish (style change)
+    // an item view's own scroll modes before we forced ScrollPerPixel: put back on unpolish (style change).
+    // followedStyle: the mode was the style's hint (taken as never set by the app) → reset, so the next style's hint applies
     bool modesForced = false;
     QAbstractItemView::ScrollMode oldMode[2] = {QAbstractItemView::ScrollPerItem, QAbstractItemView::ScrollPerItem};
+    bool followedStyle[2] = {false, false};
     explicit Area(const skeuoscroll::Params *p)
         : scroller(p)
     {
@@ -194,8 +196,21 @@ void ScrollManager::unregisterWidget(QWidget *w)
         if (it.value()->area == w) {
             Area *a = it.value();
             if (auto iv = qobject_cast<QAbstractItemView *>(w); iv && a->modesForced) { // unpolish only, not on destroy
-                iv->setHorizontalScrollMode(a->oldMode[0]);
-                iv->setVerticalScrollMode(a->oldMode[1]);
+                // RVH: an axis the app changed after we forced it is the app's own now: left alone. setXScrollMode() marks
+                // the mode as the app's (Qt then ignores later style hints), so a mode that was only the style's hint is
+                // reset instead of set: Qt's StyleChange re-reads the next style's hint.
+                if (iv->horizontalScrollMode() == QAbstractItemView::ScrollPerPixel) {
+                    if (a->followedStyle[0])
+                        iv->resetHorizontalScrollMode();
+                    else
+                        iv->setHorizontalScrollMode(a->oldMode[0]);
+                }
+                if (iv->verticalScrollMode() == QAbstractItemView::ScrollPerPixel) {
+                    if (a->followedStyle[1])
+                        iv->resetVerticalScrollMode();
+                    else
+                        iv->setVerticalScrollMode(a->oldMode[1]);
+                }
             }
             forget(it.key());
             return;
@@ -232,6 +247,9 @@ void ScrollManager::addArea(QAbstractScrollArea *area)
         a->modesForced = true;
         a->oldMode[0] = iv->horizontalScrollMode();
         a->oldMode[1] = iv->verticalScrollMode();
+        const auto hint = QAbstractItemView::ScrollMode(iv->style()->styleHint(QStyle::SH_ItemView_ScrollMode, nullptr, iv));
+        a->followedStyle[0] = a->oldMode[0] == hint;
+        a->followedStyle[1] = a->oldMode[1] == hint;
         iv->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
         iv->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     }

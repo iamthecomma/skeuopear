@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-FileCopyrightText: 2026 Skeuopear contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-# run_gallery.sh <Style> <out.png> — offscreen gallery with a fresh config (never the user's): Skeuopear colours + Ubuntu.
+# run_gallery.sh <Style> <out.png> — (SCRIPT=<other .py> runs that instead of gallery.py, same fresh config) offscreen gallery with a fresh config (never the user's): Skeuopear colours + Ubuntu.
 set -eu
 source "$(dirname "$0")/../../tests/lib/own-scope.sh"; own_scope "$@"  # own scope, stopped on exit: no leftover daemons
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
@@ -14,4 +14,4 @@ mkdir -p "$cfg/data/color-schemes"; ln -s "$FONTS" "$cfg/data/fonts"; cp "$REPO/
   echo "[Icons]"; echo "Theme=breeze-dark"; echo "[KDE]"; echo "widgetStyle=$1"
   sed -n '/^\[Colors:/,$p' "$REPO/style/data/SkeuopearDark.colors"; } > "$cfg/kdeglobals"
 XDG_CONFIG_HOME=$cfg XDG_DATA_HOME=$cfg/data QT_PLUGIN_PATH=$PREFIX/lib64/qt6/plugins QT_QPA_PLATFORM=offscreen \
-  QT_QPA_PLATFORMTHEME=${THEME-kde} QT_STYLE_OVERRIDE=$1 QT_SCALE_FACTOR=${SCALE:-1} dbus-run-session -- ${WRAP:-} python3 "$HERE/gallery.py" "$2"
+  QT_QPA_PLATFORMTHEME=${THEME-kde} QT_STYLE_OVERRIDE=$1 QT_SCALE_FACTOR=${SCALE:-1} dbus-run-session -- ${WRAP:-} python3 "${SCRIPT:-$HERE/gallery.py}" "$2"

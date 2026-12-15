@@ -8,6 +8,8 @@ four corners are compared (equal = no channel moves > 2):
   deleted; 12/0 live must DIFFER (the setting reaches open windows). Every live transition is run three ways
   (R2F): both keys with ONE notify, each key with its own notify (TWO, what users do), and a plain file edit (no
   notify). Failures log each corner's largest channel difference. Exit = number of failed checks; OUT/corners.txt.
+  MAXIMISED=1 (RVH): a maximised window stays open behind, through every change: its screen corners must not move (flush,
+  no corners), and once un-maximised with 12/0 set it must match a fresh 12/0 window at the same place.
 Kills only what it started (S2)."""
 import os, subprocess, sys, time
 from PIL import Image, ImageChops
@@ -29,6 +31,10 @@ def corners(name):
     time.sleep(SETTLE); p = f"{OUT}/{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB"); s = 28
     boxes = [(X - 4, Y - 4), (X + W - s + 4, Y - 4), (X - 4, Y + H - s + 4), (X + W - s + 4, Y + H - s + 4)]
     return [im.crop((x, y, x + s, y + s)) for x, y in boxes]
+def screen_corners(name):
+    time.sleep(SETTLE); p = f"{OUT}/{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB"); s = 28
+    return [im.crop((x, y, x + s, y + s)) for x, y in ((0, 0), (1440 - s, 0), (0, 900 - s), (1440 - s, 900 - s))]
+MAX = os.environ.get("MAXIMISED") == "1"
 def diffs(a, b): return [max(c[1] for c in ImageChops.difference(i, j).getextrema()) for i, j in zip(a, b)]
 def same(a, b): return all(d <= 2 for d in diffs(a, b))
 log = []; bad = 0
@@ -42,6 +48,10 @@ time.sleep(2)
 spawn(PY, f"{HERE}/backdrop.py"); time.sleep(2.5)
 js('for (const w of workspace.windowList()) if (w.caption == "backdrop") { w.keepBelow = true; w.frameGeometry = {x:0, y:0, width:1440, height:900}; }')
 check("no skeuopearrc at start", not os.path.exists(RC))
+if MAX:
+    m = spawn(PY, f"{HERE}/testwin.py", "Corners M", "560", "360", "#5aa4fb"); time.sleep(2.5)
+    js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(true, true); }')
+    mbase = screen_corners("m-max-nofile")
 a = spawn(PY, f"{HERE}/testwin.py", "Corners A", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners A")
 base = corners("c-nofile")
 write("4", "4"); same_chk("4/4 written == no file (default 4/4)", base, corners("c-4-4"))
@@ -55,9 +65,19 @@ for mode in ("one", "two", "plain"):
         tag = junk or "empty"
         write(junk, junk); same_chk(f"<{mode}> junk {junk!r} == recipe default", base, corners(f"c-{mode}-junk-{tag}"))
         write("12", "0"); same_chk(f"<{mode}> [{tag}] 12/0 again", c12, corners(f"c-{mode}-pre-{tag}"))
+    if MAX:
+        same_chk(f"<{mode}> maximised window's screen corners unchanged (12/0 now)", mbase, screen_corners(f"m-max-{mode}"))
 MODE[0] = "two"
 write("12", "0"); time.sleep(1)
 a.terminate(); a.wait(); time.sleep(1)
+if MAX:   # un-maximise the window that lived through every change; a fresh 12/0 window at the same place is the reference
+    js('for (const w of workspace.windowList()) if (w.caption == "Corners M") { w.setMaximize(false, false); }'); time.sleep(1)
+    place("Corners M"); cm = corners("m-unmax-12-0")
+    m.terminate(); m.wait(); time.sleep(1)
+    n = spawn(PY, f"{HERE}/testwin.py", "Corners N", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners N")
+    cn = corners("m-fresh-12-0"); same_chk("un-maximised after all changes == fresh 12/0 window", cn, cm)
+    check("  ... and that is not the default 4/4", not same(base, cn))
+    n.terminate(); n.wait(); time.sleep(1)
 os.remove(RC); check("file deleted", not os.path.exists(RC))
 spawn(PY, f"{HERE}/testwin.py", "Corners B", "560", "360", "#5aa4fb"); time.sleep(2.5); place("Corners B")
 check("fresh window after the file was deleted == default", same(base, corners("c-deleted")))

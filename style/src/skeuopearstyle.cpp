@@ -3964,9 +3964,21 @@ QSize Style::tabWidgetSizeFromContents(const QStyleOption *option, const QSize &
 //______________________________________________________________
 // Document-mode tabs are the Terminal grey strip, except inside a dialog: KPageDialog's tabbed face (Dolphin
 // Properties and other KDE dialogs) is a segmented control there, like the user's mod (R2DO-spec "Dialogs", R2F).
+static bool inDialog(const QWidget *widget)
+{
+    return widget && widget->window() && widget->window()->inherits("QDialog");
+}
+
 static bool stripTabs(const QStyleOptionTab *tab, const QWidget *widget)
 {
-    return tab && tab->documentMode && !(widget && widget->window() && widget->window()->inherits("QDialog"));
+    return tab && tab->documentMode && !inDialog(widget);
+}
+
+// The mod's segmented look (blue selected segment, bold labels) is for dialogs only (RVH): main-window tab bars keep the
+// grey selected segment and regular labels they had in run2 (gallery goldens, apps' own tab bars).
+static bool accentTabs(const QStyleOptionTab *tab, const QWidget *widget)
+{
+    return tab && inDialog(widget);
 }
 
 QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
@@ -4013,7 +4025,7 @@ QSize Style::tabBarTabSizeFromContents(const QStyleOption *option, const QSize &
 
     } else {
         size.rwidth() += widthIncrement;
-        if (hasText && !stripTabs(tabOption, widget)) { // segmented tabs draw their labels bold: room for the wider text
+        if (hasText && accentTabs(tabOption, widget)) { // dialog segmented tabs draw their labels bold: room for the wider text
             QFont bold = widget ? widget->font() : QApplication::font();
             bold.setBold(true);
             const QString text = QString(tabOption->text).remove(QLatin1Char('&'));
@@ -7441,9 +7453,11 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
         qreal segBaseline = -1;
         const QFont plainFont = painter->font(); // put back after the bold label (pss saves only for vertical tabs)
         if (!stripTabs(tab, widget) && !verticalTabs && !tab->text.isEmpty()) {
-            QFont bold = painter->font(); // segmented tab labels are bold (the user's mod, R2DO-spec "Dialogs")
-            bold.setBold(true);
-            painter->setFont(bold);
+            if (accentTabs(tab, widget)) { // dialog segmented tab labels are bold (the user's mod, R2DO-spec "Dialogs")
+                QFont bold = painter->font();
+                bold.setBold(true);
+                painter->setFont(bold);
+            }
             const QFontMetricsF fm(painter->font());
             const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : 1.0;
             const qreal h = Tokens::sizeControlH;
@@ -7473,7 +7487,7 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
             const QFontMetricsF fm(painter->font());
             const QPalette::ColorRole role = widget ? widget->foregroundRole() : QPalette::WindowText;
             const QPen oldPen = painter->pen();
-            if (tab->state & State_Selected) // white on the blue selected segment
+            if ((tab->state & State_Selected) && accentTabs(tab, widget)) // white on the blue selected segment
                 painter->setPen(QPen(Face::textColor(Face::Kind::Default, tab->state & State_Enabled), oldPen.widthF()));
             else
                 painter->setPen(QPen(labelPalette.brush(role), oldPen.widthF()));
@@ -7664,9 +7678,10 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
             st.activeWindow = option->state & State_Active;
             const qreal h = Tokens::sizeControlH;
             const QRectF seg(rect.left(), std::round(rect.center().y() - h / 2.0 + 0.5), rect.width(), h);
-            // the user's Mountain Lion mod (R2DO-spec "Dialogs"): the selected segment is the blue accent face, like the
-            // default button; labels bold (drawTabBarTabLabelControl, width in tabBarTabSizeFromContents)
-            Face::segment(painter, seg, Tokens::radiusTabs, (selected || down) ? Face::Kind::Default : Face::Kind::Control, st, isFirst, isLast, !isLast);
+            // the user's Mountain Lion mod (R2DO-spec "Dialogs"): in a dialog the selected segment is the blue accent face,
+            // like the default button; labels bold (drawTabBarTabLabelControl, width in tabBarTabSizeFromContents).
+            // Main-window tab bars keep the grey selected segment (RVH).
+            Face::segment(painter, seg, Tokens::radiusTabs, (selected || down) ? (accentTabs(tabOption, widget) ? Face::Kind::Default : Face::Kind::Selected) : Face::Kind::Control, st, isFirst, isLast, !isLast);
             return true;
         }
     }
