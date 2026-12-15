@@ -34,6 +34,14 @@ class Zoom {
         w.windowFrameGeometryChanged.connect(this.changed.bind(this));
         w.windowMaximizedStateAboutToChange.connect(this.maxAbout.bind(this));
         w.windowFullScreenChanged.connect(this.fsChanged.bind(this));
+        // un-full-screen: KWin first reports a stale expanded size (full screen frame + shadow), then the real one; re-fit
+        // the running animation from where the frame is drawn now (R1G3 fsdbg3: title bar cut for the first third)
+        if (w.windowExpandedGeometryChanged) w.windowExpandedGeometryChanged.connect(w => {
+            if (!w.zoomAnim || w.zoomRefit || !w.zoomTo) return;
+            w.zoomRefit = true; console.log("r1g_zoom: refit on expandedGeometry " + JSON.stringify([w.expandedGeometry.width, w.expandedGeometry.height]));
+            this.changed(w, w.zoomFrom, true); w.zoomRefit = false;
+        });
+        else console.log("r1g_zoom: no windowExpandedGeometryChanged signal");
     }
 
     maxAbout(w) {
@@ -81,10 +89,10 @@ class Zoom {
         return s;
     }
 
-    changed(w, old) {
+    changed(w, old, refit) {
         const N = w.geometry;
         if (w.zoomUser || !w.visible || w.minimized || old.width < 2 || old.height < 2) return;
-        if (Math.abs(N.width - old.width) < 2 && Math.abs(N.height - old.height) < 2) return; // moves only
+        if (!refit && Math.abs(N.width - old.width) < 2 && Math.abs(N.height - old.height) < 2) return; // moves only
         if (!w.normalWindow && !w.dialog) return;
         // an animation already running: restart it from where the frame is drawn now
         let from = { x: old.x, y: old.y, width: old.width, height: old.height };
