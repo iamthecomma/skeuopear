@@ -1,0 +1,6 @@
+# Skeuopear frame as the window decoration (recipe "skeuopear" from /usr/share/skeuopear/frame/recipes), Mac button order.
+[org.kde.kdecoration2]
+library=org.kde.skeuopear
+theme=
+ButtonsOnLeft=XIA
+ButtonsOnRight=

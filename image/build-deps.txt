@@ -1,13 +1,31 @@
-# Fedora packages the C++ build stage installs (only when image/components.txt lists something).
+# Fedora -devel packages the C++ build stage installs ON TOP OF THE BASE IMAGE (only when image/components.txt lists
+# something). The stage fails if installing them would change a Qt/KF6/KDecoration/KWin/Plasma/Wayland package of the base.
 cmake
 ninja-build
 gcc-c++
 extra-cmake-modules
 qt6-qtbase-devel
+qt6-qtbase-private-devel
 qt6-qtdeclarative-devel
+qt6-qtwayland-devel
+qt6-qtsvg-devel
+kdecoration-devel
 kf6-kconfig-devel
 kf6-kcoreaddons-devel
-kf6-ki18n-devel
+kf6-kguiaddons-devel
+kf6-kiconthemes-devel
+kf6-kwindowsystem-devel
 kf6-kcolorscheme-devel
-kdecoration-devel
-kwin-devel
+kf6-frameworkintegration-devel
+kf6-kio-devel
+kf6-kservice-devel
+kf6-kglobalaccel-devel
+kf6-krunner-devel
+kf6-kdbusaddons-devel
+kf6-knotifications-devel
+kf6-ki18n-devel
+kf6-kcrash-devel
+layer-shell-qt-devel
+plasma-wayland-protocols-devel
+wayland-devel
+libevdev-devel

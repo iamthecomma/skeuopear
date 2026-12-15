@@ -1,0 +1,9 @@
+[Unit]
+Description=Skeuopear: watch gtkconfig's GTK 3 title-bar assets
+
+[Path]
+PathChanged=%h/.config/gtk-3.0/assets
+Unit=skeuopear-gtk4-assets.service
+
+[Install]
+WantedBy=default.target
