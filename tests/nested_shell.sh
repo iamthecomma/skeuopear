@@ -16,7 +16,7 @@ unset DISPLAY XAUTHORITY
 export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland
 dbus-update-activation-environment WAYLAND_DISPLAY="$SOCK" XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 2>/dev/null
 KWIN=/usr/libexec/skeuopear-test/kwin_wayland; [ -x "$KWIN" ] || KWIN=$(command -v kwin_wayland)
-export QT_FORCE_STDERR_LOGGING=1
+export QT_FORCE_STDERR_LOGGING=1 LP_NUM_THREADS=2   # llvmpipe: few render threads (each GL client spawns its own)
 note() { echo "$1" | tee -a "$OUT/shell-checks.txt"; }
 : > "$OUT/shell-checks.txt"
 note "home=$HOME config files before: $(find "$HOME/.config" -type f 2>/dev/null | wc -l)"
@@ -86,7 +86,7 @@ shot spotlight.png
 timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle >/dev/null 2>&1; sleep 1
 GREET=/usr/libexec/kscreenlocker_greet
 if [ -x "$GREET" ]; then
-  "$GREET" --testing >"$OUT/greeter.log" 2>&1 & GR=$!; sleep 8; shot lock.png; kill -9 $GR 2>/dev/null
+  QSG_RENDER_LOOP=basic "$GREET" --testing >"$OUT/greeter.log" 2>&1 & GR=$!; sleep 8; shot lock.png; kill -9 $GR 2>/dev/null
 else note "no $GREET"; fi
 # script errors: QML/JS errors from plasmashell (layout script, widgets) and KWin scripts/effects
 pat='(TypeError|ReferenceError|SyntaxError|is not a function|is not defined|Error during|script error|Script error|qml: .*[Ee]rror|\.qml:[0-9]+:.*[Ee]rror|\.js:[0-9]+)'
