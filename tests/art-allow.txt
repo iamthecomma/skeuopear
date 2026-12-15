@@ -4,7 +4,7 @@ b4cdc9b4d61569c83d80579527c5a94aa852276b6573450b2213e0a05d2f850a  shell/dock/art
 9bc4b61d695bfd37c615ccd585682e4ac0335c91e07bc2f2464c9d86e17b4877  shell/dock/art/trash-full.svg
 d942a3c7f5e4f2622e2917dae5db1a051737dbb85a0feb696ad736355ba8db4e  tests/golden/buttons.png
 829fe8c5f26dc158a2f516647a74cb584830ae87c44f088379127c394952aceb  tests/golden/inputs.png
-7cdb6538031962b02cbf973bb32cb074b2c64642b0911418148ea90661e93b3d  tests/golden/views.png
+c4ee2ffcaafa7c3ef2ddd3a0f7adeceaf5b325aeb8d7d947c2558bdeb55d4a90  tests/golden/views.png
 289de52a94490452415c1357f71fe1e0e4c31f977d14c85dbe3655a97e7daffd  tests/integration/r1k2/theme-standin/Skeuopear/gtk-3.0/assets/close-active.svg
 289de52a94490452415c1357f71fe1e0e4c31f977d14c85dbe3655a97e7daffd  tests/integration/r1k2/theme-standin/Skeuopear/gtk-3.0/assets/close-backdrop-active.svg
 e4070ac29a6f2aac21274df26c03844b49af9f703753b32de2c93dad55a90a6f  tests/integration/r1k2/theme-standin/Skeuopear/gtk-3.0/assets/close-backdrop-hover.svg
