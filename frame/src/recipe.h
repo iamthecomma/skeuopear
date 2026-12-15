@@ -16,6 +16,8 @@
 #include <array>
 #include <memory>
 
+class QTimer;
+
 namespace Skeuopear
 {
 
@@ -95,8 +97,9 @@ struct Recipe {
 // The frame outline with the recipe's four corners.
 QPainterPath framePath(const QRectF &r, const std::array<Corner, 4> &c);
 
-// Emits changed() when skeuopearrc [Frame] changes through KConfig (kwriteconfig6 --notify, Settings): open frames
-// then take currentRecipe() again. Plain file edits reach new frames (mtime check in currentRecipe()).
+// Emits changed() when the corner radii in ~/.config/skeuopearrc [Frame] change, through KConfig (kwriteconfig6
+// --notify, Settings) or a plain file edit; back-to-back writes give one changed(). Open frames then take
+// currentRecipe() again.
 class UserSettings : public QObject
 {
     Q_OBJECT
@@ -107,7 +110,10 @@ Q_SIGNALS:
 
 private:
     UserSettings();
+    void check();
     KConfigWatcher::Ptr m_watcher;
+    QTimer *m_settle = nullptr;
+    qreal m_top = -1, m_bottom = -1; // last radii seen (-1 = the recipe's own)
 };
 
 // Name or path from $SKEUOPEAR_FRAME_RECIPE, else skeuopear/frame.json {"recipe": ...} (~/.config wins over

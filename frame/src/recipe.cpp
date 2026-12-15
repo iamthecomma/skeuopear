@@ -11,8 +11,10 @@
 #include <QLoggingCategory>
 #include <KConfigGroup>
 #include <KConfigWatcher>
+#include <KDirWatch>
 #include <KSharedConfig>
 #include <QStandardPaths>
+#include <QTimer>
 #include <algorithm>
 #include <cmath>
 
@@ -351,11 +353,16 @@ static KSharedConfig::Ptr userConfig()
     return cfg;
 }
 
+static QString userConfigPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopearrc");
+}
+
 static UserCorners userCorners()
 {
     // a plain edit (no KConfig notify) is picked up by the file's mtime
     static QDateTime seen;
-    const QDateTime m = QFileInfo(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopearrc")).lastModified();
+    const QDateTime m = QFileInfo(userConfigPath()).lastModified();
     if (m != seen) {
         seen = m;
         userConfig()->reparseConfiguration();
@@ -394,13 +401,42 @@ UserSettings *UserSettings::self()
     return s;
 }
 
+// Two routes, one check: KConfig's notify (kwriteconfig6 --notify, Settings) and the file itself. The notify alone was
+// not enough (RVD, R2F: 4 of 25 live changes never reached open windows): a kwriteconfig6 that exits right after its
+// D-Bus signal can lose it, and two writes (Top, then Bottom) each notify. Both routes restart one short timer; the
+// check then re-reads the file and emits changed() only when the radii really differ from the last ones seen. A plain
+// file edit (no notify) now reaches open windows too.
 UserSettings::UserSettings()
 {
+    const UserCorners u = userCorners();
+    m_top = u.top;
+    m_bottom = u.bottom;
+    m_settle = new QTimer(this);
+    m_settle->setSingleShot(true);
+    m_settle->setInterval(60); // coalesces back-to-back writes (Top + Bottom) into one change
+    connect(m_settle, &QTimer::timeout, this, &UserSettings::check);
     m_watcher = KConfigWatcher::create(userConfig());
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
         if (group.name() == QLatin1String("Frame"))
-            Q_EMIT changed();
+            m_settle->start();
     });
+    auto *files = new KDirWatch(this); // KConfig saves by rename: KDirWatch follows the path, not the old inode
+    files->addFile(userConfigPath());
+    connect(files, &KDirWatch::dirty, m_settle, qOverload<>(&QTimer::start));
+    connect(files, &KDirWatch::created, m_settle, qOverload<>(&QTimer::start));
+    connect(files, &KDirWatch::deleted, m_settle, qOverload<>(&QTimer::start));
+}
+
+void UserSettings::check()
+{
+    userConfig()->reparseConfiguration();
+    const UserCorners u = userCorners();
+    if (u.top == m_top && u.bottom == m_bottom)
+        return;
+    qCInfo(SKF) << "user corner radii" << u.top << u.bottom << "(-1 = the recipe's own)";
+    m_top = u.top;
+    m_bottom = u.bottom;
+    Q_EMIT changed();
 }
 
 // skeuopear/frame.json along the config cascade (ARCHITECTURE principle 3): $XDG_CONFIG_DIRS (/etc/xdg) first,

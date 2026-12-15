@@ -18,6 +18,12 @@ mkdir -p "$cfg/data"; ln -s "$FONTS" "$cfg/data/fonts"
 if [ -d "$GTKCFG/gtk-3.0" ]; then cp -r "$GTKCFG/gtk-3.0" "$cfg/"; printf "[Settings]\ngtk-application-prefer-dark-theme=true\n" >> "$cfg/gtk-3.0/settings.ini"; fi
 export XDG_DATA_HOME=$cfg/data XDG_CONFIG_HOME=$cfg VARIANT=$v QT_PLUGIN_PATH=$PREFIX/lib64/qt6/plugins
 export SKEUOPEAR_FRAME_RECIPES_DIR="$REPO/frame/recipes" SKEUOPEAR_FRAME_RECIPE=$v
+# FRAME_ETC=<recipe> (R2F): no $SKEUOPEAR_FRAME_RECIPE; the choice comes only from a system frame.json in
+# $XDG_CONFIG_DIRS (a temp stand-in for /etc/xdg), so the cascade is what picks it.
+if [ -n "${FRAME_ETC:-}" ]; then
+  mkdir -p "$cfg/etc/skeuopear"; printf '{"recipe": "%s"}\n' "$FRAME_ETC" > "$cfg/etc/skeuopear/frame.json"
+  unset SKEUOPEAR_FRAME_RECIPE; export XDG_CONFIG_DIRS=$cfg/etc
+fi
 export SKEUOPEAR_FRAME_TIMING=1 SKEUOPEAR_FRAME_DUMP=$out SOCK=r1d-$$ KWIN_LOG=$out/kwin.log
 dbus-run-session -- bash -c '
   QT_FORCE_STDERR_LOGGING=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width 1440 --height 900 \
