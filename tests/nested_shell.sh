@@ -3,7 +3,8 @@
 # start with an empty home; plasmashell builds the layout from the default global theme (Skeuopear's contents/layouts);
 # the session units (Dock, desktop icons, Spotlight) are started the way systemd would (their ExecCondition, then
 # ExecStart; no systemd user manager in a container); Spotlight is opened over D-Bus; the stock greeter runs in
-# --testing mode. Screenshots: desktop.png, spotlight.png, lock.png. Report: shell-checks.txt, layout.json, logs.
+# --testing mode; Dolphin opens the home folder (R2N: our icons for folders and file types, beside the top bar and Dock).
+# Screenshots: desktop.png, spotlight.png, dolphin.png, lock.png. Report: shell-checks.txt, layout.json, logs.
 #   run as the test user inside the image:  nested_shell.sh OUTDIR
 # Exit 1 = the layout is not ours (not one top panel / a bottom panel / no marker), a unit's gate stayed closed or its
 # program died, or plasmashell/KWin logged a script error.
@@ -64,6 +65,12 @@ grep -q "^FAIL layout" "$OUT/shell-checks.txt" && fail=1
 m=$(kreadconfig6 --file skeuopearrc --group Shell --key Layout)
 note "marker skeuopearrc [Shell] Layout=${m:-<none>}"; [ "$m" = skeuopear ] || fail=1
 note "global theme: $(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage) · Meta+Space default: $(kreadconfig6 --file kglobalshortcutsrc --group skeuopear-search --key toggle)"
+# a few files so the desktop and Dolphin show folder and file-type icons (empty files: the type comes from the name)
+mkdir -p "$HOME"/{Desktop,Documents,Downloads,Music,Pictures,Videos}
+for f in Desktop/Notes.txt Desktop/Report.pdf Desktop/Archive.zip Desktop/Photos Notes.txt Report.pdf Photo.png Song.mp3 \
+         Movie.mkv Archive.zip Sheet.ods Script.sh Page.html Disk.iso; do
+  case $f in Desktop/Photos) mkdir -p "$HOME/$f" ;; *) : > "$HOME/$f" ;; esac
+done
 # the session units, as systemd would run them
 PIDS=()
 for u in skeuopear-dock skeuopear-desktop skeuopear-search; do
@@ -84,6 +91,10 @@ note "Spotlight Toggle over D-Bus: ${r:-ok}"; sleep 3
 timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Query "Konsole" >/dev/null 2>&1; sleep 3
 shot spotlight.png
 timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle >/dev/null 2>&1; sleep 1
+if command -v dolphin >/dev/null; then
+  dolphin --new-window "$HOME" >"$OUT/dolphin.log" 2>&1 & DP=$!; sleep 8; shot dolphin.png
+  kill "$DP" 2>/dev/null; sleep 1; kill -9 "$DP" 2>/dev/null
+else note "no dolphin"; fi
 GREET=/usr/libexec/kscreenlocker_greet
 if [ -x "$GREET" ]; then
   QSG_RENDER_LOOP=basic "$GREET" --testing >"$OUT/greeter.log" 2>&1 & GR=$!; sleep 8; shot lock.png; kill -9 $GR 2>/dev/null
