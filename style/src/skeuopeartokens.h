@@ -69,6 +69,7 @@ namespace Skeuopear::Tokens
     inline const QColor terminalTabDivider = QColor(38, 38, 38, 255);
     inline const QColor terminalTabTextDim = QColor(154, 154, 154, 255);
     inline constexpr qreal terminalPad = 10.0;
+    inline const QColor terminalTextBold = QColor(255, 255, 255, 255);
     inline const QColor sidebarIcon = QColor(159, 183, 220, 255);
     inline const QColor popupBg = QColor(36, 36, 36, 255);
     inline const QColor popupEdge = QColor(4, 4, 4, 255);
