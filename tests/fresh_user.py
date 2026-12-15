@@ -10,6 +10,10 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   Session (R2L): the default global theme's desktop layout (top bar only, plain desktop, marker), the Dock / desktop
   icons / Spotlight user units enabled for plasma-workspace.target, and their gate (skeuopear-shell active): closed for
   a new user before the layout ran, open after the marker, closed again when the user picked another global theme.
+  Icons (R2N): theme Skeuopear (inherits breeze-dark), every name of every approved icon (vendored picks, /repo) is in
+  it, scalable drawings also as PNG at 16-256 px + @2x of the right pixel size, symbolic ones SVG only, our own top-bar
+  glyph at 16/22/24; KIconLoader as the new user (kiconfinder6) finds approved names in Skeuopear and a name we do not
+  draw in breeze-dark (the only fallback).
 """
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -186,6 +190,76 @@ tray["plasma_style_network_elements"] = pn.read_text().count('<g id="network-') 
 session["tray"] = tray
 if not all(v for k, v in tray.items() if k != "icon_theme") or not ith:
     bad.append(f"tray: grey placeholders not what a new user gets: {tray}")
-print(json.dumps({"session": session, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
+ICONS = Path("/usr/share/icons/Skeuopear")
+icons = {}
+
+
+def png_px(f: Path) -> tuple[int, int]:
+    b = f.read_bytes()[:24]
+    return (int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")) if b[:8] == b"\x89PNG\r\n\x1a\n" else (0, 0)
+
+
+idx = ICONS / "index.theme"
+if not idx.is_file():
+    bad.append(f"{idx} missing")
+else:
+    import configparser, re as _re
+    cp = configparser.ConfigParser(interpolation=None, strict=False); cp.optionxform = str
+    cp.read_string(idx.read_text())
+    head = cp["Icon Theme"]
+    dirs = [d for d in head.get("Directories", "").split(",") if d]
+    if not head.get("Inherits", "").startswith("breeze-dark"):
+        bad.append(f"icons: Inherits={head.get('Inherits')!r}, want breeze-dark first (the only fallback)")
+    if not Path("/usr/share/icons/breeze-dark/index.theme").is_file():
+        bad.append("icons: breeze-dark (the fallback) is not in the image")
+    nodir = [d for d in dirs if not (ICONS / d).is_dir() or d not in cp]
+    if nodir:
+        bad.append(f"icons: Directories without a folder or section: {nodir[:5]}")
+    have = {}
+    for f in ICONS.glob("*/*/*"):
+        if f.suffix in (".png", ".svg"):
+            have.setdefault(f.stem, set()).add(f.parent.relative_to(ICONS).as_posix())
+    man_d = json.loads(Path("/repo/generators/vendor/picks/drafts/manifest.json").read_text())
+    rev = json.loads(Path("/repo/generators/vendor/picks/selection/review.json").read_text())["items"]
+    approved = [q for q in man_d["parts"] if q["kind"] == "icons" and rev.get(q["key"], {}).get("status") == "approve"]
+    names = sorted({n for q in approved for n in q["names"]})
+    absent = [n for n in names if n not in have]
+    if absent:
+        bad.append(f"icons: {len(absent)} approved names not in the theme: {absent[:8]}")
+    sizes = {**{f"{n}": n for n in (16, 22, 24, 32, 48, 64, 128, 256)}, **{f"{n}@2x": 2 * n for n in (16, 22, 24, 32, 48, 64, 128)}}
+    wrong, scal = [], 0
+    for svg in sorted(ICONS.glob("*/scalable/*.svg")):
+        scal += 1
+        c = svg.parent.parent.name
+        for sub, px in sizes.items():
+            got = ICONS / c / sub / f"{svg.stem}.png"
+            if (ICONS / c / sub / f"{svg.stem}.svg").exists():
+                continue                      # a fixed-size drawing (own glyph) wins over the render
+            if png_px(got) != (px, px):
+                wrong.append(f"{c}/{sub}/{svg.stem}.png {png_px(got) if got.exists() else 'missing'}")
+    if wrong:
+        bad.append(f"icons: {len(wrong)} PNG renders missing or wrong size: {wrong[:5]}")
+    sym_png = [str(f.relative_to(ICONS)) for f in ICONS.glob("*/*/*-symbolic.png")]
+    if sym_png:
+        bad.append(f"icons: symbolic icons rendered to PNG (must stay SVG, recoloured): {sym_png[:3]}")
+    glyph = [f"apps/{s}/system-search.svg" for s in ("16", "22", "24", "16@2x", "22@2x", "24@2x", "glyphs")]
+    if not all((ICONS / g).is_file() for g in glyph):
+        bad.append("icons: our own top-bar glyph system-search is not at 16/22/24 (+@2x, glyphs)")
+    found = {}
+    for n in ("folder", "user-trash", "system-file-manager", "system-search", "utilities-terminal", "preferences-system"):
+        found[n] = as_user("env", "QT_QPA_PLATFORM=offscreen", "kiconfinder6", n).stdout.strip()
+    ours = [n for n, f in found.items() if n in have and not f.startswith(str(ICONS) + "/")]
+    if ours:
+        bad.append(f"icons: KIconLoader (new user) does not take these from Skeuopear: { {n: found[n] for n in ours} }")
+    breeze = sorted(f.stem for f in Path("/usr/share/icons/breeze-dark/actions/22").glob("*.svg"))
+    other = next((n for n in breeze if n not in have and not n.endswith("-symbolic")), None)
+    if other:
+        found[other] = as_user("env", "QT_QPA_PLATFORM=offscreen", "kiconfinder6", other).stdout.strip()
+        if "/breeze-dark/" not in found[other] and "/breeze/" not in found[other]:
+            bad.append(f"icons: {other} (not drawn by us) should fall back to Breeze, KIconLoader gave {found[other]!r}")
+    icons = {"directories": len(dirs), "approved_parts": len(approved), "approved_names": len(names), "absent": len(absent),
+             "scalable_svgs": scal, "pngs": sum(1 for _ in ICONS.rglob("*.png")), "wrong_png": len(wrong),
+             "kiconfinder": found}
+print(json.dumps({"session": session, "icons": icons, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)

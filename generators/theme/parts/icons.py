@@ -1,5 +1,6 @@
 """Icon theme: every icon the user approved in Atelier › Theme Drafts (picked drawing or added option), art/icons/, and the
-flat top-bar glyphs of our own Mountain Lion drawings (skeuo-library original-icons/<own>/glyph.svg, tracked in git).
+flat top-bar glyphs of our own Mountain Lion drawings (skeuo-library original-icons/<own>/glyph.svg, tracked in git; the
+image build reads the copies vendor/refresh.py made in generators/vendor/glyphs/, never the private checkout: R2N).
 The rest inherits Breeze (dark), the only fallback (ARCHITECTURE "Icons"; Papirus dropped 2026-12-15, D2).
 Owner: round SKEUOPEAR. Moved from tools/build.py (SD) unchanged except: picks come from ctx.picks, which also resolves
 options the user added from other drawings, and fails loudly for an approved pick with no file.
@@ -24,8 +25,23 @@ KDE_CONTEXTS = {"Actions", "Animations", "Applications", "Categories", "Devices"
                 "International", "MimeTypes", "Places", "Status", "Legacy"}
 
 
+VENDORED_GLYPHS = Path(__file__).resolve().parents[2] / "vendor/glyphs"   # generators/vendor/glyphs (refresh.py)
+
+
 def own_glyphs() -> list[tuple[str, str, Path]]:
-    """(context, icon name, glyph.svg) for every OWN: map entry whose drawing has a flat glyph (skeuo-library)."""
+    """(context, icon name, glyph.svg) for every OWN: map entry whose drawing has a flat glyph: the vendored copies when
+    present (image build, public CI), else the skeuo-library checkout (the old one-machine build)."""
+    if (VENDORED_GLYPHS / "map.tsv").is_file():
+        out = []
+        for ln in (VENDORED_GLYPHS / "map.tsv").read_text().splitlines():
+            f = ln.split("\t")
+            if ln.startswith("#") or len(f) < 3:
+                continue
+            g = VENDORED_GLYPHS / f[2] / "glyph.svg"
+            if not g.is_file():
+                raise FileNotFoundError(f"vendor/glyphs/map.tsv names {f[2]} but {g} is missing (run vendor/refresh.py)")
+            out.append((f[0], f[1], g))
+        return out
     lib = sibling("skeuo-library")
     out = []
     for ln in (lib / "tools/icon_theme_map.tsv").read_text().splitlines():
@@ -77,10 +93,12 @@ def approved_drafts(ctx, out: Path) -> set[str]:
     dirs = set()
     # one meaning, one icon (tools/same_meaning.json): a shared drawing serves the names of every part in its entry
     served, extra_names, design_of = set(), {}, {}
-    try:
-        same = json.loads((ctx.root / "tools/same_meaning.json").read_text())
-    except (OSError, ValueError):
-        same = {}
+    # this repo: generators/same_meaning.json; the old aluminium-theme layout: tools/. Until R2N the image build looked
+    # only in tools/ and silently built every served part on its own (no one-meaning answers)
+    sm = next((q for q in (ctx.root / "generators/same_meaning.json", ctx.root / "tools/same_meaning.json") if q.is_file()), None)
+    if sm is None:
+        raise FileNotFoundError("same_meaning.json (one meaning, one icon) not found under generators/ or tools/")
+    same = json.loads(sm.read_text())
     by_part = {q["part"]: q for q in man.get("parts", []) if q["kind"] == "icons"}
     for e in same.get("shared", []):
         server = e["drawing"]["part"]

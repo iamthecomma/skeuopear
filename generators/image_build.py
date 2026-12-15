@@ -6,6 +6,8 @@ Purpose: the image's Containerfile runs this at build time; nothing is written i
 Invariants: only parts in IMAGE_PARTS run (NOT_YET says what the others still need); picks are read from the
   vendored approved picks (vendor/picks, vendor/refresh.py), never from a private checkout; a missing token or an approved
   pick with no file stops the build; output is byte-identical for the same inputs.
+Icons (parts icons + icon_raster, R2N): theme "Skeuopear" in /usr/share/icons, kdeglobals [Icons] Theme=Skeuopear
+  for new users; PNG at the standard sizes + @2x beside the SVGs, symbolic icons SVG only.
 Look-and-feel (part lnf, runs last): the Skeuopear global theme package, also the DEFAULT one (kdeglobals [KDE]
   LookAndFeelPackage), so plasmashell builds a NEW user's desktop from its contents/layouts script (top bar, no stock
   panel; the Dock, desktop icons and Spotlight are user units that start only for that layout: shell/session/). An
@@ -31,11 +33,11 @@ sys.path.insert(0, str(ROOT / "generators"))
 from theme.core import Ctx, Picks, Tokens   # noqa: E402
 
 ID = NAME = "Skeuopear"
-IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "lnf"]
+# icons (R2N): the 339 approved drawings + our own top-bar glyph, vendored (vendor/picks, vendor/glyphs) and art-checked,
+# after tray_placeholders (same icons/<id> folder: approved drawings win, the grey placeholders stay for the rest);
+# icon_raster renders every scalable icon to PNG 16-256 px, 1x and @2x; Breeze dark stays the only fallback (Inherits)
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
-    "icons": "339 approved drawings vendored + art-reviewed, and the own top-bar glyphs that today come from the private "
-             "skeuo-library checkout (the same repo as its Apple study assets: copy only original-icons/<own>/glyph.svg, "
-             "checked by check_no_apple_assets.py --strict); until then Breeze icons (the only fallback)",
     "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
 }
 PICKS = ROOT / "generators/vendor/picks"

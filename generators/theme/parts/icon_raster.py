@@ -4,7 +4,7 @@ librsvg has them; pre-rendered PNG is what KIconLoader picks first at a fixed si
 Rules: a fixed-size folder some earlier step already filled (own glyphs, art/icons/<ctx>/<N>) wins, never overwritten;
 symbolic icons stay SVG (KIconLoader recolours them); one ImageMagick run per icon (big render once, then every size from it).
 Owner: round SKEUOPEAR (D2 / R1L, 2026-12-15). Tested by: generators/theme/test_icon_raster.py."""
-import re
+import os, re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from ._paint import magick
@@ -15,7 +15,7 @@ PURPOSE = "icons as PNG at 16-256 px, 1x and @2x (librsvg), SVG kept as the scal
 SIZES = (16, 22, 24, 32, 48, 64, 128, 256)
 X2 = (16, 22, 24, 32, 48, 64, 128)            # 256@2x = 512 px: no KDE view asks for it, the SVG covers it
 BIG = 512                                    # the one render every size is resized from
-JOBS = 2                                     # S10: the 9,2 builds nothing heavy; 2 magick at a time stays light
+JOBS = int(os.environ.get("ICON_RASTER_JOBS", "2"))   # S10: 2 on the 9,2; the image build (CI) sets nproc
 
 
 def _svg_px(svg: Path) -> float:
@@ -45,7 +45,17 @@ def plan(theme: Path) -> dict[Path, list[tuple[str, int]]]:
 
 
 def render_one(theme: Path, svg: Path, jobs: list[tuple[str, int]]):
+    """One magick run per icon; a pixel size two folders want (N@2x = 2N px: 16@2x = 32 ...) is rendered once and the
+    second file is a hard link to it (R2N: same bytes, half the image layer for those sizes)."""
     density = max(96, round(96 * BIG / _svg_px(svg)))
+    first: dict[int, tuple[str, int]] = {}
+    twins: list[tuple[str, str]] = []
+    for d, px in jobs:
+        if px in first:
+            twins.append((first[px][0], d))
+        else:
+            first[px] = (d, px)
+    jobs = list(first.values())
     ops = ["-background", "none", "-density", density, f"svg:{svg}", "-resize", f"{BIG}x{BIG}", "-write", "mpr:big", "+delete"]
     *rest, last = jobs
     for d, px in rest:
@@ -55,6 +65,9 @@ def render_one(theme: Path, svg: Path, jobs: list[tuple[str, int]]):
     (theme / d).mkdir(parents=True, exist_ok=True)
     ops += ["mpr:big", "-filter", "Lanczos", "-resize", f"{px}x{px}"]
     magick(*ops, out=f"png32:{theme / d / (svg.stem + '.png')}")
+    for src, d in twins:
+        (theme / d).mkdir(parents=True, exist_ok=True)
+        os.link(theme / src / f"{svg.stem}.png", theme / d / f"{svg.stem}.png")
 
 
 def reindex(theme: Path):
