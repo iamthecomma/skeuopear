@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dock
+Comment=The Skeuopear Dock and Launchpad
+Icon=launchpad
+Exec=@MACDOCK_BIN@
+NoDisplay=true
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,org_kde_plasma_activation_feedback

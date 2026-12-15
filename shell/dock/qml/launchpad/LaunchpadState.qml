@@ -128,11 +128,11 @@ QtObject {
 
     // ---- shared with the Application Launcher ----
     // fedora-mac-desktop's Kickoff (kickoff/kickoff.patch) has "Add to Launchpad" in an app's right-click menu, and
-    // reads ~/.config/fedora-mountain-lion/launchpad.conf: whether Launchpad is there, which apps it took out; it
+    // reads ~/.config/skeuopear/launchpad.conf (a skin folder may name another file: host.sharePath()): whether Launchpad is there, which apps it took out; it
     // appends the apps to bring back to "add", which Launchpad takes in when it next opens. Kept while that
     // Kickoff is installed (the hand-over puts the stock one back; then the background menu's list does it).
     property Settings shared: Settings {
-        location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/fedora-mountain-lion/launchpad.conf"
+        location: "file://" + host.sharePath()
         category: "Launchpad"
     }
 

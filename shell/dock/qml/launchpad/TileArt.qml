@@ -50,7 +50,7 @@ Item {
             anchors.centerIn: parent
             width: parent.width + 12
             height: parent.height + 12
-            radius: art.window.table && !art.isFolder ? width / 2 : Math.round(width * 0.22)
+            radius: Math.round(width * 0.22)
             color: Qt.rgba(0, 0, 0, 0.4)
             border.color: Qt.rgba(1, 1, 1, 0.25)
             opacity: art.mergeHighlight || art.selected ? 1 : 0
@@ -59,27 +59,9 @@ Item {
             Behavior on scale { ScaleAnimator { duration: Motion.microDuration } }
         }
 
-        // Pearluminium's table: every app rides on its own round chip, coloured from its icon, the icon fitted inside
-        // (ChipProvider draws chip, shadows and icon as one picture, once per app, in a loader thread; every page's
-        // tiles exist from the start, so they are all ready before Launchpad first opens)
-        Image {
-            visible: art.window.table && !art.isFolder
-            width: Math.round(art.iconSize * 1.56)
-            height: width
-            x: Math.round((art.iconSize - width) / 2)
-            y: x
-            source: visible && art.app ? "image://chip/" + encodeURIComponent(art.app.icon) : ""
-            sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(width * Screen.devicePixelRatio))
-            asynchronous: true
-            cache: true
-            smooth: true
-            scale: art.mergeHighlight ? 0.82 : 1
-            Behavior on scale { ScaleAnimator { duration: Motion.microDuration; easing.type: Motion.microEasing } }
-        }
-
         Image { // through the Dock's icon provider: rule G sizes Launchpad icons exactly like the Dock's (pack D5)
             anchors.fill: parent
-            visible: !art.isFolder && !art.window.table
+            visible: !art.isFolder
             source: art.app && visible ? "image://icon/" + encodeURIComponent(art.app.icon) : ""
             sourceSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(width * Screen.devicePixelRatio))
             asynchronous: true
@@ -131,7 +113,7 @@ Item {
             scale: art.closeBox ? 1 : 0.3
             Behavior on opacity { OpacityAnimator { duration: 140 } }
             Behavior on scale { ScaleAnimator { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2 } }
-            // Mountain Lion: the Dock's own close box (Apple art, loaded at run time, never shipped)
+            // a skin folder's own close box (src/skinoverlay.h "art"), when it has one
             Image {
                 anchors.fill: parent
                 source: art.window.closeBoxArt
@@ -197,7 +179,7 @@ Item {
 
     Text {
         x: 5
-        y: iconBox.y + iconBox.height + (art.window.table ? 8 : 5)
+        y: iconBox.y + iconBox.height + 5
         width: art.width - 10
         height: window.labelHeight
         visible: !art.hideLabel

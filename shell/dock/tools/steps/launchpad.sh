@@ -3,7 +3,7 @@ dock
 pause 6
 shot 01-rest
 frames 02-open 1.4 0 0 1280 800
-on click org.fedoramountainlion.launchpad
+on click org.skeuopear.launchpad
 capwait
 pause 1
 shot 03-open
@@ -29,7 +29,7 @@ shot 08-closed
 key macdock launchpad
 pause 1.5
 shot 09-shortcut
-gdbus call --session -d org.fedoramountainlion.macdock -o /Launchpad -m org.fedoramountainlion.macdock.Launchpad.toggle >/dev/null 2>&1 \
-  || gdbus introspect --session -d org.fedoramountainlion.macdock -o /Launchpad >>"$OUT/dbus.txt" 2>&1
+gdbus call --session -d org.skeuopear.macdock -o /Launchpad -m org.skeuopear.macdock.Launchpad.toggle >/dev/null 2>&1 \
+  || gdbus introspect --session -d org.skeuopear.macdock -o /Launchpad >>"$OUT/dbus.txt" 2>&1
 pause 1.2
 shot 10-dbus-closed

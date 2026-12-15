@@ -14,13 +14,13 @@ chmod 700 "$cfg/runtime"
 printf '[General]\nColorScheme=BreezeDark\n[Icons]\nTheme=%s\n' "${ICONS:-breeze-dark}" > "$cfg/config/kdeglobals"
 sed -n '/^\[Colors:/,$p' /usr/share/color-schemes/BreezeDark.colors >> "$cfg/config/kdeglobals"
 # the Dock's launchers: the user's most-used apps (ARCHITECTURE usage list) + Launchpad first
-printf '[General]\nlaunchers=org.fedoramountainlion.launchpad,org.kde.dolphin,com.brave.Browser,org.kde.konsole,systemsettings,org.mozilla.firefox,org.kde.kwrite,org.keepassxc.KeePassXC,com.simplenote.Simplenote\n' > "$cfg/config/macdockrc"
-cat > "$cfg/data/applications/org.fedoramountainlion.launchpad.desktop" <<'D'
+printf '[General]\nlaunchers=org.skeuopear.launchpad,org.kde.dolphin,com.brave.Browser,org.kde.konsole,systemsettings,org.mozilla.firefox,org.kde.kwrite,org.keepassxc.KeePassXC,com.simplenote.Simplenote\n' > "$cfg/config/macdockrc"
+cat > "$cfg/data/applications/org.skeuopear.launchpad.desktop" <<'D'
 [Desktop Entry]
 Type=Application
 Name=Launchpad
 Icon=start-here-kde
-Exec=dbus-send --session --dest=org.fedoramountainlion.macdock /Launchpad org.fedoramountainlion.macdock.Launchpad.toggle
+Exec=dbus-send --session --dest=org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.toggle
 NoDisplay=true
 D
 export XDG_DATA_HOME=$cfg/data XDG_CONFIG_HOME=$cfg/config XDG_CACHE_HOME=$cfg/cache HOME_DEMO=$cfg/home APPHOME=$cfg/home
@@ -44,7 +44,7 @@ dbus-run-session -- bash -c '
   undock() { kill $DOCKPID 2>/dev/null; wait $DOCKPID 2>/dev/null; sleep 0.5; }
   bg() { python3 "$HERE/backdrop.py" >/dev/null 2>&1 & NPIDS="$NPIDS $!"; sleep 6; }
   kjs() { python3 "$HERE/kw.py" js "$1"; }
-  lp() { python3 "$HERE/db.py" org.fedoramountainlion.macdock /Launchpad org.fedoramountainlion.macdock.Launchpad.toggle >/dev/null; }
+  lp() { python3 "$HERE/db.py" org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.toggle >/dev/null; }
   . "$STEPS"; rc=$?
   for p in $NPIDS; do kill $p 2>/dev/null; done; sleep 0.5
   kill $KWIN_PID 2>/dev/null; sleep 0.5; kill -9 $KWIN_PID 2>/dev/null

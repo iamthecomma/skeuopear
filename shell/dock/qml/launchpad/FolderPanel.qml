@@ -1,5 +1,5 @@
 /*
-    An open Launchpad folder (fedora-mac-desktop, launchpad/): a linen panel below the folder's
+    An open Launchpad folder (fedora-mac-desktop, launchpad/): a band below the folder's
     row with a notch pointing up at it, the folder's name (click to rename) and its apps.
     Drag an app inside the panel to reorder it, out of the panel to take it out of the folder.
 
@@ -126,13 +126,13 @@ Item {
 
     // Same time and curve for everything that belongs to the folder opening (the panel's wipe, the rows it pushes
     // apart, the dimming of the tiles), so the rows below ride exactly on the panel's uncovered edge. The previous
-    // (Mountain Lion) motion and timing: 280 ms OutCubic both ways (Motion.growDuration/growEasing as a Bezier).
+    // (the Mac's) motion and timing: 280 ms OutCubic both ways (Motion.growDuration/growEasing as a Bezier).
     readonly property int openMs: Motion.growDuration
     readonly property int closeMs: Motion.growDuration
     readonly property var openCurve: [0.33, 1, 0.68, 1, 1, 1]
     readonly property var closeCurve: [0.33, 1, 0.68, 1, 1, 1]
 
-    // Opens like Mountain Lion's folder: the grid splits under the folder's row and the linen panel is uncovered
+    // Opens like the Mac's folder: the grid splits under the folder's row and the band is uncovered
     // from the top down while the rows below slide away. On the render thread, without a relayout per frame: a
     // full-height clipping frame slides down from above the row while the panel inside slides up by the same
     // amount, so the panel stands still and is uncovered from the top. (L3 had replaced this with a zoom from the
@@ -153,7 +153,7 @@ Item {
             }
         }
 
-        // the notch, linen like the panel, pointing at the folder
+        // the notch, the same texture as the band, pointing at the folder
         Item {
             id: notch
             width: 30
@@ -233,7 +233,7 @@ Item {
             fillMode: Image.Tile
             source: window.bandTexture
         }
-        // the shadows the grid casts on the linen at the top and bottom edges
+        // the shadows the grid casts on the band at the top and bottom edges
         Rectangle {
             width: parent.width
             height: 10

@@ -1,4 +1,5 @@
 #include "dockmodel.h"
+#include "skinoverlay.h"
 #include "dockwindow.h"
 
 #include <KConfig>
@@ -24,7 +25,7 @@ constexpr int OtherLaunchLimitMs = 60 * 1000;
 // after our launched process ends, a window may still come from the instance it handed over to
 constexpr int HandOverGraceMs = 4000;
 constexpr int NoticeMs = 7000;
-const QString LaunchpadId = QStringLiteral("org.fedoramountainlion.launchpad");
+const QString LaunchpadId = QStringLiteral("org.skeuopear.launchpad");
 
 KSharedConfig::Ptr dockConfig()
 {
@@ -175,6 +176,7 @@ QStringList DockModel::importFromPlasma()
     KConfigGroup containments(&rc, QStringLiteral("Containments"));
     QStringList out;
     bool launchpadFirst = false;
+    const QHash<QString, QString> renamed = SkinOverlays::renamedIds();
     for (const QString &c : containments.groupList()) {
         KConfigGroup cg(&containments, c);
         if (cg.readEntry("plugin") != QLatin1String("org.kde.panel") || cg.readEntry("location", 0) != 5) continue;
@@ -182,7 +184,7 @@ QStringList DockModel::importFromPlasma()
         for (const QString &a : applets.groupList()) {
             KConfigGroup ag(&applets, a);
             const QString plugin = ag.readEntry("plugin");
-            if (plugin == QLatin1String("org.fedoramountainlion.launchpad")) launchpadFirst = true;
+            if (plugin == LaunchpadId || renamed.value(plugin) == LaunchpadId) launchpadFirst = true;
             if (plugin != QLatin1String("org.kde.plasma.icontasks") && plugin != QLatin1String("org.kde.plasma.taskmanager")) continue;
             const QStringList launchers = KConfigGroup(&ag, QStringLiteral("Configuration")).group(QStringLiteral("General")).readEntry("launchers", QStringList());
             for (const QString &l : launchers) {
@@ -208,6 +210,13 @@ void DockModel::loadLaunchers()
         g.writeEntry("importedFrom", QStringLiteral("plasma-org.kde.plasma.desktop-appletsrc"));
         g.sync();
         qInfo() << "macdock: imported" << ids.size() << "launchers from the Plasma Dock";
+    }
+    // places saved under an id a skin folder renamed (an older install's Launchpad): the new id, saved once
+    if (const QStringList now = SkinOverlays::renamed(ids); now != ids) {
+        qInfo() << "macdock: renamed launchers" << ids << "->" << now;
+        ids = now;
+        g.writeEntry("launchers", ids);
+        g.sync();
     }
     beginResetModel();
     for (const QString &id : std::as_const(ids)) {

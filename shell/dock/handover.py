@@ -18,7 +18,7 @@
                          plasma-plasmashell.service as ExecStartPre (a new login, or a shell restart). While shifted, a
                          new file Plasma drops into the first column is moved out of it at the next start.
 
-The companion (session/fedora-mountain-lion-session) runs `enter` when a theme with feature D5 on is entered or D5 is
+The companion session script (fedora-mac-desktop session/) runs `enter` when a theme with feature D5 on is entered or D5 is
 switched on, and `leave` when the theme is left or D5 switched off. Nothing needs a restart: Plasma's scripting API
 removes and recreates the panel live. Paths follow $XDG_CONFIG_HOME / $XDG_STATE_HOME, so tools/steps can run it in
 the nested test session. Record: $XDG_STATE_HOME/macdock/plasma-dock.json (kept until `leave` has rebuilt the panel).
