@@ -587,10 +587,25 @@ void drawCrtCase(QPainter *p, const Recipe &r, bool active, const QRectF &win, c
 
 std::shared_ptr<KDecoration3::DecorationShadow> shadowFor(const std::shared_ptr<const Recipe> &r, bool active)
 {
-    static QHash<QPair<const Recipe *, bool>, std::shared_ptr<KDecoration3::DecorationShadow>> cache;
+    // keyed by the recipe's address, so each entry keeps its recipe alive: a freed recipe's address reused by a new one
+    // (every corner-radius change makes a new recipe) would otherwise get the old shadow, old corners and all (R2F).
+    // Entries whose recipe nobody else holds any more are dropped.
+    struct Entry {
+        std::shared_ptr<const Recipe> recipe;
+        std::shared_ptr<KDecoration3::DecorationShadow> shadow;
+    };
+    static QHash<QPair<const Recipe *, bool>, Entry> cache;
     const auto key = qMakePair(r.get(), active);
     if (auto it = cache.constFind(key); it != cache.constEnd())
-        return *it;
+        return it->shadow;
+    for (auto it = cache.begin(); it != cache.end();) {
+        // held by: this entry (+ its other-state twin) only = no frame or recipe cache uses it any more
+        const long others = cache.contains(qMakePair(it.key().first, !it.key().second)) ? 2 : 1;
+        if (it->recipe.use_count() <= others && it->recipe != r)
+            it = cache.erase(it);
+        else
+            ++it;
+    }
     const StateSpec &st = r->state(active);
     qreal pad = ornamentReach(*r);
     for (const ShadowLayer &l : st.shadow)
@@ -645,7 +660,7 @@ std::shared_ptr<KDecoration3::DecorationShadow> shadowFor(const std::shared_ptr<
     sh->setShadow(img);
     if (qEnvironmentVariableIsSet("SKEUOPEAR_FRAME_DUMP"))
         img.save(qEnvironmentVariable("SKEUOPEAR_FRAME_DUMP") + QStringLiteral("/shadow-%1-%2.png").arg(r->id, active ? QStringLiteral("active") : QStringLiteral("inactive")));
-    cache.insert(key, sh);
+    cache.insert(key, Entry{r, sh});
     return sh;
 }
 
