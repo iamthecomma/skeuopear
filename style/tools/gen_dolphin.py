@@ -19,7 +19,7 @@ import pathlib, re, subprocess, sys
 # approved R2-3). No separators: groups are drawn by the style (joined segments, 6 px between groups).
 BAR = ('go_back', 'go_forward', 'icons', 'compact', 'details', 'url_navigators', 'toggle_search', 'new_tab', 'hamburger_menu')
 ICON_ONLY = ('go_back', 'go_forward', 'icons', 'compact', 'details', 'toggle_search', 'new_tab')
-PLACES_ICON = 22  # the mod's sidebar: 22 px icons, rows 28 px apart (R2DO spec)
+PLACES_ICON = 20  # the mod's sidebar rows are 28 px apart; KIO's row = max(icon, font height 16 with Ubuntu 10) + 8
 SETTINGS = {  # dolphin_generalsettings.kcfg [General]
     'ShowSelectionToggle': 'false',   # no tick-circle on hover (Finder has none)
     'ShowZoomSlider': 'false',
