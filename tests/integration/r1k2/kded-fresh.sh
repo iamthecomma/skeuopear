@@ -5,7 +5,7 @@
 # usage: kded-fresh.sh <outdir> [skel]     skel = pre-create ~/.config/gtk-4.0/gtk.css with one @import (as /etc/skel would)
 # Nothing outside <outdir> is written; run it inside a systemd-run unit so everything kded starts dies with the unit.
 set -u
-out=$1; skel=${2:-}; HERE=$(cd "$(dirname "$0")" && pwd)
+out=$1; skel=${2:-}; HERE=$(cd "$(dirname "$0")" && pwd); U=$HOME; REPO=$(cd "$HERE/../../.." && pwd)
 rm -rf "$out"; mkdir -p "$out"; W=$(cd "$out" && pwd)/w
 mkdir -p "$W/home" "$W/etc-xdg/gtk-3.0" "$W/etc-xdg/gtk-4.0" "$W/share/themes"
 cp -r "$HERE/theme-standin/Skeuopear" "$W/share/themes/"
@@ -17,8 +17,8 @@ if [ -n "$skel" ]; then mkdir -p "$W/home/.config/gtk-4.0"
 echo "user-db:r1k2" > "$W/dconf-profile"
 export HOME=$W/home XDG_CONFIG_HOME=$W/home/.config XDG_DATA_HOME=$W/home/.local/share XDG_CACHE_HOME=$W/home/.cache
 export XDG_CONFIG_DIRS=$W/etc-xdg:/etc/xdg XDG_DATA_DIRS=$W/share:/usr/local/share:/usr/share DCONF_PROFILE=$W/dconf-profile
-export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_PLUGIN_PATH=/var/home/$USER/.cache/R1D/prefix/lib64/qt6/plugins
-export SKEUOPEAR_FRAME_RECIPES_DIR="/var/home/$USER/Claude/Software Projects/skeuopear/frame/recipes"
+export QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 QT_PLUGIN_PATH=${SKEUOPEAR_PLUGIN_PATH:-$U/.cache/R1D/prefix/lib64/qt6/plugins}
+export SKEUOPEAR_FRAME_RECIPES_DIR="$REPO/frame/recipes"
 unset WAYLAND_DISPLAY DISPLAY
 (cd "$W/home" && find . -type f | sort) > "$out/before.txt"
 dbus-run-session -- bash -c '
