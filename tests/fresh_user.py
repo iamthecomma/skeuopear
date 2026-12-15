@@ -79,13 +79,16 @@ for u, exe in UNITS.items():
         bad.append(f"unit {u}: file/enable link/binary/ExecCondition wrong")
     session.setdefault("units", {})[u] = ok
 gate = {}
+# the gate test writes into the account; restore its files byte for byte afterwards (kwriteconfig6 --delete would leave
+# a "[$d]" marker that HIDES the /etc/xdg default: the next checks in this container would see no global theme)
+saved = {n: (cfg / n).read_bytes() if (cfg / n).exists() else None for n in ("kdeglobals", "skeuopearrc")}
 gate["new_user_before_layout"] = as_user("skeuopear-shell", "active").returncode
 as_user("kwriteconfig6", "--file", "skeuopearrc", "--group", "Shell", "--key", "Layout", "skeuopear")
 gate["after_layout_marker"] = as_user("skeuopear-shell", "active").returncode
 as_user("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "LookAndFeelPackage", "org.kde.breezedark.desktop")
 gate["other_global_theme"] = as_user("skeuopear-shell", "active").returncode
-as_user("kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "LookAndFeelPackage", "--delete")
-as_user("kwriteconfig6", "--file", "skeuopearrc", "--group", "Shell", "--key", "Layout", "--delete")
+for n, b in saved.items():
+    (cfg / n).unlink(missing_ok=True) if b is None else (cfg / n).write_bytes(b)
 session["gate_exit_codes"] = gate
 if gate != {"new_user_before_layout": 1, "after_layout_marker": 0, "other_global_theme": 1}:
     bad.append(f"skeuopear-shell gate wrong: {gate} (want 1, 0, 1)")

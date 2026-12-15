@@ -77,7 +77,7 @@ for u in skeuopear-dock skeuopear-desktop skeuopear-search; do
 done
 sleep 8
 for p in "${PIDS[@]}"; do kill -0 "$p" 2>/dev/null || { note "FAIL a session program exited early (pid $p; see skeuopear-*.log)"; fail=1; }; done
-shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >/dev/null 2>&1 && note "screenshot: $1" || note "screenshot: $1 failed (spectacle)"; }
+shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >>"$OUT/spectacle.log" 2>&1 && note "screenshot: $1" || note "screenshot: $1 failed (spectacle)"; }
 shot desktop.png
 r=$(timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle 2>&1)
 note "Spotlight Toggle over D-Bus: ${r:-ok}"; sleep 3
