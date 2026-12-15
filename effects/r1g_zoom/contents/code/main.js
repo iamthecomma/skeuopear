@@ -16,7 +16,7 @@ class Zoom {
         this.duration = animationTime(260);
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
-        for (let i = 0; i < POOL; i++) this.pool.push({ id: addFragmentShader(traits, "zoom.frag"), window: null });
+        for (let i = 0; i < POOL; i++) this.pool.push({ id: effect.addFragmentShader(traits, "zoom.frag"), window: null });
         console.log("r1g_zoom: shaders " + JSON.stringify(this.pool.map(s => s.id)));
         effect.configChanged.connect(() => { this.duration = animationTime(260); });
         effect.animationEnded.connect(this.ended.bind(this));

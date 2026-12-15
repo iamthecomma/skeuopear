@@ -10,7 +10,7 @@
 class Lift {
     constructor() {
         this.load();
-        this.sheet = addFragmentShader(Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation, "sheet.frag");
+        this.sheet = effect.addFragmentShader(Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation, "sheet.frag");
         effect.configChanged.connect(this.load.bind(this));
         effects.windowAdded.connect(this.added.bind(this));
         effects.windowClosed.connect(this.closed.bind(this));

@@ -42,7 +42,7 @@ if cmd == "js":
     f = tempfile.NamedTemporaryFile("w", suffix=".js", delete=False); f.write(sys.argv[2]); f.close()
     name = f"r1g{time.monotonic_ns()}"
     sc = kwin("/Scripting", "org.kde.kwin.Scripting")
-    sid = sc.loadScript(f.name, name)
+    sid = sc.loadScript(f.name, name, signature="ss")
     kwin(f"/Scripting/Script{sid}", "org.kde.kwin.Script").run()
     time.sleep(0.3); sc.unloadScript(name); os.unlink(f.name)
 elif cmd == "load":

@@ -18,7 +18,7 @@ class Genie {
         this.pool = [];
         const traits = Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation;
         for (let i = 0; i < POOL; i++) {
-            const id = addFragmentShader(traits, "genie.frag");
+            const id = effect.addFragmentShader(traits, "genie.frag");
             this.pool.push({ id: id, window: null });
         }
         console.log("r1g_genie: shaders " + JSON.stringify(this.pool.map(s => s.id)) + " traits " + traits);

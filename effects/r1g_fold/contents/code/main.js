@@ -8,7 +8,7 @@ class Fold {
     constructor() {
         this.duration = animationTime(480);
         this.pool = [];
-        for (let i = 0; i < 4; i++) this.pool.push({ id: addFragmentShader(Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation, "fold.frag"), window: null });
+        for (let i = 0; i < 4; i++) this.pool.push({ id: effect.addFragmentShader(Effect.MapTexture | Effect.Modulate | Effect.AdjustSaturation, "fold.frag"), window: null });
         effect.configChanged.connect(() => { this.duration = animationTime(480); });
         effect.animationEnded.connect(w => { for (const s of this.pool) if (s.window === w) s.window = null; });
         effects.windowClosed.connect(this.closed.bind(this));
