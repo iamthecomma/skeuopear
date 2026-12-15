@@ -9,7 +9,7 @@ ARG BUILDER=registry.fedoraproject.org/fedora:45
 #    (image/components.txt: one CMake folder per line; empty list = nothing built, no packages installed).
 FROM ${BUILDER} AS build
 COPY . /src/
-RUN set -e; mkdir -p /out; python3 -I /src/generators/image_build.py --out /out > /out.json; \
+RUN set -e; dnf5 -y install --setopt=install_weak_deps=False python3 >/dev/null; mkdir -p /out; python3 -I /src/generators/image_build.py --out /out > /out.json; \
     comps=$(grep -v '^\s*#' /src/image/components.txt | xargs -r echo); \
     if [ -n "$comps" ]; then \
       dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); \
