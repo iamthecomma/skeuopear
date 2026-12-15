@@ -1,0 +1,15 @@
+#!/bin/sh
+# GTK 4 title-bar button images. KDE's gtkconfig (kded6) renders our frame's buttons into ~/.config/gtk-3.0/assets and
+# writes window_decorations.css for GTK 3 AND GTK 4, but the GTK 4 CSS's url("assets/...") points at a
+# ~/.config/gtk-4.0/assets it never fills (kde-gtk-config 6.x; review RVB 2026-12-15) -> GTK 4 buttons had no images.
+# Fix: gtk-4.0/assets -> ../gtk-3.0/assets (symlink: the same images as GTK 3, follows every re-render, no new art).
+# A non-empty real gtk-4.0/assets (a gtkconfig that fills it) is left alone. Run by skeuopear-gtk4-assets.{service,path}.
+c=${XDG_CONFIG_HOME:-$HOME/.config}
+[ -d "$c/gtk-3.0/assets" ] || exit 0
+a=$c/gtk-4.0/assets
+[ -L "$a" ] && exit 0
+if [ -d "$a" ]; then
+  [ -z "$(ls -A "$a")" ] || exit 0
+  rmdir "$a" || exit 1
+fi
+mkdir -p "$c/gtk-4.0" && ln -s ../gtk-3.0/assets "$a"

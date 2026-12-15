@@ -3,7 +3,8 @@
 # decoration it loads and every Skeuopear KWin effect/script shipped in /usr/share/kwin are reported; a test window is
 # opened and the whole output is screenshotted for review (not compared yet).
 #   run as the test user inside the image:  nested_kwin.sh OUTDIR
-# Exit 1 = KWin did not start, or a shipped Skeuopear effect/script did not load.
+# Exit 1 = KWin did not start, a shipped Skeuopear effect/script did not load, or the decoration is not the image's
+# default (/etc/xdg/kwinrc library=).
 set -u
 OUT=${1:?outdir}; mkdir -p "$OUT"
 export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
@@ -33,12 +34,30 @@ for d in /usr/share/kwin/effects/skeuopear* /usr/share/kwin/builtin-effects/skeu
   r2=$(gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded "$id")
   echo "effect $id: $r2" | tee -a "$OUT/kwin-checks.txt"; [[ $r2 == *true* ]] || fail=1
 done
+# effects the image switches on in /etc/xdg/kwinrc should be loaded at start (reported; the explicit load above decides)
+for id in $(sed -n 's/^\(skeuopear-[a-z0-9-]*\)Enabled=true$/\1/p' /etc/xdg/kwinrc 2>/dev/null); do
+  grep -qx "$id" "$OUT/support.txt" && echo "default-on $id: loaded at start" || echo "default-on $id: NOT in Loaded Effects at start"
+done | tee -a "$OUT/kwin-checks.txt"
+# scripts: enabled ones are loaded by KWin; others (the tiler ships off) are loaded here to prove they load
 for d in /usr/share/kwin/scripts/skeuopear*; do
   [ -e "$d" ] || continue; id=$(basename "$d")
   r=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.isScriptLoaded "$id")
-  echo "script $id: $r" | tee -a "$OUT/kwin-checks.txt"; [[ $r == *true* ]] || fail=1
+  how=enabled
+  if [[ $r != *true* ]]; then
+    how=loaded-by-test; main=$(ls "$d"/contents/ui/main.qml "$d"/contents/code/main.js 2>/dev/null | head -1)
+    m=loadScript; [[ $main == *.qml ]] && m=loadDeclarativeScript
+    gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.$m "$main" "$id" >/dev/null
+    gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.start >/dev/null; sleep 1
+    r=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.isScriptLoaded "$id")
+  fi
+  echo "script $id ($how): $r" | tee -a "$OUT/kwin-checks.txt"; [[ $r == *true* ]] || fail=1
 done
 echo "decoration: $(tr '\n' ' ' < "$OUT/decoration.txt")" | tee -a "$OUT/kwin-checks.txt"
+want=$(sed -n 's/^library=//p' /etc/xdg/kwinrc 2>/dev/null | head -1)
+if [ -n "$want" ] && ! grep -q "Plugin: $want" "$OUT/decoration.txt"; then
+  echo "decoration: image default $want NOT loaded" | tee -a "$OUT/kwin-checks.txt"; fail=1; fi
+grep -i "skeuopear\|kdecoration\|js:\|qml:" "$OUT/kwin.log" | grep -i "error\|fail\|refus\|cannot\|warning" | head -20 > "$OUT/kwin-errors.txt"
+echo "kwin.log lines mentioning our parts with error/warning: $(wc -l < "$OUT/kwin-errors.txt") (kwin-errors.txt)" | tee -a "$OUT/kwin-checks.txt"
 # a test window + screenshot (for review)
 WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland python3 -c '
 import sys; from PySide6 import QtWidgets as W, QtCore

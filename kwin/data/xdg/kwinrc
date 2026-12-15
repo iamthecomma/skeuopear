@@ -1,0 +1,21 @@
+# RUN 1 motion set (DECIDED "RUN 1 motion — FINAL" + R1C5 2026-12-15): minimise = Genie, maximise + full screen =
+# skeuopear-zoom (frame grows, new layout fades in; own Space for full screen), open/close = stock scale from 90 %,
+# Spaces = stock slide with a dark gap. The stock effects they replace are switched off. Tiler: installed, off
+# (R2-7t: off by default, switched on per desktop).
+[Plugins]
+skeuopear-genieEnabled=true
+squashEnabled=false
+magiclampEnabled=false
+skeuopear-zoomEnabled=true
+maximizeEnabled=false
+fullscreenEnabled=false
+scaleEnabled=true
+fadeEnabled=false
+
+[Effect-scale]
+InScale=0.9
+OutScale=0.9
+
+[Effect-slide]
+HorizontalGap=56
+SlideBackground=true

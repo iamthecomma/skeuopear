@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Components check: the C++ parts the image builds are installed and load on the image's own Qt.
+Purpose: the R1D trap (a plugin built on a newer Qt is refused) and missing libraries show up here, not on a Mac.
+  Run as the fresh test user inside the image (offscreen): the Skeuopear QStyle loads (QStyleFactory), the Qt Quick
+  style + scroll module import with QT_QUICK_CONTROLS_STYLE=org.kde.skeuopear, every shell program and plugin is
+  present with all libraries resolved (ldd), the environment.d line and GTK 4 asset units are installed.
+  The frame (KDecoration) plugin's loading is proven by the nested KWin check (decoration = org.kde.skeuopear).
+"""
+import glob, json, os, subprocess, sys
+from pathlib import Path
+
+os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QUICK_CONTROLS_STYLE="org.kde.skeuopear")
+bad, info = [], {}
+info["built_against"] = Path("/usr/share/skeuopear/built-against.txt").read_text().split("\n") \
+    if Path("/usr/share/skeuopear/built-against.txt").exists() else "missing"
+need = {
+    "frame plugin": "/usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.skeuopear.so",
+    "style plugin": "/usr/lib64/qt6/plugins/styles/skeuopear.so",
+    "qtquick scroll": "/usr/lib64/qt6/qml/org/kde/skeuopear/scroll/libskeuopearquickscroll.so",
+    "qtquick style": "/usr/lib64/qt6/qml/org/kde/skeuopear/ScrollView.qml",
+    "dock": "/usr/bin/macdock", "spotlight": "/usr/bin/skeuopear-search", "desktop": "/usr/bin/skeuopear-desktop",
+    "delete-helper": "/usr/bin/skeuopear-delete", "keyremap": "/usr/bin/skeuopear-keys",
+    "frame recipe": "/usr/share/skeuopear/frame/recipes/skeuopear.json",
+    "environment.d": "/usr/lib/environment.d/60-skeuopear.conf",
+    "gtk4 assets unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-gtk4-assets.path",
+}
+for what, path in need.items():
+    hits = glob.glob(path)
+    if not hits:
+        bad.append(f"{what}: {path} missing"); continue
+    if path.endswith(".so") or path.startswith("/usr/bin/"):
+        nf = [l.strip() for l in subprocess.run(["ldd", hits[0]], capture_output=True, text=True).stdout.splitlines()
+              if "not found" in l]
+        if nf:
+            bad.append(f"{what}: unresolved libraries {nf}")
+from PySide6 import QtCore, QtWidgets, QtQml, QtQuickControls2   # noqa: E402
+info["runtime_qt"] = QtCore.qVersion()
+app = QtWidgets.QApplication(sys.argv)
+keys = QtWidgets.QStyleFactory.keys()
+info["styles"] = keys
+if "Skeuopear" not in keys:
+    bad.append(f"QStyle 'Skeuopear' not loadable (keys {keys})")
+elif QtWidgets.QStyleFactory.create("Skeuopear") is None:
+    bad.append("QStyleFactory.create('Skeuopear') returned None")
+eng = QtQml.QQmlEngine()
+for name, src in {"scroll module": b"import QtQuick\nimport org.kde.skeuopear.scroll as Sk\nItem {}\n",
+                  "ScrollView via style": b"import QtQuick\nimport QtQuick.Controls\nScrollView {}\n"}.items():
+    c = QtQml.QQmlComponent(eng)
+    c.setData(src, QtCore.QUrl("file:///check.qml"))
+    o = c.create()
+    if o is None:
+        bad.append(f"QML {name}: {[e.toString() for e in c.errors()]}")
+    elif name == "ScrollView via style":
+        info["scrollview_type"] = o.metaObject().className()
+info["quick_style"] = QtQuickControls2.QQuickStyle.name()
+if info["quick_style"] != "org.kde.skeuopear":
+    bad.append(f"Qt Quick style resolved to {info['quick_style']!r}")
+print(json.dumps({"info": info, "problems": bad}, indent=1))
+sys.exit(1 if bad else 0)

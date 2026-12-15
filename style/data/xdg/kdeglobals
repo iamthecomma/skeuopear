@@ -1,0 +1,6 @@
+# Skeuopear widget style + its colour scheme (style/data/SkeuopearDark.colors, the one review 2 saw). Dark only.
+[General]
+ColorScheme=SkeuopearDark
+
+[KDE]
+widgetStyle=Skeuopear
