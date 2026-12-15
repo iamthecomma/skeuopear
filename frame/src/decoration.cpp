@@ -76,6 +76,12 @@ bool Decoration::init()
     connect(settings().get(), &KDecoration3::DecorationSettings::fontChanged, this, [this] {
         update();
     });
+    connect(UserSettings::self(), &UserSettings::changed, this, [this] {
+        m_recipe = currentRecipe();
+        setShadow(shadowFor(m_recipe, window()->isActive()));
+        m_barKey.clear();
+        updateAll();
+    });
 
     const Recipe &r = *m_recipe;
     if (r.recipeLayout) {

@@ -8,7 +8,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLoggingCategory>
+#include <KConfigGroup>
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QStandardPaths>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(SKF, "skeuopear.frame", QtInfoMsg)
 
@@ -285,11 +289,75 @@ static std::shared_ptr<Recipe> parse(const QJsonObject &o)
     return r;
 }
 
+// User corner radii: skeuopearrc [Frame] TopCornerRadius / BottomCornerRadius (px, 0 = square; /etc/xdg defaults, then
+// ~/.config). A missing key keeps the recipe's own radius (Skeuopear: 4/4). Applies to every recipe.
+struct UserCorners {
+    qreal top = -1, bottom = -1;
+    bool operator==(const UserCorners &o) const { return top == o.top && bottom == o.bottom; }
+};
+
+static KSharedConfig::Ptr userConfig()
+{
+    static KSharedConfig::Ptr cfg = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"), KConfig::NoGlobals);
+    return cfg;
+}
+
+static UserCorners userCorners()
+{
+    // a plain edit (no KConfig notify) is picked up by the file's mtime
+    static QDateTime seen;
+    const QDateTime m = QFileInfo(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/skeuopearrc")).lastModified();
+    if (m != seen) {
+        seen = m;
+        userConfig()->reparseConfiguration();
+    }
+    const KConfigGroup g(userConfig(), QStringLiteral("Frame"));
+    auto read = [&g](const char *key) {
+        bool ok = false;
+        const qreal v = g.readEntry(key, QString()).toDouble(&ok);
+        return ok ? std::clamp<qreal>(v, 0, 24) : -1;
+    };
+    return {read("TopCornerRadius"), read("BottomCornerRadius")};
+}
+
+static void applyUserCorners(Recipe &r, const UserCorners &u)
+{
+    auto set = [](Corner &c, qreal v) {
+        if (v < 0)
+            return;
+        c.r = v;
+        if (v == 0)
+            c.shape = Corner::Square;
+        else if (c.shape == Corner::Square)
+            c.shape = Corner::Round;
+    };
+    set(r.corners[0], u.top);
+    set(r.corners[1], u.top);
+    set(r.corners[2], u.bottom);
+    set(r.corners[3], u.bottom);
+}
+
+UserSettings *UserSettings::self()
+{
+    static UserSettings *s = new UserSettings;
+    return s;
+}
+
+UserSettings::UserSettings()
+{
+    m_watcher = KConfigWatcher::create(userConfig());
+    connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+        if (group.name() == QLatin1String("Frame"))
+            Q_EMIT changed();
+    });
+}
+
 std::shared_ptr<const Recipe> currentRecipe()
 {
     static std::shared_ptr<const Recipe> cached;
     static QString cachedPath;
     static QDateTime cachedTime;
+    static UserCorners cachedUser;
 
     QString want = qEnvironmentVariable("SKEUOPEAR_FRAME_RECIPE");
     if (want.isEmpty()) {
@@ -301,7 +369,8 @@ std::shared_ptr<const Recipe> currentRecipe()
         want = QStringLiteral("skeuopear");
     const QString path = findRecipe(want);
     const QDateTime mtime = QFileInfo(path).lastModified();
-    if (cached && path == cachedPath && mtime == cachedTime)
+    const UserCorners user = userCorners();
+    if (cached && path == cachedPath && mtime == cachedTime && user == cachedUser)
         return cached;
     s_error.clear();
     QJsonObject o;
@@ -311,9 +380,12 @@ std::shared_ptr<const Recipe> currentRecipe()
         o = loadJson(path);
     if (!s_error.isEmpty())
         qCWarning(SKF) << s_error << "- using built-in defaults";
-    cached = parse(o);
+    auto fresh = parse(o);
+    applyUserCorners(*fresh, user);
+    cached = std::move(fresh);
     cachedPath = path;
     cachedTime = mtime;
+    cachedUser = user;
     qCInfo(SKF) << "recipe" << cached->id << "from" << path;
     return cached;
 }

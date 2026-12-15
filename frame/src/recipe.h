@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <KConfigWatcher>
 #include <KDecoration3/DecorationButton>
 #include <QColor>
 #include <QJsonObject>
@@ -9,6 +10,7 @@
 #include <QList>
 #include <QMap>
 #include <QMarginsF>
+#include <QObject>
 #include <QPainterPath>
 #include <QString>
 #include <array>
@@ -74,7 +76,23 @@ struct Recipe {
 // The frame outline with the recipe's four corners.
 QPainterPath framePath(const QRectF &r, const std::array<Corner, 4> &c);
 
+// Emits changed() when skeuopearrc [Frame] changes through KConfig (kwriteconfig6 --notify, Settings): open frames
+// then take currentRecipe() again. Plain file edits reach new frames (mtime check in currentRecipe()).
+class UserSettings : public QObject
+{
+    Q_OBJECT
+public:
+    static UserSettings *self();
+Q_SIGNALS:
+    void changed();
+
+private:
+    UserSettings();
+    KConfigWatcher::Ptr m_watcher;
+};
+
 // Name or path from $SKEUOPEAR_FRAME_RECIPE, else ~/.config/skeuopear/frame.json {"recipe": ...}, else "skeuopear".
+// User corner radii (skeuopearrc [Frame] TopCornerRadius/BottomCornerRadius) override the recipe's.
 // Cached by file mtime; "extends" merges the parent recipe first (deep merge, child wins).
 std::shared_ptr<const Recipe> currentRecipe();
 QString recipeError();
