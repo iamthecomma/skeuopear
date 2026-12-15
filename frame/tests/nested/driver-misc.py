@@ -16,7 +16,7 @@ def js(s): kw("js", s)
 def spawn(*c): p = subprocess.Popen(list(c), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); procs.append(p); return p
 def place(t, x, y, w, h): js(f'for (const w of workspace.windowList()) if (w.caption == "{t}") {{ w.frameGeometry = {{x:{x}, y:{y}, width:{w}, height:{h}}}; workspace.activeWindow = w; }}')
 def pointer(*xy): subprocess.run([PY, f"{HERE}/pointer.py", "move", *map(str, xy)], capture_output=True, timeout=20)
-def recipes(): return re.findall(r"recipe (\S+) from \"?([^\"\s]+)", open(LOG, errors="replace").read())
+def recipes(): return re.findall(r"recipe \"?([^\"\s]+)\"? from \"?([^\"\s]+)", open(LOG, errors="replace").read())
 log = []; bad = 0
 def check(name, ok, info=""):
     global bad
