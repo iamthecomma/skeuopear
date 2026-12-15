@@ -1,0 +1,10 @@
+[Unit]
+Description=Skeuopear CI watch every 30 minutes
+
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=30min
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

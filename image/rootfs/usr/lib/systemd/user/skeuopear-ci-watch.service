@@ -1,0 +1,7 @@
+[Unit]
+Description=Skeuopear CI watch (badge file + phone ping when the image build fails)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/skeuopear/ci-watch
