@@ -1,7 +1,7 @@
 #!/bin/bash
 # One headless nested KWin (virtual backend, own session bus, own HOME) running STEPS, for the motion lab.
 #   tools/nested.sh STEPS.sh OUTDIR        env: SLOW=<AnimationDurationFactor> (default 1), W/H (1280x800),
-#                                               EFFECTS="r1g_genie r1g_zoom" (enabled in kwinrc), PERF=1
+#   NOGS= (empty) keeps global shortcuts/gestures ON (own bus, so harmless)  EFFECTS="r1g_genie r1g_zoom" (enabled in kwinrc), PERF=1
 # STEPS runs inside the nested session (WAYLAND_DISPLAY = nested socket, DBUS = nested bus) with
 #   $T (tools dir), $OUT, $KW ("python3 $T/kw.py"), $WIN (testwin.py launcher).
 # Takes/gives the nested lease itself (--who R1G). Kills nothing it did not start (timeout owns kwin).
@@ -28,7 +28,7 @@ python3 "$REAL_HOME/.claude/plans/_shared/lease.py" nested take --who R1G || exi
   export QT_LOGGING_RULES="${QT_LOGGING_RULES:-js=true;qml=true;kwin_scripting=true;kwin_effects=true}"
   unset WAYLAND_DISPLAY DISPLAY XAUTHORITY SESSION_MANAGER
   cd "$out"
-  timeout -k 5 "${TIMEOUT:-240}" dbus-run-session -- kwin_wayland --virtual --no-lockscreen --no-global-shortcuts \
+  timeout -k 5 "${TIMEOUT:-240}" dbus-run-session -- kwin_wayland --virtual --no-lockscreen ${NOGS---no-global-shortcuts} \
     --width "${W:-1280}" --height "${H:-800}" --socket "r1g-wl-$$" --exit-with-session "$steps" > "$out/kwin.log" 2>&1
   echo "kwin rc=$?" >> "$out/kwin.log"
 )
