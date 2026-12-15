@@ -23,7 +23,6 @@ PLACES_ICON = 22  # the mod's sidebar: 22 px icons, rows 28 px apart (R2DO spec)
 SETTINGS = {  # dolphin_generalsettings.kcfg [General]
     'ShowSelectionToggle': 'false',   # no tick-circle on hover (Finder has none)
     'ShowZoomSlider': 'false',
-    'ShowSpaceInfo': 'false',          # the mod's status bar: text only, no free-space bar
     'ShowStatusBar': 'FullWidth',      # Finder's bottom bar spans the window
     'ShowFullPath': 'false',
 }
