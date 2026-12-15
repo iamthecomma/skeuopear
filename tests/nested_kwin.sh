@@ -10,6 +10,8 @@ export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
 exec dbus-run-session -- bash -s "$OUT" <<'INNER'
 OUT=$1; SOCK=skeutest-$$; fail=0
 KWIN=$(command -v kwin_wayland_test || command -v kwin_wayland)
+export QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="kwin_*.debug=true;qt.qpa.*=true"
+{ echo "uid=$(id -u) runtime=$XDG_RUNTIME_DIR dri=$(ls /dev/dri 2>&1 | tr '\n' ' ')"; } > "$OUT/kwin-env.txt"
 "$KWIN" --virtual --width 1280 --height 800 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
 for i in $(seq 60); do
