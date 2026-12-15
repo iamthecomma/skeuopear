@@ -20,7 +20,6 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
                                     ...) merged into /etc/xdg, kxmlgui5/ -> /usr/share/kxmlgui5/ (skipped, and said
                                     so in defaults.json, where there is no dolphin: local runs outside the image)
   kwin/{effects,scripts}/<x>/       packages with metadata.json -> /usr/share/kwin/{effects,scripts}/<Id>
-  kwin/motion-lab/effects/r1g_<x>/  -> /usr/share/kwin/effects/skeuopear-<x> (Id rewritten), except LAB_DROPPED
     python3 generators/image_build.py --out <root dir>
 """
 from __future__ import annotations
@@ -41,7 +40,6 @@ NOT_YET = {   # part -> what it still needs before it can run in public CI
 }
 PICKS = ROOT / "generators/vendor/picks"
 LNF_ONLY = {"Desktop", "Wallpaper"}   # ctx.defaults heads that only the look-and-feel package reads
-LAB_DROPPED = {"r1g_open": "open/close = stock scale with kwinrc values (DECIDED, R1C5 2026-12-15)"}
 
 
 def ini(text: str) -> dict[str, dict[str, str]]:
@@ -90,16 +88,6 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
         for m in sorted((ROOT / "kwin" / kind).glob("*/metadata.json")):
             pid = json.loads(m.read_text())["KPlugin"]["Id"]
             put(m.parent, f"kwin/{kind}/{pid}")
-    for m in sorted((ROOT / "kwin/motion-lab/effects").glob("r1g_*/metadata.json")):
-        lab = m.parent.name
-        if lab in LAB_DROPPED:
-            notes.append(f"kwin effect {lab} not shipped: {LAB_DROPPED[lab]}")
-            continue
-        pid = "skeuopear-" + lab.removeprefix("r1g_")
-        put(m.parent, f"kwin/effects/{pid}")
-        md = json.loads(m.read_text()); md["KPlugin"]["Id"] = pid
-        md["KPlugin"]["Name"] = "Skeuopear " + md["KPlugin"].get("Name", pid).removeprefix("R1G ").removeprefix("r1g ")
-        (share / f"kwin/effects/{pid}/metadata.json").write_text(json.dumps(md, indent=4, sort_keys=True) + "\n")
 
 
 def build(out: Path) -> dict:

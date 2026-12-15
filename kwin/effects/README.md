@@ -15,7 +15,7 @@ Ladder: 0 stock setting · 1 data read by a stock engine · 2 our plugin on a pu
 
 All durations go through `animationTime()`, so the global speed (System Settings → animation speed,
 `kdeglobals [KDE] AnimationDurationFactor`) scales every one of them.
-`kwinrc` here = the system defaults to ship as /etc/xdg/kwinrc entries. Not here any more: Mac Glide (fedora-mac-desktop
+System defaults (which effects are on, the values above): `kwin/data/xdg/kwinrc`, installed as /etc/xdg/kwinrc keys. Not here any more: Mac Glide (fedora-mac-desktop
 `effects/mac-glide`) stretches the middle band while the app has not drawn its new size → out (user 2026-12-12/review 2).
 Maximise "complete" (old layout fades out at scale 1 too) needs a C++ effect: plan's `status/RUN2/R2K-maximise-complete.md`.
 Lab tools (nested harness, offscreen shader renders, frame times) and the speed "try it" desk: `tests/motion/`.

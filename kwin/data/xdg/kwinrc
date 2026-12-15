@@ -1,18 +1,29 @@
-# RUN 1 motion set (DECIDED "RUN 1 motion — FINAL" + R1C5 2026-12-15): minimise = Genie, maximise + full screen =
-# skeuopear-zoom (frame grows, new layout fades in; own Space for full screen), open/close = stock scale from 90 %,
-# Spaces = stock slide with a dark gap. The stock effects they replace are switched off. Tiler: installed, off
-# (R2-7t: off by default, switched on per desktop).
+# Skeuopear Motion + tiler — system defaults (installed as /etc/xdg/kwinrc keys by generators/image_build.py's data/xdg
+# rule; a user's own kwinrc still wins). The ONE source: tests/motion tools read this file too.
+# Ladder: open/close = rung 1 (stock `scale` reading these values; the r1g_open fork and its OutBack overshoot were
+# dropped by R1C5 2026-12-15, stock scale also has ONE duration, so closing takes 200 ms instead of 144 ms).
+# Desktop switch = rung 1 (stock `slide` + a dark gap). Genie, maximise/full screen = rung 2 (our scripted effects,
+# kwin/effects/skeuopear_*). Lift/Sheet and Fold stay experiments (off, user R2-10); Spaces gestures off until proven
+# on a real trackpad. The stock effects ours replace are switched off.
+# Tiler (kwin/scripts/skeuopear-tiler): loaded, so Meta+Shift+T works; tiling itself is off until switched on per
+# desktop (R2-7t, the script's enabledByDefault=false).
 [Plugins]
-skeuopear-genieEnabled=true
+scaleEnabled=true
+slideEnabled=true
+skeuopear_genieEnabled=true
+skeuopear_zoomEnabled=true
+skeuopear_liftEnabled=false
+skeuopear_foldEnabled=false
+skeuopear_spacesEnabled=false
+skeuopear-tilerEnabled=true
 squashEnabled=false
 magiclampEnabled=false
-skeuopear-zoomEnabled=true
 maximizeEnabled=false
 fullscreenEnabled=false
-scaleEnabled=true
 fadeEnabled=false
 
 [Effect-scale]
+Duration=200
 InScale=0.9
 OutScale=0.9
 

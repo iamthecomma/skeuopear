@@ -224,5 +224,10 @@ def build(ctx):
     # system defaults only (not the package's own defaults): Skeuopear is THE global theme of a new account, and its
     # lock screen options
     ctx.defaults += lock_defaults(ctx) + [("[kdeglobals][KDE]", {"LookAndFeelPackage": ctx.id})]
+    # Fedora's Welcome Center is not part of the look (R1C6, review 3): its kded module opens it when LastSeenVersion
+    # is empty or older by a major/minor release. A version above any real one = "seen" at a new user's first login;
+    # the module then writes the real version into the user's own file, so later upgrades behave as stock. An existing
+    # user's own plasma-welcomerc (written at every login) hides this key: they are untouched.
+    ctx.defaults.append(("[plasma-welcomerc][General]", {"LastSeenVersion": "99.0.0"}))
     previews(ctx, d / "previews")
     return [rel]

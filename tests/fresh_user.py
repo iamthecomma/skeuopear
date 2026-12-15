@@ -6,12 +6,12 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   With the repository mounted at /repo (tests/run.sh), the install RULES of generators/image_build.py are also checked
   from the repo side, so a rule that silently stops picking files up fails here instead of shrinking defaults.json:
   every */data/xdg INI key, style/data/fontconfig/*.conf (same bytes in /etc/fonts/conf.d and active for fontconfig),
-  style/data/*.colors, style/data/konsole profiles/schemes, kwin/{effects,scripts} packages, motion-lab r1g_* effects.
+  style/data/*.colors, style/data/konsole profiles/schemes, kwin/{effects,scripts} packages.
   Session (R2L): the default global theme's desktop layout (top bar only, plain desktop, marker), the Dock / desktop
   icons / Spotlight user units enabled for plasma-workspace.target, and their gate (skeuopear-shell active): closed for
   a new user before the layout ran, open after the marker, closed again when the user picked another global theme.
 """
-import ast, configparser, json, subprocess, sys
+import configparser, json, subprocess, sys
 from pathlib import Path
 
 USER = "skeutest"
@@ -81,14 +81,6 @@ if (repo / "generators/image_build.py").exists():
         for m in sorted((repo / "kwin" / kind).glob("*/metadata.json")):
             pid = json.loads(m.read_text())["KPlugin"]["Id"]
             has(f"kwin {kind}", m, Path(f"/usr/share/kwin/{kind}/{pid}/metadata.json"))
-    src = (repo / "generators/image_build.py").read_text()
-    dropped = ast.literal_eval(next(l.split("=", 1)[1] for l in src.splitlines() if l.startswith("LAB_DROPPED")))
-    for m in sorted((repo / "kwin/motion-lab/effects").glob("r1g_*/metadata.json")):
-        if m.parent.name not in dropped:   # metadata.json is rewritten (Id); the code must be the repo's
-            pid = "skeuopear-" + m.parent.name.removeprefix("r1g_")
-            for f in sorted(q for q in m.parent.rglob("*") if q.is_file() and q.name != "metadata.json"):
-                has("motion-lab", f, Path(f"/usr/share/kwin/effects/{pid}") / f.relative_to(m.parent))
-            has("motion-lab", m, Path(f"/usr/share/kwin/effects/{pid}/metadata.json"), same=False)
 for rel in man["files"]:
     if not (Path("/usr/share") / rel).exists():
         bad.append(f"/usr/share/{rel} missing")
@@ -146,6 +138,40 @@ for n, b in saved.items():
 session["gate_exit_codes"] = gate
 if gate != {"new_user_before_layout": 1, "after_layout_marker": 0, "other_global_theme": 1}:
     bad.append(f"skeuopear-shell gate wrong: {gate} (want 1, 0, 1)")
+# KWin (RVI): each of our packages is switched on or off explicitly for a new user, the ones meant to run are on (Genie,
+# zoom, the tiler so Meta+Shift+T works; tiling itself stays off per desktop), and no "on" key names a plugin that is
+# not installed (RVI found /etc/xdg/kwinrc switching on the old lab ids while kwin/effects/skeuopear_* stayed off).
+kw = {}
+for kind in ("effects", "scripts"):
+    for m in sorted(Path(f"/usr/share/kwin/{kind}").glob("skeuopear*/metadata.json")):
+        pid = json.loads(m.read_text())["KPlugin"]["Id"]
+        kw[pid] = read("kwinrc", "Plugins", f"{pid}Enabled")
+session["kwin_plugins"] = kw
+for pid in ("skeuopear_genie", "skeuopear_zoom", "skeuopear-tiler"):
+    if kw.get(pid) != "true":
+        bad.append(f"kwin: {pid} not installed + enabled for a new user (reads {kw.get(pid)!r})")
+if unset := [p for p, v in kw.items() if v not in ("true", "false")]:
+    bad.append(f"kwin: packages with no on/off default in /etc/xdg/kwinrc: {unset}")
+xkw = configparser.ConfigParser(interpolation=None, strict=False); xkw.optionxform = str
+xkw.read("/etc/xdg/kwinrc")
+for k, v in (xkw["Plugins"].items() if xkw.has_section("Plugins") else []):
+    pid = k.removesuffix("Enabled")
+    if pid.startswith("skeuopear") and v == "true" and pid not in kw:
+        bad.append(f"kwin: /etc/xdg/kwinrc switches on {pid}, which is not installed")
+# Fedora Welcome Center (RVI, decided by R1C6: not part of the look): its kded module opens it at a login whose
+# plasma-welcomerc [General] LastSeenVersion is empty, or after a significant (major/minor) upgrade since that version.
+if Path("/usr/lib64/qt6/plugins/kf6/kded/kded_plasma_welcome.so").exists():
+    lsv = read("plasma-welcomerc", "General", "LastSeenVersion")
+    live = read("plasma-welcomerc", "General", "LiveEnvironment")
+    ver = subprocess.run(["rpm", "-q", "--qf", "%{VERSION}", "plasma-workspace"], capture_output=True, text=True).stdout.split()[:1] or ["?"]
+    vt = lambda s: tuple(int(x) for x in s.split(".")[:3] if x.isdigit())
+    cur, prev = vt(ver[0]), vt(lsv)
+    opens = live == "true" or not lsv or (cur > prev and cur[:2] != prev[:2])
+    session["welcome_center"] = {"LastSeenVersion": lsv, "plasma": ver[0], "opens_at_first_login": opens}
+    if opens:
+        bad.append(f"Welcome Center would open at a new user's first login (LastSeenVersion {lsv!r}, Plasma {ver[0]})")
+else:
+    session["welcome_center"] = "plasma-welcome not installed"
 print(json.dumps({"session": session, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)

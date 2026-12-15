@@ -1,6 +1,6 @@
 #!/bin/bash
 # Skeuopear motion "try it" desk (R2K, review 2 R2-5): a nested KWin WINDOW on this desktop with the final Skeuopear
-# effects (kwin/effects + kwin/effects/kwinrc), 2 desktops, Dolphin + Konsole and the speed panel (tools/trypanel.py):
+# effects (kwin/effects + kwin/data/xdg/kwinrc), 2 desktops, Dolphin + Konsole and the speed panel (tools/trypanel.py):
 # switch the GLOBAL animation speed (0,5x … 1,5x) and open / minimise / maximise / full-screen / close windows.
 #   tests/motion/try-desk.sh               start it (closing its window ends everything it started)
 #   W=1440 H=900 tests/motion/try-desk.sh  other size (default 1200x740: fits the 2015's 1280x800 screen)
@@ -18,7 +18,7 @@ mkdir -p "$cfg" "$data/kwin/effects" "$work/share" "$work/state" "$work/cache"
 cp -r "$R"/kwin/effects/skeuopear_* "$data/kwin/effects/"
 # Breeze frame: the Skeuopear frame plugin is not installed on the hosts (install = the user's step), and a system
 # aurorae theme from /etc/xdg would not be found with the private data home (9,2: no title bars at all)
-{ cat "$R/kwin/effects/kwinrc"; printf '\n[Desktops]\nNumber=2\nRows=1\n\n[org.kde.kdecoration2]\nlibrary=org.kde.breeze\ntheme=Breeze\n'; } > "$cfg/kwinrc"
+{ cat "$R/kwin/data/xdg/kwinrc"; printf '\n[Desktops]\nNumber=2\nRows=1\n\n[org.kde.kdecoration2]\nlibrary=org.kde.breeze\ntheme=Breeze\n'; } > "$cfg/kwinrc"
 { printf '[KDE]\nAnimationDurationFactor=1\nLookAndFeelPackage=org.kde.breezedark.desktop\n\n[General]\nColorScheme=BreezeDark\n\n'
   sed -n '/^\[Colors:/,$p' /usr/share/color-schemes/BreezeDark.colors; } > "$cfg/kdeglobals"
 if [ "${TRY_VIRTUAL:-}" = 1 ]; then backend="--virtual"

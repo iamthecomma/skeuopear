@@ -1,5 +1,5 @@
 #!/bin/bash
-# Final motion set (DECIDED "RUN 1 motion — FINAL" + review 2): open/close C = stock scale (kwin/effects/kwinrc), maximise B, full screen A, Genie A, Spaces A (stock Slide + gap).
+# Final motion set (DECIDED "RUN 1 motion — FINAL" + review 2): open/close C = stock scale (kwin/data/xdg/kwinrc), maximise B, full screen A, Genie A, Spaces A (stock Slide + gap).
 # Run with KWINRC_EXTRA='[Effect-slide]\nHorizontalGap=56\nSlideBackground=true'. NOSHOT=1 = frame-time pass (no captures).
 set -x
 mark() { echo "$(date +%s.%N) $*" >> $OUT/marks.txt; }

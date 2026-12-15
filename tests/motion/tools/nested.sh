@@ -1,7 +1,7 @@
 #!/bin/bash
 # One headless nested KWin (virtual backend, own session bus, own HOME) running STEPS, for the motion lab.
 #   tools/nested.sh STEPS.sh OUTDIR        env: SLOW=<AnimationDurationFactor> (default 1), W/H (1280x800),
-#   NOGS= (empty) keeps global shortcuts/gestures ON (own bus, so harmless)  EFFECTS="skeuopear_genie skeuopear_zoom" (enabled in kwinrc; stock scale = open/close, see kwin/effects/kwinrc), PERF=1
+#   NOGS= (empty) keeps global shortcuts/gestures ON (own bus, so harmless)  EFFECTS="skeuopear_genie skeuopear_zoom" (enabled in kwinrc; stock scale = open/close, see kwin/data/xdg/kwinrc), PERF=1
 # STEPS runs inside the nested session (WAYLAND_DISPLAY = nested socket, DBUS = nested bus) with
 #   $T (tools dir), $OUT, $KW ("python3 $T/kw.py"), $WIN (testwin.py launcher).
 # Takes/gives the nested lease itself (--who "${WHO:-R1G}"). Kills nothing it did not start (timeout owns kwin).
@@ -16,7 +16,7 @@ for e in "$R"/../../kwin/effects/*/; do cp -r "$e" "$out/home/.local/share/kwin/
   for e in squash magiclamp maximize fullscreen fade; do echo "${e}Enabled=false"; done
   echo "scaleEnabled=${SCALE:-true}"   # open/close = stock scale with Skeuopear values (data rung, R1C5 2026-12-15)
   for e in ${EFFECTS:-}; do echo "${e}Enabled=true"; done
-  echo; echo "[Effect-scale]"; sed -n '/^\[Effect-scale\]/,/^$/p' "$R/../../kwin/effects/kwinrc" | grep -v '^\[' | grep .
+  echo; echo "[Effect-scale]"; sed -n '/^\[Effect-scale\]/,/^$/p' "$R/../../kwin/data/xdg/kwinrc" | grep -v '^\[' | grep .
   echo; echo "[Compositing]"; echo "AnimationSpeed=3"
   echo; echo "[Desktops]"; echo "Number=${DESKTOPS:-3}"; echo "Rows=1"
   [ -n "${KWINRC_EXTRA:-}" ] && printf '\n%b\n' "$KWINRC_EXTRA"
