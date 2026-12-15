@@ -1,7 +1,8 @@
 # R1I item 4: what Dolphin exposes on D-Bus for a hook-free hand-over (nested, demo files only)
 for i in 1 2 3; do echo demo > "$APPHOME/Downloads/file$i.txt"; done
 mkdir -p "$APPHOME/Downloads/bigdir" "$APPHOME/Downloads/bigdir2"
-for i in $(seq 2000); do echo "$i" > "$APPHOME/Downloads/bigdir/f$i"; echo "$i" > "$APPHOME/Downloads/bigdir2/f$i"; done
+for i in $(seq 2000); do echo "$i" > "$APPHOME/Downloads/bigdir/f$i"; done
+for d in $(seq 30); do mkdir -p "$APPHOME/Downloads/bigdir2/d$d"; (cd "$APPHOME/Downloads/bigdir2/d$d" && seq 1000 | xargs touch); done  # 30k files: delete lasts > 0.5 s
 printf '[Confirmations]\nConfirmDelete=false\nConfirmTrash=false\n' > "$XDG_CONFIG_HOME/kiorc"
 # own the job tracker before Dolphin starts (no plasmashell here): every KIO job Dolphin runs is reported to it
 python3 "$HERE/jobwatch.py" "$OUT/jobs.log" & NPIDS="$NPIDS $!"; sleep 1.5
@@ -33,12 +34,12 @@ QTimer.singleShot(800, go); app.exec()
 PY
 
 # hand-over proof: Dolphin trashes bigdir through its own action (we only select + activate over D-Bus); the tracker sees it
-echo "--- trash bigdir via move_to_trash ---" >> "$OUT/dbus.txt"
+echo "--- trash bigdir via movetotrash ---" >> "$OUT/dbus.txt"
 python3 "$HERE/db.py" "$svc" /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems "as:file://$APPHOME/Downloads/bigdir" "" >> "$OUT/dbus.txt" 2>&1
-sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction move_to_trash >> "$OUT/dbus.txt" 2>&1
+sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction movetotrash >> "$OUT/dbus.txt" 2>&1
 sleep 4; shot dolphin-after-trash
-echo "--- permanent delete bigdir2 via delete action ---" >> "$OUT/dbus.txt"
+echo "--- permanent delete bigdir2 via deletefile action ---" >> "$OUT/dbus.txt"
 python3 "$HERE/db.py" "$svc" /org/freedesktop/FileManager1 org.freedesktop.FileManager1.ShowItems "as:file://$APPHOME/Downloads/bigdir2" "" >> "$OUT/dbus.txt" 2>&1
-sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction delete >> "$OUT/dbus.txt" 2>&1
+sleep 1.5; python3 "$HERE/db.py" "$svc" "$win" org.kde.KMainWindow.activateAction deletefile >> "$OUT/dbus.txt" 2>&1
 sleep 4; shot dolphin-after-delete
 ls "$APPHOME/Downloads" > "$OUT/downloads-after.txt"; ls "$XDG_DATA_HOME/Trash/files" > "$OUT/trash-after.txt" 2>&1

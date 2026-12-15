@@ -41,6 +41,31 @@ class View(dbus.service.Object):
 
 class Server(dbus.service.Object):
     n = 0; views = []
+    # V1 face: KIO's KDynamicJobTracker asks this first; False = "no widget dialog, report to the server" (Plasma answers the same)
+    @dbus.service.method("org.kde.JobViewServer", in_signature="", out_signature="b")
+    def requiresJobTracker(self):
+        w(0, "requiresJobTracker", {}); return False
+    @dbus.service.method("org.kde.JobViewServer", in_signature="", out_signature="as")
+    def registeredJobContacts(self): return []
+    # KIOWidgets reads requiresJobTracker as a D-Bus PROPERTY through a dynamic QDBusInterface (needs it in Introspect)
+    @dbus.service.method("org.freedesktop.DBus.Properties", in_signature="ss", out_signature="v")
+    def Get(self, iface, prop):
+        w(0, "Get", {"iface": str(iface), "prop": str(prop)})
+        if prop == "requiresJobTracker": return dbus.Boolean(False)
+        raise dbus.exceptions.DBusException("no such property " + prop, name="org.freedesktop.DBus.Error.UnknownProperty")
+    @dbus.service.method("org.freedesktop.DBus.Properties", in_signature="s", out_signature="a{sv}")
+    def GetAll(self, iface):
+        w(0, "GetAll", {"iface": str(iface)}); return dbus.Dictionary({"requiresJobTracker": dbus.Boolean(False)}, signature="sv")
+    @dbus.service.method("org.freedesktop.DBus.Introspectable", in_signature="", out_signature="s",
+                         path_keyword="object_path", connection_keyword="connection")
+    def Introspect(self, object_path, connection):
+        x = dbus.service.Object.Introspect(self, object_path, connection)
+        w(0, "Introspect", {"path": str(object_path)})
+        prop = '<property name="requiresJobTracker" type="b" access="read"/><signal name="requiresJobTrackerChanged"><arg type="b"/></signal>'
+        x = x.replace('<interface name="org.kde.JobViewServer">', '<interface name="org.kde.JobViewServer">' + prop)
+        # KIOWidgets' KDynamicJobTracker opens a dynamic QDBusInterface on "org.kde.kuiserver": the interface must exist
+        i = x.rindex("</node>")
+        return x[:i] + '<interface name="org.kde.kuiserver">' + prop + '</interface>' + x[i:]
     @dbus.service.method("org.kde.JobViewServerV2", in_signature="sia{sv}", out_signature="o")
     def requestView(self, desktop, caps, hints):
         Server.n += 1; v = View(Server.n); Server.views.append(v)
