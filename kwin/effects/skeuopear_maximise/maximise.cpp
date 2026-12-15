@@ -105,7 +105,9 @@ MaximiseEffect::MaximiseEffect()
     }
     connect(effects, &EffectsHandler::windowAdded, this, &MaximiseEffect::manage);
     connect(effects, &EffectsHandler::windowDeleted, this, [this](EffectWindow *w) {
-        if (m_anims.erase(w)) {
+        if (auto it = m_anims.find(w); it != m_anims.end()) {
+            effects->makeOpenGLContextCurrent(); // the layers' textures/FBOs are freed here, outside a paint pass (RVJ)
+            m_anims.erase(it);
             effects->addRepaintFull();
         }
     });
@@ -205,9 +207,10 @@ void MaximiseEffect::aboutToChange(EffectWindow *w)
     a.pendingSince = Clock::now();
     qCInfo(SKM) << "skeuopear_maximise: about to change" << w->caption() << "frame" << a.old.frame << "contents" << a.old.contents;
     // the app may never commit a new size (fixed-size window): drop the snapshot after 1.5 s
-    QTimer::singleShot(1500, this, [this, w]() {
+    // (only the timer of the LATEST snapshot may drop it: an older one from a double toggle must not, RVJ)
+    QTimer::singleShot(1500, this, [this, w, since = a.pendingSince]() {
         auto it = m_anims.find(w);
-        if (it != m_anims.end() && it->second.pending && !it->second.running) {
+        if (it != m_anims.end() && it->second.pending && !it->second.running && it->second.pendingSince == since) {
             effects->makeOpenGLContextCurrent();
             m_anims.erase(it);
             qCInfo(SKM) << "skeuopear_maximise: no new size in 1.5 s, snapshot dropped";
