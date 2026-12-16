@@ -8,8 +8,8 @@ Two routes, both covered, because Plasma reads tray icons from either:
   2. the Plasma style's icons/network.svg: one element per id of the stock style's icons/network.svgz (Plasma themes
      fall back to that file for a missing one, and it carries Wi-Fi/mobile states).
 Never: a colour class (ColorScheme-Text) on the glyphs: Plasma would recolour them white. Drawn here in code, no art files.
-Retire: the `icons` part (approved drawings, NOT_YET in the image) writes the same icons/<id> after this one (ORDER 30)
-and its index.theme replaces this one's: when it joins IMAGE_PARTS it must list status/scalable too (or draw these names)."""
+The `icons` part (approved drawings, in the image since R2N) writes the same icons/<id> after this one (ORDER 30): its
+index.theme keeps listing status/scalable, and icon_raster renders these glyphs to PNG too (grey, same drawing)."""
 import gzip, math, re
 from pathlib import Path
 
@@ -108,5 +108,5 @@ def build(ctx):
         (style / "icons/network.svg").write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{16 * 24}" height="{rows * 24}">' + "".join(cells) + "</svg>\n")
         ctx.notes.append(f"tray placeholders: Plasma style icons/network.svg, {len(cells)} elements")
-        made.append(f"plasma/desktoptheme/{ctx.id}/icons")   # image_build copies each part's own outputs right after it
+        made.append(f"plasma/desktoptheme/{ctx.id}/icons")   # image_build copies every part's outputs after the last part
     return made

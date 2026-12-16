@@ -168,8 +168,11 @@ def section(d: str) -> list[str]:
 
 
 def icons(ctx, out: Path):
-    """Approved drafts, art/icons/<context>/<size>/<name>.(svg|png), and the own top-bar glyphs."""
-    dirs = set()
+    """Approved drafts, art/icons/<context>/<size>/<name>.(svg|png), and the own top-bar glyphs. Folders an earlier part
+    wrote into the same theme (tray_placeholders: status/scalable) stay listed in index.theme; an approved drawing of the
+    same name and folder replaces the placeholder."""
+    dirs = {f.parent.relative_to(out).as_posix() for f in out.glob("*/*/*") if f.suffix in (".svg", ".png")} \
+        if out.is_dir() else set()
     for c, name, g in own_glyphs():
         for d in [f"{c}/{s}{x}" for s in GLYPH_SIZES for x in ("", "@2x")] + [f"{c}/glyphs"]:
             (out / d).mkdir(parents=True, exist_ok=True)

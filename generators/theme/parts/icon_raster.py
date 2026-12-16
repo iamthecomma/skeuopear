@@ -32,6 +32,8 @@ def plan(theme: Path) -> dict[Path, list[tuple[str, int]]]:
     """svg -> [(fixed folder, px)] still to write. Folders: <ctx>/<N> and <ctx>/<N>@2x beside <ctx>/scalable."""
     todo = {}
     for svg in sorted(theme.glob("*/scalable/*.svg")):
+        if svg.stem.endswith("-symbolic"):     # a symbolic NAME stays SVG wherever it lives (tray placeholders put theirs
+            continue                           # in status/scalable: R2N)
         ctx = svg.parent.parent.name
         jobs = []
         for n in SIZES:

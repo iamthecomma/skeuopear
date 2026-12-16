@@ -231,6 +231,8 @@ else:
     sizes = {**{f"{n}": n for n in (16, 22, 24, 32, 48, 64, 128, 256)}, **{f"{n}@2x": 2 * n for n in (16, 22, 24, 32, 48, 64, 128)}}
     wrong, scal = [], 0
     for svg in sorted(ICONS.glob("*/scalable/*.svg")):
+        if svg.stem.endswith("-symbolic"):     # symbolic names stay SVG (the tray placeholders keep theirs in status/scalable)
+            continue
         scal += 1
         c = svg.parent.parent.name
         for sub, px in sizes.items():

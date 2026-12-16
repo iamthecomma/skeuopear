@@ -112,7 +112,7 @@ def build(out: Path) -> dict:
         made += built
         # copied only after the LAST part: a later part may add to an earlier one's folder (icon_raster writes the PNGs
         # into icons/<id>; until R2N each folder was copied right after its own part, so the image got the SVGs only)
-        for rel in built:
+        for rel in dict.fromkeys(built):   # a folder two parts wrote (icons/<id>: tray_placeholders, icons) once
             src, dst = Path(td) / rel, share / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             if src.is_dir():   # cp -a keeps symlinks AND hard links (icon_raster's same-size twins); copytree splits them

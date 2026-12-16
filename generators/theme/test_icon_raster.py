@@ -23,7 +23,7 @@ fails = []
 with tempfile.TemporaryDirectory() as t:
     th = Path(t) / "Skeuopear"
     for d, name, src in [("apps/scalable", "blurry", BLUR), ("places/scalable", "dot", PLAIN), ("status/symbolic", "sym", PLAIN),
-                         ("places/scalable", "wide", WIDE)]:
+                         ("places/scalable", "wide", WIDE), ("status/scalable", "net-symbolic", PLAIN)]:
         (th / d).mkdir(parents=True, exist_ok=True); (th / d / f"{name}.svg").write_text(src)
     (th / "places/16").mkdir(parents=True)
     Image.new("RGBA", (16, 16), (255, 0, 0, 255)).save(th / "places/16/dot.png")          # hand-made: must survive
@@ -38,6 +38,8 @@ with tempfile.TemporaryDirectory() as t:
                 im = Image.open(f)
                 if im.size != ((n * 2,) * 2 if x2 else (n, n)) or im.mode != "RGBA":
                     fails.append(f"{f.relative_to(th)}: {im.size} {im.mode}")
+    if list(th.glob("*/*/net-symbolic.png")):
+        fails.append("a -symbolic name in a scalable folder was rendered to PNG")
     if Image.open(th / "places/16/dot.png").getpixel((8, 8)) != (255, 0, 0, 255):
         fails.append("hand-made places/16/dot.png was overwritten")
     # blur kept: the square's edge pixels are partly transparent (a filterless render is a hard edge: alpha 0 or 255 only)
