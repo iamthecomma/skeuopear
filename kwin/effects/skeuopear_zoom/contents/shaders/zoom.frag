@@ -39,12 +39,25 @@ vec4 decode(vec4 c) {
     return c;
 }
 
-// the app's own background colour, OPAQUE: a body pixel 8 px in from the bottom-left (2 px fell inside the rounded
-// window corner -> half-transparent fill that showed the windows below, R1G3 fsdbg2 restore)
-vec4 appBackground(vec2 lim) {
-    vec2 bp = vec2(borders.x + 8.0, lim.y - 8.0);
+// the app's own background colour, OPAQUE: the median (by luminance) of 5 body pixels along the bottom row, 3 px up
+// (as skeuopear_maximise's live.frag, R2Z: one pixel 8 px in from the bottom-left landed on a glyph of Konsole's prompt
+// line -> grey fill). Corners stay out (8 px in): 2 px fell inside the rounded window corner (R1G3 fsdbg2 restore).
+vec4 bgAt(vec2 bp) {
     vec4 c = decode(texture(sampler, fy((newR.xy + bp - src.xy) / src.zw)));
     return vec4(c.rgb / max(c.a, 0.001), 1.0);   // premultiplied -> opaque
+}
+float luma(vec4 c) { return dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)); }
+vec4 appBackground(vec2 lim) {
+    float x0 = borders.x + 8.0, x1 = lim.x - 8.0, y = lim.y - 3.0;
+    vec4 c[5];
+    for (int i = 0; i < 5; i++) c[i] = bgAt(vec2(mix(x0, x1, float(i) / 4.0), y));
+    // median: the sample with exactly two others darker (ties broken by index)
+    for (int i = 0; i < 5; i++) {
+        int below = 0;
+        for (int k = 0; k < 5; k++) if (luma(c[k]) < luma(c[i]) || (luma(c[k]) == luma(c[i]) && k < i)) below++;
+        if (below == 2) return c[i];
+    }
+    return c[0];
 }
 
 void main() {

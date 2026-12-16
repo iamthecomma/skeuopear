@@ -79,6 +79,11 @@ if (repo / "generators/image_build.py").exists():
             has("konsole", f, Path("/usr/share/konsole") / f.name)
     for kind in ("effects", "scripts"):
         for m in sorted((repo / "kwin" / kind).glob("*/metadata.json")):
+            if (m.parent / "CMakeLists.txt").exists():  # C++ plugin (RVJ): built by image/components.txt, no Id in metadata
+                so = f"kwin/{kind}/plugins/{m.parent.name}.so"
+                if not any(Path(d, so).exists() for d in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins")):
+                    bad.append(f"kwin {kind}: C++ plugin {so} not installed")
+                continue
             pid = json.loads(m.read_text())["KPlugin"]["Id"]
             has(f"kwin {kind}", m, Path(f"/usr/share/kwin/{kind}/{pid}/metadata.json"))
 for rel in man["files"]:
@@ -146,6 +151,9 @@ for kind in ("effects", "scripts"):
     for m in sorted(Path(f"/usr/share/kwin/{kind}").glob("skeuopear*/metadata.json")):
         pid = json.loads(m.read_text())["KPlugin"]["Id"]
         kw[pid] = read("kwinrc", "Plugins", f"{pid}Enabled")
+for d in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins"):  # C++ effects (R2Z skeuopear_maximise): Id = .so name
+    for so in sorted(Path(d, "kwin/effects/plugins").glob("skeuopear*.so")):
+        kw[so.stem] = read("kwinrc", "Plugins", f"{so.stem}Enabled")
 session["kwin_plugins"] = kw
 for pid in ("skeuopear_genie", "skeuopear_zoom", "skeuopear-tiler"):
     if kw.get(pid) != "true":

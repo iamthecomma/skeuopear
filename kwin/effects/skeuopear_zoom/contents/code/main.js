@@ -48,6 +48,9 @@ class Zoom {
     }
 
     maxAbout(w) {
+        // maximise "complete" (R2Z): the C++ effect skeuopear_maximise animates maximise/restore when it is loaded (it
+        // refuses to load on a KWin version it was not built for) -> leave this size change to it; else B' below
+        w.zoomMaxCpp = (typeof effects.isEffectLoaded === "function" && effects.isEffectLoaded("skeuopear_maximise")) ? Date.now() + 1500 : 0;
         // maximise B: KWin snapshots the old window now (CrossFadePrevious) and fades it out over the new layout
         if (!this.fade || !w.visible) return;
         if (w.zoomFade) cancel(w.zoomFade);
@@ -96,6 +99,7 @@ class Zoom {
         const N = w.geometry;
         if (w.zoomUser || !w.visible || w.minimized || old.width < 2 || old.height < 2) return;
         if (!refit && Math.abs(N.width - old.width) < 2 && Math.abs(N.height - old.height) < 2) return; // moves only
+        if (!refit && w.zoomMaxCpp && Date.now() < w.zoomMaxCpp) { w.zoomMaxCpp = Date.now() + 400; console.log("skeuopear_zoom: maximise left to skeuopear_maximise"); return; }
         if (!w.normalWindow && !w.dialog) return;
         // an animation already running: restart it from where the frame is drawn now
         let from = { x: old.x, y: old.y, width: old.width, height: old.height };

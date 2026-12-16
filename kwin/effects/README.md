@@ -8,7 +8,8 @@ Ladder: 0 stock setting · 1 data read by a stock engine · 2 our plugin on a pu
 |---|---|---|
 | Open / close | stock `scale` with our values (1) — the RUN 1 `r1g_open` fork (OutBack overshoot, 144 ms close) was dropped (R1C5 2026-12-15) | `[Effect-scale]` InScale/OutScale 0.9, Duration 200 |
 | Minimise / restore (Genie) | `skeuopear_genie` (2): genie.frag funnel toward the Dock icon, Dock on any edge | 320/264 ms |
-| Maximise / restore / full screen / tile | `skeuopear_zoom` (2): frame moves, title bar nine-sliced, body at scale 1 (cut and reveal), app background where the app has not drawn yet; maximise = new layout fades in (B'); full screen slides the other windows away | 200/176/336 ms; kwinrc `[Effect-skeuopear_zoom] MaximiseFadeIn` |
+| Maximise / restore | `skeuopear_maximise` (2, **C++**, see its README): old layout fades out and the new one appears, both at scale 1, frame grows; falls back to `skeuopear_zoom` B' when not loaded | 200/176 ms |
+| Full screen / tile (and maximise without the C++ effect) | `skeuopear_zoom` (2): frame moves, title bar nine-sliced, body at scale 1 (cut and reveal), app background where the app has not drawn yet; maximise = new layout fades in (B'); full screen slides the other windows away | 200/176/336 ms; kwinrc `[Effect-skeuopear_zoom] MaximiseFadeIn` |
 | Desktop switch | stock `slide` + dark gap (1) | `[Effect-slide]` HorizontalGap 56, SlideBackground |
 | Lift + Sheet, Fold | `skeuopear_lift`, `skeuopear_fold` (2) — experiments, off (user R2-10) | — |
 | Spaces gestures | `skeuopear_spaces` (2, QML) — off until proven on a real trackpad | — |
@@ -17,5 +18,4 @@ All durations go through `animationTime()`, so the global speed (System Settings
 `kdeglobals [KDE] AnimationDurationFactor`) scales every one of them.
 System defaults (which effects are on, the values above): `kwin/data/xdg/kwinrc`, installed as /etc/xdg/kwinrc keys. Not here any more: Mac Glide (fedora-mac-desktop
 `effects/mac-glide`) stretches the middle band while the app has not drawn its new size → out (user 2026-12-12/review 2).
-Maximise "complete" (old layout fades out at scale 1 too) needs a C++ effect: plan's `status/RUN2/R2K-maximise-complete.md`.
 Lab tools (nested harness, offscreen shader renders, frame times) and the speed "try it" desk: `tests/motion/`.

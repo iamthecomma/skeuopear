@@ -10,7 +10,7 @@ T="$(dirname "$(realpath "$0")")"; R="$(dirname "$T")"
 steps=$(realpath "$1"); out=$(realpath -m "$2")
 REAL_HOME=/var/home/iamthecomma
 rm -rf "$out"; mkdir -p "$out/home/.config" "$out/home/.local/share/kwin/effects"
-for e in "$R"/../../kwin/effects/*/; do cp -r "$e" "$out/home/.local/share/kwin/effects/"; done   # final effects (kwin/effects/skeuopear_*)
+for e in "$R"/../../kwin/effects/*/; do [ -e "$e/CMakeLists.txt" ] && continue; cp -r "$e" "$out/home/.local/share/kwin/effects/"; done  # C++ effects (skeuopear_maximise) come from QT_PLUGIN_PATH   # final effects (kwin/effects/skeuopear_*)
 {
   echo "[Plugins]"
   for e in squash magiclamp maximize fullscreen fade; do echo "${e}Enabled=false"; done

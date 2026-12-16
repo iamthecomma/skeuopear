@@ -12,6 +12,8 @@ scaleEnabled=true
 slideEnabled=true
 skeuopear_genieEnabled=true
 skeuopear_zoomEnabled=true
+# maximise "complete" (R2Z): C++ effect built in the image for its own KWin; refused by another KWin -> skeuopear_zoom's B'.
+skeuopear_maximiseEnabled=true
 skeuopear_liftEnabled=false
 skeuopear_foldEnabled=false
 skeuopear_spacesEnabled=false
