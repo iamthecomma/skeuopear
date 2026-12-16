@@ -56,7 +56,10 @@ def render_one(theme: Path, svg: Path, jobs: list[tuple[str, int]]):
         else:
             first[px] = (d, px)
     jobs = list(first.values())
-    ops = ["-background", "none", "-density", density, f"svg:{svg}", "-resize", f"{BIG}x{BIG}", "-write", "mpr:big", "+delete"]
+    # a drawing that is not square (the logo, 200x64, also serves start-here*) is centred on a square canvas: a fixed-size
+    # folder promises N x N px (R2N: CI 49676307637 found 16x5 .. 256x82)
+    ops = ["-background", "none", "-density", density, f"svg:{svg}", "-resize", f"{BIG}x{BIG}", "-gravity", "center",
+           "-extent", f"{BIG}x{BIG}", "-write", "mpr:big", "+delete"]
     *rest, last = jobs
     for d, px in rest:
         (theme / d).mkdir(parents=True, exist_ok=True)
