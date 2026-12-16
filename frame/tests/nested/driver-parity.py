@@ -2,9 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Skeuopear contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """RVK: a red-filled 12/0 window placed so its bottom-right device pixel is odd/odd, even/even, even/odd, odd/even
-(the 4 positions in a 2x2 shader quad). Each square bottom corner's 3 outermost pixels must be the client colour
-(ff0000; R2F2: KWin 6.8's fwidth AA made some 75 % covered). DRIVER=driver-parity.py run.sh skeuopear OUT;
-OUT/parity.txt, exit = number of bad positions. Kills only what it started (S2)."""
+(the 4 positions in a 2x2 shader quad). Each square bottom corner's 3 outermost pixels must equal the client's pixel
+4 rows up in the same column (column 0 holds testwin's grid line; R2F2: KWin 6.8's fwidth AA made some 75 % covered).
+DRIVER=driver-parity.py run.sh skeuopear OUT; OUT/parity.txt, exit = number of bad positions. Kills only what it started (S2)."""
 import os, subprocess, sys, time
 from PIL import Image
 OUT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); PY = sys.executable; procs = []
@@ -25,9 +25,10 @@ for name, (x, y) in (("odd-odd", (200, 150)), ("even-even", (201, 151)), ("even-
     js(f'for (const w of workspace.windowList()) if (w.caption == "Parity") {{ w.frameGeometry = {{x:{x}, y:{y}, width:{w}, height:{h}}}; workspace.activeWindow = w; }}')
     time.sleep(2.0); p = f"{OUT}/parity-{name}.png"; kw("shot", p); im = Image.open(p).convert("RGB")
     r, b = x + w - 1, y + h - 1
-    px = {lab: ["%02x%02x%02x" % im.getpixel(q) for q in pts] for lab, pts in
-          (("BR", ((r, b), (r - 1, b), (r, b - 1))), ("BL", ((x, b), (x + 1, b), (x, b - 1))))}
-    ok = all(v == "ff0000" for vals in px.values() for v in vals); bad += not ok
+    hexp = lambda q: "%02x%02x%02x" % im.getpixel(q)
+    pts = {"BR": ((r, b), (r - 1, b), (r, b - 1)), "BL": ((x, b), (x + 1, b), (x, b - 1))}
+    px = {lab: [hexp(q) for q in qs] for lab, qs in pts.items()}
+    ok = all(im.getpixel(q) == im.getpixel((q[0], q[1] - 4)) for qs in pts.values() for q in qs); bad += not ok
     log.append(f"{'ok  ' if ok else 'FAIL'} BR device pixel ({r},{b}) {name}: BR corner,left,up {px['BR']}  BL {px['BL']}")
     print(log[-1], flush=True)
 open(f"{OUT}/parity.txt", "w").write("\n".join(log) + f"\nbad: {bad}\n")
