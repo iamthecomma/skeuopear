@@ -8,3 +8,4 @@ shell/spotlight
 shell/desktop
 shell/delete-helper
 shell/keyremap
+kwin/effects/skeuopear_maximise

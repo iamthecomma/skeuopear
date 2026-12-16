@@ -3,8 +3,13 @@
 Purpose: the image's Containerfile runs this at build time; nothing is written into any home folder. A part's files go
   to usr/share/<rel>; the defaults it declares (ctx.defaults) become /etc/xdg/<file> keys, so a fresh user gets them
   with an empty ~/.config. Also writes usr/share/skeuopear/defaults.json: what the fresh-user test expects to read.
-Invariants: only parts in IMAGE_PARTS run (the others still need the Atelier picks or private inputs; see NOT_YET);
-  a missing token stops the build; output is byte-identical for the same inputs.
+Invariants: only parts in IMAGE_PARTS run (NOT_YET says what the others still need); picks are read from the
+  vendored approved picks (vendor/picks, vendor/refresh.py), never from a private checkout; a missing token or an approved
+  pick with no file stops the build; output is byte-identical for the same inputs.
+Look-and-feel (part lnf, runs last): the Skeuopear global theme package, also the DEFAULT one (kdeglobals [KDE]
+  LookAndFeelPackage), so plasmashell builds a NEW user's desktop from its contents/layouts script (top bar, no stock
+  panel; the Dock, desktop icons and Spotlight are user units that start only for that layout: shell/session/). An
+  existing user's panels are never touched (Plasma runs a layout script only when the user has no layout yet).
 Repo data, installed by RULE (a later branch that adds a file in one of these places ships with no image edit):
   <any>/data/xdg/<path>             INI fragment merged into /etc/xdg/<path> (checked key by key by tests/fresh_user.py);
                                     fragments override generated parts; two fragments setting one key differently = error
@@ -15,7 +20,6 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
                                     ...) merged into /etc/xdg, kxmlgui5/ -> /usr/share/kxmlgui5/ (skipped, and said
                                     so in defaults.json, where there is no dolphin: local runs outside the image)
   kwin/{effects,scripts}/<x>/       packages with metadata.json -> /usr/share/kwin/{effects,scripts}/<Id>
-  kwin/motion-lab/effects/r1g_<x>/  -> /usr/share/kwin/effects/skeuopear-<x> (Id rewritten), except LAB_DROPPED
     python3 generators/image_build.py --out <root dir>
 """
 from __future__ import annotations
@@ -24,17 +28,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "generators"))
-from theme.core import Ctx, Tokens   # noqa: E402
+from theme.core import Ctx, Picks, Tokens   # noqa: E402
 
 ID = NAME = "Skeuopear"
-IMAGE_PARTS = ["colors"]
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
-    "plasma": "vendored base Plasma style (pinned private generator output, like vendor/base-dark.colors)",
-    "icons": "Atelier picks (selection/review.json) + drafts manifest in this repo",
-    "cursors": "Atelier picks", "sounds": "Atelier picks", "wallpaper": "Atelier picks",
-    "lnf": "the parts above", "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
+    "icons": "339 approved drawings vendored + art-reviewed, and the own top-bar glyphs that today come from the private "
+             "skeuo-library checkout (the same repo as its Apple study assets: copy only original-icons/<own>/glyph.svg, "
+             "checked by check_no_apple_assets.py --strict); until then Breeze icons (the only fallback)",
+    "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
 }
-LAB_DROPPED = {"r1g_open": "open/close = stock scale with kwinrc values (DECIDED, R1C5 2026-12-15)"}
+PICKS = ROOT / "generators/vendor/picks"
+LNF_ONLY = {"Desktop", "Wallpaper"}   # ctx.defaults heads that only the look-and-feel package reads
 
 
 def ini(text: str) -> dict[str, dict[str, str]]:
@@ -81,42 +86,37 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
         notes.append("gen_dolphin skipped: no /usr/bin/dolphin (not built in the base image)")
     for kind in ("effects", "scripts"):
         for m in sorted((ROOT / "kwin" / kind).glob("*/metadata.json")):
+            if (m.parent / "CMakeLists.txt").exists():  # C++ plugin (skeuopear_maximise): built via image/components.txt (RVJ)
+                continue
             pid = json.loads(m.read_text())["KPlugin"]["Id"]
             put(m.parent, f"kwin/{kind}/{pid}")
-    for m in sorted((ROOT / "kwin/motion-lab/effects").glob("r1g_*/metadata.json")):
-        lab = m.parent.name
-        if lab in LAB_DROPPED:
-            notes.append(f"kwin effect {lab} not shipped: {LAB_DROPPED[lab]}")
-            continue
-        pid = "skeuopear-" + lab.removeprefix("r1g_")
-        put(m.parent, f"kwin/effects/{pid}")
-        md = json.loads(m.read_text()); md["KPlugin"]["Id"] = pid
-        md["KPlugin"]["Name"] = "Skeuopear " + md["KPlugin"].get("Name", pid).removeprefix("R1G ").removeprefix("r1g ")
-        (share / f"kwin/effects/{pid}/metadata.json").write_text(json.dumps(md, indent=4, sort_keys=True) + "\n")
 
 
 def build(out: Path) -> dict:
     share = out / "usr/share"
-    with tempfile.TemporaryDirectory() as td:
-        ctx = Ctx(root=ROOT, build=Path(td), T=Tokens(ROOT / "design/tokens.json"), picks=None, id=ID, name=NAME,
-                  desc="Skeuopear", version="0", license="GPL-3.0-or-later", authors=[])
-        made = []
-        for name in IMAGE_PARTS:
-            made += importlib.import_module(f"theme.parts.{name}").build(ctx)
-        for rel in made:
-            if rel.startswith("_config/"):
-                raise SystemExit(f"{rel}: a part wrote user config; image parts declare ctx.defaults instead")
-            src, dst = Path(td) / rel, share / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst)
     frags: list[tuple[str, str, dict]] = []
     notes: list[str] = []
+    made: list[str] = []
     install_data(out, share, made, frags, notes)
+    with tempfile.TemporaryDirectory() as td:
+        ctx = Ctx(root=ROOT, build=Path(td), T=Tokens(ROOT / "design/tokens.json"), picks=Picks(PICKS), id=ID, name=NAME,
+                  desc="Skeuopear", version="0", license="GPL-3.0-or-later", authors=[])
+        ctx.fragments = frags     # lnf puts the fragments' look keys (style, colours, frame) in the global theme too
+        for name in IMAGE_PARTS:
+            parts_made = importlib.import_module(f"theme.parts.{name}").build(ctx)
+            made += parts_made
+            for rel in parts_made:
+                if rel.startswith("_config/"):
+                    raise SystemExit(f"{rel}: a part wrote user config; image parts declare ctx.defaults instead")
+                src, dst = Path(td) / rel, share / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst, **({"symlinks": True} if src.is_dir() else {}))
+        notes += ctx.notes
     expected: dict[str, dict[str, dict[str, str]]] = {}
     for where, keys in ctx.defaults:
         m = re.fullmatch(r"\[([^\]]+)\]\[(.+)\]", where)
-        if not m:
-            raise SystemExit(f"default {where!r}: image defaults need a file ('[file][Group]')")
+        if not m or m[1] in LNF_ONLY:   # global-theme-only keys (the lnf package's contents/defaults), no /etc/xdg file
+            continue
         expected.setdefault(m[1], {}).setdefault(m[2], {}).update({k: str(v) for k, v in keys.items()})
     owner: dict[tuple[str, str, str], tuple[str, str]] = {}
     for src, fname, groups in frags:   # fragments override generated parts; fragment vs fragment must agree

@@ -1,0 +1,11 @@
+{
+ "KPlugin": {
+  "Id": "FedoraMountainLionDark",
+  "Name": "Fedora Mountain Lion Dark",
+  "Description": "OS X 10.8 menu bar, side Dock and Finder-style popups; Breeze for everything else",
+  "Version": "1.0",
+  "Authors": [{"Name": "Claude Code for the user"}],
+  "License": "GPL-2.0-or-later"
+ },
+ "X-Plasma-API": "5.0"
+}

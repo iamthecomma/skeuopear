@@ -4,7 +4,9 @@
 #   IMAGE e.g. localhost/skeuopear:dev or ghcr.io/iamthecomma/skeuopear:testing
 # Checks: 1 no-Apple-art scan of the repo · 2 fresh-user defaults · 3 offscreen widget gallery vs tests/golden ·
 #         4 nested KWin (starts, decoration = ours, Skeuopear effects/scripts load, screenshot) · 5 C++ components load
-#         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user.  Exit = number of failed checks.
+#         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user · 7 nested shell: a fresh user's
+#         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
+#         open, lock greeter; screenshots, 0 script errors).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -15,7 +17,7 @@ $PODMAN build -q -f "$HERE/Containerfile" --build-arg IMAGE="$IMAGE" -t localhos
   || { note "FAIL build test layer"; exit 9; }
 # a GPU render node, when there is one (CI loads vgem), lets the nested KWin composite and screenshot
 DRI=(); if ls /dev/dri/renderD* >/dev/null 2>&1; then DRI=(--device /dev/dri); [[ $PODMAN == *sudo* ]] || DRI+=(--group-add keep-groups); fi
-run() { $PODMAN run --rm "${DRI[@]}" --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
+run() { $PODMAN run --rm --pids-limit=-1 "${DRI[@]}" --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
 python3 -I "$HERE/no_foreign_art.py" "$REPO" > "$OUT/art.txt" && note "ok   1 art scan" || { note "FAIL 1 art scan (art.txt)"; fails=$((fails+1)); }
 run python3 /repo/tests/fresh_user.py > "$OUT/fresh_user.json" && note "ok   2 fresh-user defaults" \
   || { note "FAIL 2 fresh-user defaults (fresh_user.json)"; fails=$((fails+1)); }
@@ -36,5 +38,8 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; runuser -u skeutest -
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/gtk; chown skeutest /out/gtk; \
   runuser -u skeutest -- env $U /repo/tests/gtk4_assets.sh /out/gtk" > "$OUT/gtk.txt" 2>&1 \
   && note "ok   6 GTK 3 + GTK 4 title-bar images" || { note "FAIL 6 GTK title-bar images (gtk.txt, gtk/)"; fails=$((fails+1)); }
+run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/shell; chown skeutest /out/shell; \
+  timeout -k 10 360 runuser -u skeutest -- env $U /repo/tests/nested_shell.sh /out/shell" > "$OUT/shell.txt" 2>&1 \
+  && note "ok   7 nested shell (fresh user's first desktop)" || { note "FAIL 7 nested shell (shell/, shell.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails
