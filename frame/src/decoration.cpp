@@ -157,12 +157,14 @@ void Decoration::updateLayout()
 // KWin skip drawing what lies beneath them).
 // Why not hand KWin all four radii: KWin 6.8 anti-aliases the clip with fwidth() of a box SDF (opengl/base.frag
 // l.73-76, sdf.glsl l.1-8). At a square (r = 0) corner the SDF's gradient switches axis inside the 2x2 pixel quad;
-// with coarse derivatives (llvmpipe, Intel's default) fwidth is 2 instead of 1 and the three pixels at a square
-// BOTTOM-RIGHT corner whose device pixel is odd/odd (half of all windows at scale 1, every window at scale 2) come
-// out 75 % covered: 12/0 showed a quarter of whatever lay beneath, different for a fresh, a live-changed and an
-// un-maximised window. With only the client's corners in the clip, square client corners under rounded title-bar
-// corners give an empty clip and KWin skips the shader. Left: a square bottom-right next to a ROUND client
-// corner (bottom-left) still meets the KWin bug (no recipe or user setting makes that today).
+// with coarse derivatives (llvmpipe, Intel's default) fwidth comes out wrong in the quads around a square corner.
+// Measured on 12/0 (driver-parity.py, llvmpipe, scale 1): bottom-right device pixel odd/odd -> its 3 outer pixels
+// 75 % covered; even/even -> the bottom-right AND bottom-left corner pixels partly covered; odd/even, even/odd clean
+// (which case a window hits depends on its position and size at scale 1). The covered part shows whatever lies
+// beneath, different for a fresh, a live-changed and an un-maximised window. With only the client's corners in the
+// clip, square client corners under rounded title-bar corners give an empty clip and KWin skips the shader.
+// Left: any SQUARE corner while another client corner is round still meets the KWin bug (e.g. bottom-left round,
+// bottom-right square; no recipe or user setting makes that today).
 void Decoration::updateShape()
 {
     const Recipe &r = *m_recipe;
