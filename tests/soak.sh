@@ -31,6 +31,10 @@ note() { echo "$(date +%H:%M:%S) $1" | tee -a "$OUT/soak.txt"; }
 : > "$OUT/soak.txt"
 # no Bluetooth daemon in a container: bluedevil's kded module would ask for org.bluez.obex ~60 times a second (see run.sh)
 mkdir -p "$HOME/.config"; printf '[Module-bluedevil]\nautoload=false\n' >> "$HOME/.config/kded6rc"
+# no PAM login in a container either: without pam_kwallet, kwalletd's "create a new wallet" wizard opens, takes focus
+# and the cycle-1 full-screen window is no longer active (top bar + Dock stayed above it, R2T2). Same stand-in as
+# tests/nested_shell.sh.
+kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
 QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true;qml.debug=true" KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
   "$KWIN" --virtual --width "$W" --height "$H" --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
