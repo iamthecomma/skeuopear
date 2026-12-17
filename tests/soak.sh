@@ -10,7 +10,7 @@
 # each (mem.csv), windows left over after closing. At the end: script/effect errors in the KWin and plasmashell logs.
 #   run as the test user inside the image:  soak.sh OUTDIR [MINUTES]
 #   on a host (podman, one nested lease, inside the caller's heavy slice):
-#     heavy-run bash -c 'lease.py nested take --who ID && podman --cgroup-manager=cgroupfs run --rm --pids-limit=-1 \
+#     heavy-run bash -c 'lease.py nested take --who ID && podman --cgroup-manager=cgroupfs run --rm --init --pids-limit=8192 \
 #       --security-opt label=disable -v REPO:/repo:ro -v OUT:/out localhost/skeuopear-test:latest bash -c \
 #       "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/soak; chown skeutest /out/soak; \
 #        runuser -u skeutest -- env HOME=/home/skeutest /repo/tests/soak.sh /out/soak 30"; lease.py nested give --who ID'
@@ -29,6 +29,8 @@ KWIN=/usr/libexec/skeuopear-test/kwin_wayland; [ -x "$KWIN" ] || KWIN=$(command 
 export QT_FORCE_STDERR_LOGGING=1 LP_NUM_THREADS=2
 note() { echo "$(date +%H:%M:%S) $1" | tee -a "$OUT/soak.txt"; }
 : > "$OUT/soak.txt"
+# no Bluetooth daemon in a container: bluedevil's kded module would ask for org.bluez.obex ~60 times a second (see run.sh)
+mkdir -p "$HOME/.config"; printf '[Module-bluedevil]\nautoload=false\n' >> "$HOME/.config/kded6rc"
 QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true;qml.debug=true" KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
   "$KWIN" --virtual --width "$W" --height "$H" --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!

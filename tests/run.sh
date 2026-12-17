@@ -18,7 +18,11 @@ $PODMAN build -q -f "$HERE/Containerfile" --build-arg IMAGE="$IMAGE" -t localhos
   || { note "FAIL build test layer"; exit 9; }
 # a GPU render node, when there is one (CI loads vgem), lets the nested KWin composite and screenshot
 DRI=(); if ls /dev/dri/renderD* >/dev/null 2>&1; then DRI=(--device /dev/dri); [[ $PODMAN == *sudo* ]] || DRI+=(--group-add keep-groups); fi
-run() { $PODMAN run --rm --pids-limit=-1 "${DRI[@]}" --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
+# --init: catatonit as pid 1 reaps orphans. Without it, kded6 (bluedevil) asks D-Bus for org.bluez.obex ~60 times a second
+# (no Bluetooth in a container), every obexd exits and stays a zombie of the container's pid 1: ~19 000 in 5 min (R2T
+# 2026-12-17). With --pids-limit=-1 those zombies filled the whole user session's task cap (user-1000.slice, ~20 000) on
+# the 2015 and nothing in the session could fork for ~6 min. A finite limit keeps any leak inside the container.
+run() { $PODMAN run --rm --init --pids-limit=8192 "${DRI[@]}" --security-opt label=disable -v "$REPO:/repo:ro" -v "$OUT:/out" localhost/skeuopear-test:latest "$@"; }
 python3 -I "$HERE/no_foreign_art.py" "$REPO" > "$OUT/art.txt" && note "ok   1 art scan" || { note "FAIL 1 art scan (art.txt)"; fails=$((fails+1)); }
 run python3 /repo/tests/fresh_user.py > "$OUT/fresh_user.json" && note "ok   2 fresh-user defaults" \
   || { note "FAIL 2 fresh-user defaults (fresh_user.json)"; fails=$((fails+1)); }
