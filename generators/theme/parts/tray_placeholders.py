@@ -1,6 +1,9 @@
 """Tray placeholders: network and battery status icons drawn as the NEUTRAL GREY placeholders the user approved for the
 top bar until their own icons are approved (DECIDED "Battery/Wi-Fi in the bar: grey placeholders", SC1: the Wi-Fi glyph =
-three arcs + dot, the battery glyph = outline + level + nub, both in color.text.dim). Owner: round SKEUOPEAR (RVI).
+three arcs + dot, in color.text.dim). Owner: round SKEUOPEAR (RVI).
+Battery (R3G, user pack R3-2 2026-12-17): no longer a placeholder: every battery-* name is Skeuopear's one battery
+drawing (_battery.py: the top-bar B's wide body, level fill, amber <= 20 % / red <= 10 % by the level the name says,
+bolt for -charging and plug for -charged in the body's middle), so popups, Settings and notifications match the bar.
 Why: with no icon theme of ours, the tray shows Breeze's status icons, whose disconnected/low states are red.
 Two routes, both covered, because Plasma reads tray icons from either:
   1. icon theme `<id>` (Inherits=breeze-dark,hicolor) with ONLY status/scalable network-* and battery-* icons: one per
@@ -12,6 +15,7 @@ The `icons` part (approved drawings, in the image since R2N) writes the same ico
 index.theme keeps listing status/scalable, and icon_raster renders these glyphs to PNG too (grey, same drawing)."""
 import gzip, math, re
 from pathlib import Path
+from . import _battery
 
 ORDER = 25
 PURPOSE = "tray placeholders (grey network/battery status icons until approved ones exist)"
@@ -51,21 +55,9 @@ def wifi(name: str, c: str, cx=11.0, cy=16.0) -> str:
     return "".join(out)
 
 
-def battery(name: str, c: str, x=0.0, y=5.5) -> str:
-    """SC1's battery_glyph (22 x 11 outline, 1.2 px, radius 2.5; fill = level; nub 2 x 5), scaled to fit 22 px."""
-    lv = level(name)
-    lv = .72 if lv is None else lv
-    s = 22 / 24.5
-    g = (f'<g transform="translate({x} {y}) scale({s:.4f})">'
-         f'<rect x=".6" y=".6" width="22" height="11" rx="2.5" fill="none" stroke="{c}" stroke-width="1.2"/>'
-         f'<rect x="22.5" y="3.6" width="2" height="5" rx="1" fill="{c}"/>')
-    if lv > 0:
-        g += f'<rect x="2.6" y="2.6" width="{18 * lv:.2f}" height="7" rx="1" fill="{c}"/>'
-    return g + "</g>"
-
-
-def glyph(name: str, c: str) -> str:
-    return battery(name, c) if name.startswith("battery") else wifi(name, c)
+def glyph(name: str, c: str, bat: dict | None = None) -> str:
+    """Battery names: Skeuopear's one battery drawing (_battery.py, the top-bar B's body, R3G); the rest: Wi-Fi."""
+    return _battery.status_glyph(name, level(name), bat) if name.startswith("battery") else wifi(name, c)
 
 
 def names() -> tuple[list[str], str]:
@@ -79,6 +71,7 @@ def names() -> tuple[list[str], str]:
 
 def build(ctx):
     grey = ctx.T("color.text.dim")
+    bat = _battery.colours(ctx.T)
     made = []
     if True:   # icon theme route
         rel = f"icons/{ctx.id}"
@@ -86,7 +79,7 @@ def build(ctx):
         lst, src = names()
         for n in lst:
             (d / f"{n}.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" '
-                                        f'viewBox="0 0 22 22">{glyph(n, grey)}</svg>\n')
+                                        f'viewBox="0 0 22 22">{glyph(n, grey, bat)}</svg>\n')
         (ctx.build / rel / "index.theme").write_text(
             f"[Icon Theme]\nName={ctx.name}\nComment={ctx.desc} (tray placeholders; everything else is Breeze dark)\n"
             "Inherits=breeze-dark,hicolor\nDirectories=status/scalable\n\n"
@@ -102,7 +95,7 @@ def build(ctx):
         for i, n in enumerate(dict.fromkeys(ids)):
             x, y = (i % 16) * 24, (i // 16) * 24
             cells.append(f'<g id="{n}"><rect x="{x}" y="{y}" width="22" height="22" fill="none"/>'
-                         f'<g transform="translate({x} {y})">{glyph(n, grey)}</g></g>')
+                         f'<g transform="translate({x} {y})">{glyph(n, grey, bat)}</g></g>')
         rows = (len(cells) + 15) // 16
         (style / "icons").mkdir(exist_ok=True)
         (style / "icons/network.svg").write_text(

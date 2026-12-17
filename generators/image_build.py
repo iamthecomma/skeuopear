@@ -36,8 +36,9 @@ from theme.core import Ctx, Picks, Tokens   # noqa: E402
 ID = NAME = "Skeuopear"
 # icons (R2N): the 339 approved drawings + our own top-bar glyph, vendored (vendor/picks, vendor/glyphs) and art-checked,
 # after tray_placeholders (same icons/<id> folder: approved drawings win, the grey placeholders stay for the rest);
-# icon_raster renders every scalable icon to PNG 16-256 px, 1x and @2x; Breeze dark stays the only fallback (Inherits)
-IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
+# icon_raster renders every scalable icon to PNG 16-256 px, 1x and @2x; Breeze dark stays the only fallback (Inherits);
+# battery_bar (R3G): the top-bar battery plasmoid org.skeuopear.battery, drawn by the same code as the battery-* icons
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "battery_bar", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
     "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
 }

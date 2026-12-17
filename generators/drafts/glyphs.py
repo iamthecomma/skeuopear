@@ -67,6 +67,10 @@ G: dict[str, list[str]] = {
     "ethernet": ["r:5,4,14,12,1.5", "p:M8 16v4h8v-4M9.5 8v3M12 8v3M14.5 8v3"],
     "battery": ["r:2,7,17,10,2", "R:19.5,10,2.5,4,0.8", "R:4.5,9.5,9,5,0.8"],
     "power": ["p:M12 3v9", "p:M7 6.2a8 8 0 1 0 10 0"],
+    # R3G: the top-bar battery B's charging bolt and mains plug (user R3-2, 2026-12-17); theme/parts/_battery.py
+    # draws them at half size beside the wide battery and on the battery-*-charging status icons
+    "bolt": ["f:M13 1.6L5.8 13.2h5.4L9.6 22.4L18.2 10.4H12.6L14.4 1.6z"],
+    "plug": ["R:7.4,1.6,2.4,6,1", "R:14.2,1.6,2.4,6,1", "f:M5 7.6h14v5.2a7 7 0 0 1-5.2 6.8V22.4h-3.6V19.6A7 7 0 0 1 5 12.8z"],
     # ---- places
     "folder": ["p:M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"],
     "folder-open": ["p:M3 17V6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h7.5A1.5 1.5 0 0 1 20 8.5V10", "p:M3 19l3-8.5h16L19 19z"],

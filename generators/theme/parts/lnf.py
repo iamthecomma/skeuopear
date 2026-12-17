@@ -9,7 +9,7 @@ clock always shown, hh:mm as the locale's short format, no media controls, our w
 has no Sleep/Switch User buttons, which the stock greeter shows (not settable: R2L.md lists it).
 Desktop layout (contents/layouts, R2L): plasmashell runs it ONLY for a user with no layout yet (a new account, or
 "apply the global theme with its desktop layout" in System Settings): one top bar (Skeuopear menu, application menu,
-spacer, tray, clock, Spotlight), no bottom panel, the plain desktop containment (our skeuopear-desktop program draws the
+spacer, battery B, tray, clock, Spotlight), no bottom panel, the plain desktop containment (our skeuopear-desktop program draws the
 icons), our wallpaper, and the marker skeuopearrc [Shell] Layout=skeuopear that lets the Dock, desktop icons and Spotlight
 units start (/usr/bin/skeuopear-shell). An existing user's panels are never touched by the image.
 Owner: round SKEUOPEAR."""
@@ -165,7 +165,12 @@ menu.writeConfig("icon", "{pear}");
 menu.writeConfig("compactMode", "true");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
-bar.addWidget("org.kde.plasma.systemtray");
+// the battery B (R3G): our plasmoid just left of the tray; the stock battery stays in the tray for its popup (ours
+// opens it on click), hidden there so the bar shows one battery. Hidden on a machine with no battery.
+bar.addWidget("org.skeuopear.battery");
+var tray = bar.addWidget("org.kde.plasma.systemtray");
+tray.currentConfigGroup = ["General"];
+tray.writeConfig("hiddenItems", ["org.kde.plasma.battery"]);
 var clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showSeconds", "0");
