@@ -29,6 +29,10 @@ PLACES = [
     ("Trash", ("user-trash",), "user-trash-symbolic", "trash", "approved"),
     ("Recent Files", ("document-open-recent",), "document-open-recent-symbolic", "clock", "glyph"),
     ("Recent Locations", ("folder-open-recent",), "folder-open-recent-symbolic", "pin-clock", "new"),
+    # KIO adds these two INSTEAD of the Recent pair when the recentlyused:/ worker is missing (kfileplacesmodel.cpp,
+    # KIO 6.32; seen in the R3D renders): the library's calendar glyph, not yet an approved symbolic part → pending
+    ("Modified Today", ("go-jump-today",), "go-jump-today-symbolic", "calendar", "new"),
+    ("Modified Yesterday", ("view-calendar-day",), "view-calendar-day-symbolic", "calendar", "new"),
     ("Root (/)", ("folder-root", "folder-red"), "drive-harddisk-system-symbolic", "hdd+pear", "approved"),
     ("Public", ("folder-publicshare",), "emblem-shared-symbolic", "share", "glyph"),
     ("Templates", ("folder-templates",), "text-x-generic-template-symbolic", "ruler", "glyph"),
