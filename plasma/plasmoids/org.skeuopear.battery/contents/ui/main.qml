@@ -26,7 +26,7 @@ PlasmoidItem {
     readonly property int testPercent: Plasmoid.configuration.testPercent
     readonly property bool testing: testPercent >= 0
 
-    readonly property bool hasBattery: testing || bat["Has Cumulative"] === true
+    readonly property bool hasBattery: testing ? Plasmoid.configuration.testMode !== "none" : bat["Has Cumulative"] === true
     readonly property int percent: testing ? testPercent : Math.round(bat["Percent"] || 0)
     readonly property bool plugged: acData["Plugged in"] === true
     readonly property string mode: testing ? (Plasmoid.configuration.testMode || "bat")

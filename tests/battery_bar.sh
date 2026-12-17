@@ -93,6 +93,23 @@ for st in "100 bat" "64 bat" "18 bat" "5 bat" "64 chg" "100 ac"; do
   sleep 1.5
   n=bar-$1$([ "$2" = bat ] || echo "-$2").png; shot "$n"; crop "$n"; note "fake state $1 % $2: $n"
 done
+# no battery (fake: testMode none): the widget must leave the bar
+js 'var w = panels()[0].widgets("org.skeuopear.battery")[0]; w.currentConfigGroup = ["General"];
+    w.writeConfig("testPercent", 0); w.writeConfig("testMode", "none"); w.reloadConfig();' >/dev/null
+sleep 2
+shot bar-none.png; crop bar-none.png
+# (the scripting geometry stays stale for a hidden widget: judge by pixels where the battery was drawn)
+python3 - "$OUT/bar-real.png" "$OUT/bar-none.png" "$SCALE" "$GX" "$GW" <<'PY' | tee -a "$OUT/checks.txt"
+import sys
+from PIL import Image
+s, gx, gw = float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
+box = (int((gx + 2) * s), int(4 * s), int((gx + gw - 2) * s), int(22 * s))
+peak = [max(Image.open(f).convert("L").crop(box).getdata()) for f in sys.argv[1:3]]
+ok = peak[0] > 120 and peak[1] < 100   # outline #8e8e8e / number #ececec vs the bar's texture (< ~70)
+print(f"no battery (fake testMode none): brightest pixel where the battery was {peak[1]} (with battery {peak[0]}) -> "
+      + ("widget hidden: ok" if ok else "FAIL the battery is still drawn"))
+PY
+grep -q "^no battery.*FAIL" "$OUT/checks.txt" && fail=1
 js 'var w = panels()[0].widgets("org.skeuopear.battery")[0]; w.currentConfigGroup = ["General"];
     w.writeConfig("testPercent", -1); w.writeConfig("testMode", ""); w.reloadConfig();' >/dev/null
 sleep 1.5

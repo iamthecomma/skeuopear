@@ -6,7 +6,7 @@
   <group name="General">
     <!-- TEST ONLY (screenshots of states the machine is not in): -1 = the real battery. Never set by the image. -->
     <entry name="testPercent" type="Int"><default>-1</default></entry>
-    <!-- TEST ONLY: "bat", "chg" or "ac" with testPercent. -->
+    <!-- TEST ONLY: "bat", "chg", "ac" or "none" (a machine with no battery) with testPercent. -->
     <entry name="testMode" type="String"><default></default></entry>
   </group>
 </kcfg>

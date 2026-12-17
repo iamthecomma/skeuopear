@@ -14,6 +14,9 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   it, scalable drawings also as PNG at 16-256 px + @2x of the right pixel size, symbolic ones SVG only, our own top-bar
   glyph at 16/22/24; KIconLoader as the new user (kiconfinder6) finds approved names in Skeuopear and a name we do not
   draw in breeze-dark (the only fallback).
+  Top-bar battery B (R3G): the plasmoid org.skeuopear.battery is installed with its generated drawing files, sits right
+  before the tray in the layout, and the stock battery is hidden in the tray; battery-* icons are the same drawing
+  (battery-010 in the critical red).
 """
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -126,6 +129,18 @@ else:
         bad.append(f"layout: widgets not in the image: {missing}")
     if 'ConfigFile("skeuopearrc", "Shell")' not in t:
         bad.append("layout: does not write the skeuopearrc [Shell] marker")
+    # top-bar battery B (R3G): our plasmoid right before the tray, the stock battery hidden in the tray (its popup is
+    # what a click on ours opens), and the plasmoid's generated drawing files present
+    bw = widgets.index("org.skeuopear.battery") if "org.skeuopear.battery" in widgets else -1
+    pkg = Path("/usr/share/plasma/plasmoids/org.skeuopear.battery")
+    session["battery_bar"] = {
+        "before_tray": bw >= 0 and widgets[bw + 1:bw + 2] == ["org.kde.plasma.systemtray"],
+        "stock_hidden_in_tray": 'writeConfig("hiddenItems", ["org.kde.plasma.battery"])' in t,
+        "files": all((pkg / f).is_file() for f in ("metadata.json", "contents/ui/main.qml", "contents/ui/BatteryB.qml",
+                                                    "contents/ui/geometry.js", "contents/images/bolt.svg",
+                                                    "contents/images/plug.svg", "contents/config/main.xml"))}
+    if not all(session["battery_bar"].values()):
+        bad.append(f"layout: top-bar battery B not as shipped: {session['battery_bar']}")
 lnf_defaults = (LNF / "contents/defaults").read_text() if (LNF / "contents/defaults").is_file() else ""
 if "[Desktop][org.kde.plasma.desktop]\nContainment=org.kde.desktopcontainment" not in lnf_defaults:
     bad.append("global theme defaults: desktop containment is not the plain one (folder view would draw a 2nd set of icons)")
@@ -194,12 +209,15 @@ else:
 # Tray (RVI): network/battery show the approved GREY placeholders (DECIDED, SC1), not Breeze's red states: the new
 # user's icon theme has them (no colour class Plasma would recolour), and so does the Plasma style's icons/network.svg.
 ith = read("kdeglobals", "Icons", "Theme")
-grey = json.loads(Path("/repo/design/tokens.json").read_text())["color"]["text"]["dim"] if Path("/repo/design/tokens.json").exists() else None
+tok = json.loads(Path("/repo/design/tokens.json").read_text())["color"] if Path("/repo/design/tokens.json").exists() else None
+grey = tok["text"]["dim"] if tok else None
+red = tok["battery"]["critical"] if tok else None     # R3G: battery-010 is the battery B's critical red, not grey
 tray = {"icon_theme": ith}
-for n in ("network-wired-disconnected", "network-wireless-disconnected", "network-wireless-60", "battery-040", "battery-010"):
+for n, want in (("network-wired-disconnected", grey), ("network-wireless-disconnected", grey), ("network-wireless-60", grey),
+                ("battery-040", grey), ("battery-010", red)):
     f = Path(f"/usr/share/icons/{ith}/status/scalable/{n}.svg")
     t = f.read_text() if f.is_file() else ""
-    tray[n] = bool(t) and "ColorScheme" not in t and (grey is None or grey in t)
+    tray[n] = bool(t) and "ColorScheme" not in t and (want is None or want in t)
 pn = Path(f"/usr/share/plasma/desktoptheme/{ith}/icons/network.svg")
 tray["plasma_style_network_elements"] = pn.read_text().count('<g id="network-') if pn.is_file() else 0
 session["tray"] = tray
