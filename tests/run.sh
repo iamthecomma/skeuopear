@@ -41,9 +41,10 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/gtk; ch
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/shell; chown skeutest /out/shell; \
   timeout -k 10 360 runuser -u skeutest -- env $U /repo/tests/nested_shell.sh /out/shell" > "$OUT/shell.txt" 2>&1 \
   && note "ok   7 nested shell (fresh user's first desktop)" || { note "FAIL 7 nested shell (shell/, shell.txt)"; fails=$((fails+1)); }
-# 8 R3W: the wheel changes a slider/spin box/combo box only after a click (Qt Widgets, Qt Quick style, Plasma components)
+# 8 R3W: the wheel changes a slider/spin box/combo box only after a click (Qt Widgets, Qt Quick style, Plasma components, GTK 3)
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/wheel; chown skeutest /out/wheel; \
-  timeout -k 10 300 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus.py --json /out/wheel/wheel_focus.json" \
+  timeout -k 10 300 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus.py --json /out/wheel/wheel_focus.json \
+  && timeout -k 10 200 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus_gtk.py --json /out/wheel/wheel_focus_gtk.json" \
   > "$OUT/wheel_focus.txt" 2>&1 && note "ok   8 wheel changes controls only after a click" \
   || { note "FAIL 8 wheel focus (wheel_focus.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"

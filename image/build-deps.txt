@@ -33,3 +33,4 @@ kwin-devel
 libepoxy-devel
 libdrm-devel
 vulkan-loader-devel
+gtk3-devel
