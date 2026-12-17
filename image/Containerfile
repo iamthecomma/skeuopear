@@ -2,9 +2,13 @@
 #   podman build -f image/Containerfile -t skeuopear:dev .
 # Everything ships as system defaults (/usr/share, /etc/xdg); nothing is written into a home folder.
 # The build stage is the BASE ITSELF (not plain Fedora): a Qt/KDecoration/KWin plugin built on a newer Qt than the one
-# that loads it is refused (R1D trap), and Fedora's updates repo usually runs ahead of the last Kinoite compose. Building
-# on the base means headers = the libraries the image ships; the stage stops if installing the -devel packages would
-# change any Qt/KF6/KDecoration/KWin/Plasma/Wayland package the base already has (others, e.g. gettext, are only listed) (then wait for the next Kinoite compose, or pin BASE to a digest).
+# that loads it is refused (R1D trap), and Fedora's updates repo usually runs ahead of the last Kinoite compose. So before
+# the -devel install, every base package of the drift family (qt6-, kf6-, kdecoration, kwin, libplasma, plasma-,
+# layer-shell-qt, libwayland, kpipewire, libkscreen) is locked at the base's own EVR (dnf5 versionlock): the solver must
+# then pick the -devel builds that match the base (the base's "Updates Archive" repo keeps older builds, e.g. kwin-devel
+# 6.8.4-2 after 6.8.4-3 shipped). Headers = the libraries the image ships, by construction. The drift gate after the
+# install stays as the last guard (others, e.g. gettext, are only listed). If a needed -devel at the base EVR is gone from
+# every repo, the install fails and the stage names it; then pin BASE to a Kinoite digest (message says how).
 # gen_dolphin also needs the base's own /usr/bin/dolphin. The final image still gets ONE added layer (the build output).
 ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
 
@@ -19,7 +23,23 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
     comps=$(grep -v '^\s*#' /src/image/components.txt | xargs -r echo); \
     if [ -n "$comps" ]; then \
       rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /base-rpms.txt; \
-      dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); \
+      fam='^(qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)'; \
+      { echo 'version = "1.0"'; grep -E "$fam" /base-rpms.txt | awk '{sub(/\.[^.]+$/, "", $1); print $1, $2}' | sort -u \
+        | awk '{printf "[[packages]]\nname = \"%s\"\ncomment = \"skeuopear: base EVR\"\n[[packages.conditions]]\nkey = \"evr\"\ncomparator = \"=\"\nvalue = \"%s\"\n", $1, $2}'; \
+      } > /etc/dnf/versionlock.toml; \
+      echo "versionlock: $(grep -c '^name' /etc/dnf/versionlock.toml) base packages held at their base EVR, e.g. $(dnf5 -q versionlock list 2>&1 | grep -A1 -m1 kwin | tr -s '\n ' ' ')"; \
+      if ! dnf5 -y install --setopt=install_weak_deps=False --setopt=best=False $(grep -v '^\s*#' /src/image/build-deps.txt | xargs); then \
+        echo "BASE-EVR -devel MISSING: dnf could not install image/build-deps.txt at the base's versions. Per package:"; \
+        for d in $(grep -v '^\s*#' /src/image/build-deps.txt | grep -- '-devel$'); do \
+          r=$(echo "$d" | sed -E 's/-(private-)?devel$//'); want=$(awk -v n="$r" '{sub(/\.[^.]+$/, "", $1)} $1 == n {print $2}' /base-rpms.txt); \
+          [ -n "$want" ] || continue; \
+          have=$(dnf5 -q repoquery --available --qf '%{evr} ' "$d" 2>/dev/null | xargs); \
+          case " $have " in *" $want "*) ;; *) echo "  $d: base needs $want, repos have: ${have:-none}";; esac; \
+        done; \
+        echo "Fallback: pin BASE to a Kinoite compose whose versions the repos still carry, e.g."; \
+        echo "  skopeo inspect --format '{{.Digest}}' docker://quay.io/fedora-ostree-desktops/kinoite:45"; \
+        echo "  podman build --build-arg BASE=quay.io/fedora-ostree-desktops/kinoite@sha256:<digest> ... (and in .github/workflows/image.yml)"; \
+        exit 1; fi; \
       rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /build-rpms.txt; \
       drift=$(join /base-rpms.txt /build-rpms.txt | awk '$2 != $3 {print $1 ": base " $2 " -> build " $3}' \
         | grep -E '^(qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)' || true); \
@@ -36,6 +56,7 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
       rpm -q --qf '%{NAME} %{EVR}\n' qt6-qtbase qt6-qtdeclarative kf6-kcoreaddons kdecoration kwin plasma-workspace \
         > /out/usr/share/skeuopear/built-against.txt || true; \
     fi; \
+    rm -f /etc/dnf/versionlock.toml; \
     dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/generator-deps.txt | xargs); \
     python3 -I /src/generators/theme/test_icon_raster.py; \
     QT_QPA_PLATFORM=offscreen ICON_RASTER_JOBS=$(nproc) python3 -I /src/generators/image_build.py --out /out > /out.json; \
