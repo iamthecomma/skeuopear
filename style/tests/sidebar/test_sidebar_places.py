@@ -29,7 +29,7 @@ def main():
         run(f, "--dry-run"); bad += [] if f.read_text() == XBEL else ["dry-run wrote"]
         run(f); first = f.read_text()
         if "folder-music" in first or 'name="user-home"' in first: bad.append("not patched")
-        if 'name="folder-open-recent"' not in first: bad.append("pending glyph mapped without --with-pending")
+        if 'name="folder-open-recent-symbolic"' not in first: bad.append("Recent Locations (pin-clock, approved R4-1) not mapped")
         if "no change" not in run(f): bad.append("2nd run not idempotent")
         run(f, "--revert"); bad += [] if f.read_text() == XBEL else ["revert not byte-identical"]
         run(f, "--revert"); bad += [] if f.read_text() == XBEL else ["2nd revert changed the file"]

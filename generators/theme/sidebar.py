@@ -9,8 +9,8 @@ would also change ~/Music in the file view, so instead style/tools/sidebar_place
 Devices (disks, sticks, discs, phones) are NOT covered: KIO takes their icon from Solid at run time, never from the xbel.
 
 status: approved = an approved symbolic part already ships this name (aluminium-theme selection, variant b)
-        glyph    = the approved glyph, newly shipped under this name (no new drawing)
-        new      = a NEW drawing, pending the user's approval: not shipped (build skips it) until approved
+        glyph    = an approved glyph (or a new drawing the user approved), newly shipped under this name
+        new      = a NEW drawing, pending the user's approval: not shipped (build skips it) until approved (none today)
 """
 from __future__ import annotations
 import sys
@@ -28,11 +28,12 @@ PLACES = [
     ("Network", ("folder-network", "network-workgroup"), "network-workgroup-symbolic", "people", "approved"),
     ("Trash", ("user-trash",), "user-trash-symbolic", "trash", "approved"),
     ("Recent Files", ("document-open-recent",), "document-open-recent-symbolic", "clock", "glyph"),
-    ("Recent Locations", ("folder-open-recent",), "folder-open-recent-symbolic", "pin-clock", "new"),
+    # pin-clock (new drawing, R2I) and calendar approved by the user in review 4 (pack R4-1 "dolphin-recentes", 2026-12-17)
+    ("Recent Locations", ("folder-open-recent",), "folder-open-recent-symbolic", "pin-clock", "glyph"),
     # KIO adds these two INSTEAD of the Recent pair when the recentlyused:/ worker is missing (kfileplacesmodel.cpp,
-    # KIO 6.32; seen in the R3D renders): the library's calendar glyph, not yet an approved symbolic part → pending
-    ("Modified Today", ("go-jump-today",), "go-jump-today-symbolic", "calendar", "new"),
-    ("Modified Yesterday", ("view-calendar-day",), "view-calendar-day-symbolic", "calendar", "new"),
+    # KIO 6.32; seen in the R3D renders): the library's calendar glyph
+    ("Modified Today", ("go-jump-today",), "go-jump-today-symbolic", "calendar", "glyph"),
+    ("Modified Yesterday", ("view-calendar-day",), "view-calendar-day-symbolic", "calendar", "glyph"),
     ("Root (/)", ("folder-root", "folder-red"), "drive-harddisk-system-symbolic", "hdd+pear", "approved"),
     ("Public", ("folder-publicshare",), "emblem-shared-symbolic", "share", "glyph"),
     ("Templates", ("folder-templates",), "text-x-generic-template-symbolic", "ruler", "glyph"),
