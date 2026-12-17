@@ -170,23 +170,45 @@ def _wide(ic, x, y, w, h, fold, paper, rim, shadow):
     return x2, y, w2, h
 
 
+NOTEBOOK_RINGS = 10
+
+
 def _notebook(ic, x, y, w, h, fold, paper, rim, shadow):
-    """Caderno: a notebook leaf, wider, no turned corner; a wire spiral binds its top edge, a red margin rule at the left."""
+    """Caderno: a notebook leaf, a little wider, no turned corner; a wire spiral binds its top edge (punched holes just
+    under the edge, the wire loops standing above it), clear of the content box."""
     x2, w2 = x - 14, w + 28
-    y2, h2 = y + 6, h - 6
     if shadow:
-        ic.contact(x2 + w2 / 2, y2 + h2 + 3, w2 * 0.56, 6, 0.55)
-    _folded(ic, x2, y2, w2, h2, 0, paper, rim)
-    ic.path(f"M{f(x2 + 16)} {f(y2 + 20)}V{f(y2 + h2 - 2)}", stroke="#d0605a", sw=1.6, op=0.7)
-    n = 9
-    step = (w2 - 28) / (n - 1)
+        ic.contact(x2 + w2 / 2, y + h + 3, w2 * 0.56, 6, 0.55)
+    _folded(ic, x2, y, w2, h, 0, paper, rim)
+    n = NOTEBOOK_RINGS
+    step = (w2 - 24) / (n - 1)
+    wire = ic.lin([(0, "#f4f4f6"), (0.5, "#a4a6ac"), (1, "#4a4c52")], 0, y - 12, 0, y + 8)
     for i in range(n):
-        cx = x2 + 14 + i * step
-        ic.path(f"M{f(cx - 2.6)} {f(y2 + 15)}m-4.5 0a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z", fill="#3a3a40", op=0.85)
-        ic.path(f"M{f(cx)} {f(y2 + 15)}C{f(cx - 1)} {f(y2 - 6)} {f(cx + 7)} {f(y2 - 10)} {f(cx + 6)} {f(y2 + 4)}",
-                stroke=ic.lin([(0, "#f4f4f6"), (0.5, "#a4a6ac"), (1, "#5a5c62")], cx, 0, cx + 7, 0), sw=3.2,
-                extra=' stroke-linecap="round"')
-    return x2, y2, w2, h2
+        cx = x2 + 12 + i * step
+        ic.path(f"M{f(cx)} {f(y + 6)}m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z", fill="#3a3a40", op=0.85)
+        ic.path(f"M{f(cx - 1)} {f(y + 6)}C{f(cx - 3)} {f(y - 10)} {f(cx + 7)} {f(y - 13)} {f(cx + 5)} {f(y + 1)}",
+                stroke=wire, sw=3.0, extra=' stroke-linecap="round"')
+    return x2, y, w2, h
 
 
-PAGE_STYLES.update({"stack": _stack, "wide": _wide, "notebook": _notebook})
+def _notebook6(ic, *a):
+    """Caderno, six loops (the ten-loop row matched UI separator strips in the look-alike check)."""
+    global NOTEBOOK_RINGS
+    old, NOTEBOOK_RINGS = NOTEBOOK_RINGS, 6
+    try:
+        return _notebook(ic, *a)
+    finally:
+        NOTEBOOK_RINGS = old
+
+
+def _fanned(ic, x, y, w, h, fold, paper, rim, shadow):
+    """Leque: the page over a second sheet that is turned a little (fanned out to the left)."""
+    if shadow:
+        ic.contact(x + w / 2 - 6, y + h + 3, w * 0.62, 6, 0.55)
+    with ic.group(transform=f"rotate(-9 {f(x + w / 2)} {f(y + h)})"):
+        ic.solid(_round_rect(x, y, w, h, 3.5), ic.lin([(0, paper[1]), (1, shade(paper[2], -0.08))], x, y, x, y + h), rim, 1.0)
+    _folded(ic, x, y, w, h, fold, paper, rim)
+    return x, y, w, h
+
+
+PAGE_STYLES.update({"stack": _stack, "wide": _wide, "notebook": _notebook, "notebook6": _notebook6, "fanned": _fanned})
