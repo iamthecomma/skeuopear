@@ -59,7 +59,10 @@ if expect == 'skeuopear':
     man = json.loads(Path('/usr/share/skeuopear/defaults.json').read_text())
     n, bad = 0, []
     with tempfile.TemporaryDirectory() as empty:
-        env = dict(os.environ, XDG_CONFIG_HOME=empty)
+        # also drop the user's own entries (~/.config/kdedefaults sits first and shadows /etc/xdg; a new account's
+        # kdedefaults comes from the default global theme = ours)
+        dirs = ':'.join(x for x in os.environ.get('XDG_CONFIG_DIRS', '/etc/xdg').split(':') if not x.startswith(str(Path.home())))
+        env = dict(os.environ, XDG_CONFIG_HOME=empty, XDG_CONFIG_DIRS=dirs or '/etc/xdg')
         for fname, groups in man['defaults'].items():
             for group, keys in groups.items():
                 gargs = [x for g in group.split('][') for x in ('--group', g)]
