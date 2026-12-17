@@ -6,6 +6,8 @@ Purpose: the image's Containerfile runs this at build time; nothing is written i
 Invariants: only parts in IMAGE_PARTS run (NOT_YET says what the others still need); picks are read from the
   vendored approved picks (vendor/picks, vendor/refresh.py), never from a private checkout; a missing token or an approved
   pick with no file stops the build; output is byte-identical for the same inputs.
+Icons (parts icons + icon_raster, R2N): theme "Skeuopear" in /usr/share/icons, kdeglobals [Icons] Theme=Skeuopear
+  for new users; PNG at the standard sizes + @2x beside the SVGs, symbolic icons SVG only.
 Look-and-feel (part lnf, runs last): the Skeuopear global theme package, also the DEFAULT one (kdeglobals [KDE]
   LookAndFeelPackage), so plasmashell builds a NEW user's desktop from its contents/layouts script (top bar, no stock
   panel; the Dock, desktop icons and Spotlight are user units that start only for that layout: shell/session/). An
@@ -31,11 +33,11 @@ sys.path.insert(0, str(ROOT / "generators"))
 from theme.core import Ctx, Picks, Tokens   # noqa: E402
 
 ID = NAME = "Skeuopear"
-IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "lnf"]
+# icons (R2N): the 339 approved drawings + our own top-bar glyph, vendored (vendor/picks, vendor/glyphs) and art-checked,
+# after tray_placeholders (same icons/<id> folder: approved drawings win, the grey placeholders stay for the rest);
+# icon_raster renders every scalable icon to PNG 16-256 px, 1x and @2x; Breeze dark stays the only fallback (Inherits)
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
-    "icons": "339 approved drawings vendored + art-reviewed, and the own top-bar glyphs that today come from the private "
-             "skeuo-library checkout (the same repo as its Apple study assets: copy only original-icons/<own>/glyph.svg, "
-             "checked by check_no_apple_assets.py --strict); until then Breeze icons (the only fallback)",
     "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
 }
 PICKS = ROOT / "generators/vendor/picks"
@@ -102,15 +104,23 @@ def build(out: Path) -> dict:
         ctx = Ctx(root=ROOT, build=Path(td), T=Tokens(ROOT / "design/tokens.json"), picks=Picks(PICKS), id=ID, name=NAME,
                   desc="Skeuopear", version="0", license="GPL-3.0-or-later", authors=[])
         ctx.fragments = frags     # lnf puts the fragments' look keys (style, colours, frame) in the global theme too
+        built: list[str] = []
         for name in IMAGE_PARTS:
             parts_made = importlib.import_module(f"theme.parts.{name}").build(ctx)
-            made += parts_made
             for rel in parts_made:
                 if rel.startswith("_config/"):
                     raise SystemExit(f"{rel}: a part wrote user config; image parts declare ctx.defaults instead")
-                src, dst = Path(td) / rel, share / rel
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                (shutil.copytree if src.is_dir() else shutil.copy2)(src, dst, **({"symlinks": True} if src.is_dir() else {}))
+            built += parts_made
+        made += built
+        # copied only after the LAST part: a later part may add to an earlier one's folder (icon_raster writes the PNGs
+        # into icons/<id>; until R2N each folder was copied right after its own part, so the image got the SVGs only)
+        for rel in dict.fromkeys(built):   # a folder two parts wrote (icons/<id>: tray_placeholders, icons) once
+            src, dst = Path(td) / rel, share / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if src.is_dir():   # cp -a keeps symlinks AND hard links (icon_raster's same-size twins); copytree splits them
+                subprocess.run(["cp", "-a", "--no-target-directory", str(src), str(dst)], check=True)
+            else:
+                shutil.copy2(src, dst)
         notes += ctx.notes
     expected: dict[str, dict[str, dict[str, str]]] = {}
     for where, keys in ctx.defaults:

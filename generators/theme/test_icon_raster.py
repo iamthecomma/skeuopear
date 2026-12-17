@@ -4,7 +4,8 @@
   2. a fixed folder an earlier step filled is never overwritten (hand-made 16 px art wins);
   3. a drawing with an SVG filter (blur) keeps it in the PNG (the reason PNGs exist: Qt's SVG renderer drops filters);
   4. index.theme lists every folder on disk and each new folder's section says Type=Fixed with the right Size/Scale;
-  5. symbolic icons stay SVG only.
+  5. symbolic icons stay SVG only;
+  6. a drawing that is not square (the 200x64 logo) still gives N x N px PNGs, centred (R2N).
     python3 generators/theme/test_icon_raster.py      exit 0 clean, 1 a failure (each named)"""
 import sys, tempfile, configparser
 from pathlib import Path
@@ -15,18 +16,20 @@ from PIL import Image                              # noqa: E402
 
 BLUR = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><defs><filter id="b">'
         '<feGaussianBlur stdDeviation="3"/></filter></defs><rect x="8" y="8" width="32" height="32" fill="#3d6ea8" filter="url(#b)"/></svg>')
+WIDE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 64"><rect width="200" height="64" fill="#5a8f3a"/></svg>'
 PLAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="#ececec"/></svg>'
 fails = []
 
 with tempfile.TemporaryDirectory() as t:
     th = Path(t) / "Skeuopear"
-    for d, name, src in [("apps/scalable", "blurry", BLUR), ("places/scalable", "dot", PLAIN), ("status/symbolic", "sym", PLAIN)]:
-        (th / d).mkdir(parents=True); (th / d / f"{name}.svg").write_text(src)
+    for d, name, src in [("apps/scalable", "blurry", BLUR), ("places/scalable", "dot", PLAIN), ("status/symbolic", "sym", PLAIN),
+                         ("places/scalable", "wide", WIDE), ("status/scalable", "net-symbolic", PLAIN)]:
+        (th / d).mkdir(parents=True, exist_ok=True); (th / d / f"{name}.svg").write_text(src)
     (th / "places/16").mkdir(parents=True)
     Image.new("RGBA", (16, 16), (255, 0, 0, 255)).save(th / "places/16/dot.png")          # hand-made: must survive
     (th / "index.theme").write_text("[Icon Theme]\nName=Skeuopear\nInherits=breeze-dark,hicolor\nDirectories=x\n\n[x]\nSize=1\n")
     R.raster(th, jobs=2)
-    for name, ctx in [("blurry", "apps"), ("dot", "places")]:
+    for name, ctx in [("blurry", "apps"), ("dot", "places"), ("wide", "places")]:   # wide: square, centred (R2N)
         for n in R.SIZES:
             for x2 in ((False, True) if n in R.X2 else (False,)):
                 f = th / (f"{ctx}/{n}@2x" if x2 else f"{ctx}/{n}") / f"{name}.png"
@@ -35,6 +38,8 @@ with tempfile.TemporaryDirectory() as t:
                 im = Image.open(f)
                 if im.size != ((n * 2,) * 2 if x2 else (n, n)) or im.mode != "RGBA":
                     fails.append(f"{f.relative_to(th)}: {im.size} {im.mode}")
+    if list(th.glob("*/*/net-symbolic.png")):
+        fails.append("a -symbolic name in a scalable folder was rendered to PNG")
     if Image.open(th / "places/16/dot.png").getpixel((8, 8)) != (255, 0, 0, 255):
         fails.append("hand-made places/16/dot.png was overwritten")
     # blur kept: the square's edge pixels are partly transparent (a filterless render is a hard edge: alpha 0 or 255 only)

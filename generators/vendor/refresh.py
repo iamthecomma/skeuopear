@@ -4,21 +4,30 @@ Purpose: CI has only this repository, so three inputs are kept here as data, eac
   by hand (review the diff, list new art with tests/no_foreign_art.py --add after looking at it, commit):
     base-dark.colors   colour values of the base scheme, from the pinned colour generator (theme/parts/_mlbase.PIN)
     plasma-base/       the base Plasma style (code-drawn SVGs, no artwork files) from the pinned Plasma style generator
-    picks/             the user's APPROVED Theme Drafts picks that image parts read (wallpaper, sounds, pointers, the logo
-                       for the splash): drafts/manifest.json and selection/review.json trimmed to those parts, plus the
-                       picked drawing/sound only (theme/core.Picks reads this folder like the drafts repo)
+    picks/             the user's APPROVED Theme Drafts picks that image parts read (wallpaper, sounds, pointers, every
+                       icon, the logo for the splash): drafts/manifest.json and selection/review.json trimmed to those
+                       parts, plus the picked drawing/sound only (theme/core.Picks reads this folder like the drafts repo)
+    glyphs/            our own flat top-bar glyphs (R2N): skeuo-library original-icons/<own>/glyph.svg of every OWN: entry
+                       of its tools/icon_theme_map.tsv, git-tracked files only, + map.tsv (context, icon name, own)
     python3 generators/vendor/refresh.py --repo <private generator repo or its repo.git> [--picks <drafts repo>]
-Never: copies an unapproved draft, another part's files, or anything from an installed theme.
+                                         [--library <skeuo-library checkout>]
+Never: copies an unapproved draft, another part's files, or anything from an installed theme; from skeuo-library (whose
+  assets/ holds Apple study art) only the glyph.svg files the map names, each checked by its check_no_apple_assets.py
+  --strict (0 exact, 0 look-alike) before it is kept. Every copied file then goes in tests/art-allow.txt after a look.
 """
-import argparse, json, shutil, subprocess, sys, tempfile
+import argparse, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from theme.parts import _mlbase  # noqa: E402
 
-PICK_KINDS = {"wallpaper", "sound", "cursor"}      # whole kinds the image parts read
+PICK_KINDS = {"wallpaper", "sound", "cursor", "icons"}   # whole kinds the image parts read (icons: R2N)
 PICK_KEYS = {"icons:logo"}                         # single parts (lnf's splash pear)
+# tests/no_foreign_art.py refuses these words in a path; a part named after a standard icon name that has one
+# (computer-apple-ipad-symbolic) is vendored under a neutral folder (the manifest maps the pick to it; names unchanged)
+REFUSED = re.compile(r"(apple|aqua|lucida|macos|mac_os|osx|cupertino)", re.I)
+CHECKER = "tools/check_no_apple_assets.py"
 
 
 def run_gen(git, kind, out):
@@ -52,6 +61,46 @@ def plasma(git):
     print("wrote", dst)
 
 
+DESIGNS = {e["drawing"]["part"]: e["drawing"]["design"]    # one-meaning answers (generators/same_meaning.json)
+           for e in json.loads((HERE.parent / "same_meaning.json").read_text()).get("shared", []) if e["drawing"].get("design")}
+
+
+def check_art(library: Path, paths: list[Path]):
+    """skeuo-library's Apple-art checker, --strict (a look-alike fails too). Stops the refresh on any finding."""
+    r = subprocess.run([sys.executable, "-I", str(library / CHECKER), "--strict", *map(str, paths)], capture_output=True, text=True)
+    print(r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip())
+    if r.returncode:
+        raise SystemExit(f"Apple-art checker refused the vendored files:\n{r.stdout}{r.stderr}")
+
+
+def glyphs(library: Path):
+    """Our own top-bar glyphs: for every OWN:<own> line of the map, original-icons/<own>/glyph.svg when git tracks it
+    (never anything under assets/, never icon.svg/small.svg: those are the coloured drawings, not shipped here)."""
+    tracked = set(subprocess.run(["git", "-C", str(library), "ls-files", "original-icons"], capture_output=True, text=True,
+                                 check=True).stdout.split())
+    dst = HERE / "glyphs"
+    shutil.rmtree(dst, ignore_errors=True)
+    rows, copied = [], []
+    for ln in (library / "tools/icon_theme_map.tsv").read_text().splitlines():
+        f = ln.split("\t")
+        if ln.startswith("#") or len(f) < 3 or not f[2].startswith("OWN:"):
+            continue
+        own = f[2][4:]
+        rel = f"original-icons/{own}/glyph.svg"
+        if rel not in tracked or "/" in own or own.startswith("."):
+            continue
+        out = dst / own / "glyph.svg"
+        if not out.exists():
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(library / rel, out)
+            copied.append(out)
+        rows.append(f"{f[0]}\t{f[1]}\t{own}")
+    (dst / "map.tsv").write_text("# context\ticon name\town glyph (glyphs/<own>/glyph.svg), from skeuo-library "
+                                 "tools/icon_theme_map.tsv OWN: lines (vendor/refresh.py)\n" + "\n".join(rows) + "\n")
+    print(f"wrote {dst}: {len(copied)} glyphs for {len(rows)} icon names")
+    return copied
+
+
 def picks(drafts_repo: Path):
     from theme.core import Picks
     P = Picks(drafts_repo)
@@ -69,10 +118,17 @@ def picks(drafts_repo: Path):
             items[p["key"]] = {"status": P.item(p["key"]).get("status", "")}
         else:
             letter, f = got
-            rel = (p.get("files") or {}).get(letter) or f"{p['kind']}/{p['part']}/{letter}{f.suffix}"
-            (dst / "drafts" / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, dst / "drafts" / rel)
-            q["files"] = {letter: rel}
+            files = {letter: f}
+            design = DESIGNS.get(p["part"]) if p["kind"] == "icons" else None
+            if design and design != letter:   # icons.approved_drafts builds the one-meaning design, not the pick
+                files[design] = P.options(p).get(design)
+            q["files"] = {}
+            for v, src in files.items():
+                rel = (p.get("files") or {}).get(v) or f"{p['kind']}/{p['part']}/{v}{src.suffix}"
+                rel = REFUSED.sub("x", rel)
+                (dst / "drafts" / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst / "drafts" / rel)
+                q["files"][v] = rel
             items[p["key"]] = {"status": "approve", "pick": letter}
         parts.append(q)
     (dst / "drafts/manifest.json").write_text(json.dumps({"parts": parts}, indent=1, ensure_ascii=False) + "\n")
@@ -87,7 +143,8 @@ def picks(drafts_repo: Path):
 ap = argparse.ArgumentParser()
 ap.add_argument("--repo", required=True, help="private generator repo (or its repo.git)")
 ap.add_argument("--picks", type=Path, help="drafts repo holding drafts/manifest.json and selection/review.json")
-ap.add_argument("--only", default="colors,plasma,picks")
+ap.add_argument("--library", type=Path, help="skeuo-library checkout: own top-bar glyphs + the Apple-art checker")
+ap.add_argument("--only", default="colors,plasma,picks,glyphs")
 a = ap.parse_args()
 git = ["git", f"--git-dir={a.repo}"] if a.repo.rstrip("/").endswith(".git") else ["git", "-C", a.repo]
 only = set(a.only.split(","))
@@ -97,3 +154,8 @@ if "plasma" in only:
     plasma(git)
 if "picks" in only and a.picks:
     picks(a.picks)
+if "glyphs" in only and a.library:
+    glyphs(a.library)
+if a.library and (a.picks or "glyphs" in only):   # every vendored art file, the earlier ones too
+    check_art(a.library, [p for d in ("picks", "glyphs") if (HERE / d).exists()
+                          for p in sorted((HERE / d).rglob("*")) if p.is_file() and p.suffix in (".svg", ".png", ".ogg")])
