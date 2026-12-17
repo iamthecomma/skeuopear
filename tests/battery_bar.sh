@@ -47,6 +47,16 @@ for i in $(seq 120); do [ -s "$RC" ] && grep -q "org.kde.panel" "$RC" && break; 
 sleep 6
 js() { gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
          --method org.kde.PlasmaShell.evaluateScript "$1" 2>&1 | sed -e "s/^('//" -e "s/',)$//" -e 's/\\n/\n/g'; }
+setstate() {
+  js "var w = panels()[0].widgets(\"org.skeuopear.battery\")[0]; w.currentConfigGroup = [\"General\"];
+      w.writeConfig(\"testPercent\", $1); w.writeConfig(\"testMode\", \"$2\"); w.reloadConfig();" >/dev/null
+  sleep 1.5
+}
+up=$(upower -e 2>/dev/null | grep -c battery_BAT)
+note "machine batteries (upower): $up"
+# a machine without a battery (CI runner) starts with the widget hidden: it has no place in the bar until it shows,
+# so show a fake state for the layout check and go back to the real state after it
+[ "$up" -gt 0 ] || setstate 64 bat
 # layout: order of the bar's widgets (wait until the bar has laid them out), and the tray's hidden items
 for i in $(seq 20); do
   bx=$(js 'print(Math.round(panels()[0].widgets("org.skeuopear.battery")[0].geometry.x));')
@@ -68,8 +78,6 @@ grep -q "^layout: .*FAIL" "$OUT/checks.txt" && fail=1
 hid=$(js 'var t = panels()[0].widgets("org.kde.plasma.systemtray")[0]; t.currentConfigGroup = ["General"]; print(t.readConfig("hiddenItems"));')
 note "tray hiddenItems: $hid"
 case "$hid" in *org.kde.plasma.battery*) ;; *) note "FAIL stock battery not hidden in the tray"; fail=1 ;; esac
-up=$(upower -e 2>/dev/null | grep -c battery_BAT)
-note "machine batteries (upower): $up"
 shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >>"$OUT/spectacle.log" 2>&1 || note "screenshot $1 failed"; }
 crop() {   # the right end of the bar (tray, B, clock), device px
   python3 - "$OUT/$1" "$SCALE" <<'PY'
@@ -87,11 +95,7 @@ s, gx, gw = float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])
 print(max(Image.open(sys.argv[1]).convert("L").crop((int((gx + 2) * s), int(4 * s), int((gx + gw - 2) * s), int(22 * s))).getdata()))
 PY
 }
-setstate() {
-  js "var w = panels()[0].widgets(\"org.skeuopear.battery\")[0]; w.currentConfigGroup = [\"General\"];
-      w.writeConfig(\"testPercent\", $1); w.writeConfig(\"testMode\", \"$2\"); w.reloadConfig();" >/dev/null
-  sleep 1.5
-}
+[ "$up" -gt 0 ] || setstate -1 ""   # back to the real state (none here)
 shot bar-real.png; crop bar-real.png      # the real battery (none on a CI runner: then the widget is hidden)
 GX=
 for st in "100 bat" "64 bat" "18 bat" "5 bat" "64 chg" "100 ac"; do
