@@ -118,6 +118,9 @@ def picks(drafts_repo: Path):
             items[p["key"]] = {"status": P.item(p["key"]).get("status", "")}
         else:
             letter, f = got
+            root = Path(drafts_repo).resolve()
+            if not f.resolve().is_relative_to(root):   # an Atelier "extra" may name any file: only the drafts repo's (RVL)
+                raise SystemExit(f"{p['key']}: approved pick {letter!r} is outside the drafts repo: {f}")
             files = {letter: f}
             design = DESIGNS.get(p["part"]) if p["kind"] == "icons" else None
             if design and design != letter:   # icons.approved_drafts builds the one-meaning design, not the pick
@@ -158,4 +161,5 @@ if "glyphs" in only and a.library:
     glyphs(a.library)
 if a.library and (a.picks or "glyphs" in only):   # every vendored art file, the earlier ones too
     check_art(a.library, [p for d in ("picks", "glyphs") if (HERE / d).exists()
-                          for p in sorted((HERE / d).rglob("*")) if p.is_file() and p.suffix in (".svg", ".png", ".ogg")])
+                          for p in sorted((HERE / d).rglob("*")) if p.is_file() and p.suffix not in (".json", ".tsv", ".txt")])
+    # every art file whatever its type (.wav sounds were skipped before RVL)
