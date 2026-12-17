@@ -355,11 +355,13 @@ for c in ("Slider", "SpinBox", "ComboBox"):
     wheel["plasma"][c] = f.exists() and "Skeuopear R3W" in f.read_text()
 pq = qml / "plasma/components/qmldir"
 wheel["plasma_qmldir_prefer"] = [l for l in pq.read_text().splitlines() if l.startswith("prefer ")] if pq.exists() else "missing"
+dtrc = Path("/etc/skel/.var/app/org.darktable.Darktable/config/darktable/darktablerc")   # darktable's own key (bauhaus
+wheel["darktable_skel"] = dtrc.exists() and "darkroom/ui/sidebar_scroll_default=TRUE" in dtrc.read_text()  # sliders)
 wheel["gtk3_module"] = Path("/usr/lib64/gtk-3.0/modules/libskeuopear-wheel-focus.so").exists()
 envd = Path("/usr/lib/environment.d/60-skeuopear.conf")
 wheel["gtk3_env"] = envd.exists() and "skeuopear-wheel-focus" in envd.read_text()
 if not all(wheel["style"].values()) or not all(wheel["plasma"].values()) or wheel["plasma_qmldir_prefer"] \
-        or not wheel["gtk3_module"] or not wheel["gtk3_env"]:
+        or not wheel["gtk3_module"] or not wheel["gtk3_env"] or not wheel["darktable_skel"]:
     bad.append(f"wheel-needs-focus QML overlays not in place: {wheel}")
 session["wheel_focus_overlays"] = wheel
 print(json.dumps({"session": session, "icons": icons, "places": places, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
