@@ -31,7 +31,8 @@ SIDE_GAP = {"bolt": 2.8, "plug": 3.0}         # bolt/plug right edge -> body
 LEAD, TRAIL = 2.0, 6.0                        # before the bolt/plug (or 3.0 before a bare body), after the nub
 SIDE_TOP = 7.3
 # ---- status icons (22 px): same body, outline as thick as the pack's glyph stroke (glyphs.py width 1.8) -----------
-ICON_SW = 1.8
+ICON_SW, ICON_PAD = 1.6, 0.8                  # at 22 px (the glyph stroke 1.8 on 24 = 1.65 px); thinner pad: the level
+                                              # must read at 16 px (with B's 1x 1.3 + 1.0 it was a 3.6 px sliver)
 ICON_SIDE_SCALE = 0.42                        # bolt/plug in the body's middle (where the bar shows the number)
 
 
@@ -87,17 +88,17 @@ def side_svg(name: str, colour: str, scale: float = SIDE_SCALE) -> str:
 
 
 def body_svg(x: float, y: float, lv: float, line: str, fill: str, sw: float = SW, w: float = W, h: float = H,
-             r: float = R, opacity: float = 1.0) -> str:
+             r: float = R, opacity: float = 1.0, pad: float = PAD, fill_r: float = FILL_R) -> str:
     """Outline + nub + level fill (lv 0..1) at (x, y), outer size w x h."""
     op = f' opacity="{opacity}"' if opacity != 1 else ""
     g = (f'<g{op}><rect x="{x + sw / 2:.3f}" y="{y + sw / 2:.3f}" width="{w - sw:.3f}" height="{h - sw:.3f}" rx="{r}" '
          f'fill="none" stroke="{line}" stroke-width="{sw}"/>'
          f'<rect x="{x + w + NUB_GAP:.3f}" y="{y + h / 2 - NUB_H / 2:.3f}" width="{NUB_W}" height="{NUB_H}" '
          f'rx="{NUB_R}" fill="{line}"/>')
-    iw, ih = w - 2 * sw - 2 * PAD, h - 2 * sw - 2 * PAD
+    iw, ih = w - 2 * sw - 2 * pad, h - 2 * sw - 2 * pad
     if lv > 0:
-        g += (f'<rect x="{x + sw + PAD:.3f}" y="{y + sw + PAD:.3f}" width="{max(iw * lv, 1.2):.3f}" height="{ih:.3f}" '
-              f'rx="{FILL_R}" fill="{fill}"/>')
+        g += (f'<rect x="{x + sw + pad:.3f}" y="{y + sw + pad:.3f}" width="{max(iw * lv, 1.2):.3f}" height="{ih:.3f}" '
+              f'rx="{min(fill_r, ih / 2):.3f}" fill="{fill}"/>')
     return g + "</g>"
 
 
@@ -152,7 +153,7 @@ def status_glyph(name: str, lv: float | None, c: dict, size: float = 22.0) -> st
     x, y = 0.4, (size - h) / 2
     sw = ICON_SW * size / 22
     g = body_svg(x, y, 0 if missing else lv, t or c["dim"], t or c["dim"], sw=sw, w=w, h=h, r=R * k * 1.15,
-                 opacity=.45 if missing else 1)
+                 opacity=.45 if missing else 1, pad=ICON_PAD * size / 22, fill_r=FILL_R * k)
     side = "bolt" if stem.endswith("-charging") or "-charging-" in stem else "plug" if "charged" in stem else None
     if side:
         bx, by, bw, bh = bbox(side)

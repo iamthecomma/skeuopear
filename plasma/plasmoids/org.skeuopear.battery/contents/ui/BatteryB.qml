@@ -9,55 +9,56 @@ Item {
     id: b
     property int percent: 0
     property string mode: "bat"           // bat · chg · ac
-    readonly property var G: Geo.G
-    readonly property var L: G.layout[mode] || G.layout.bat
-    readonly property bool critical: percent <= G.colour.critical_at
-    readonly property bool low: percent <= G.colour.low_at
-    readonly property color line: critical ? G.colour.critical : low ? G.colour.low : G.colour.dim
-    readonly property color fillColour: critical ? G.colour.critical : low ? G.colour.low : G.colour.fill
-    readonly property color numberColour: critical ? G.colour.critical : low ? G.colour.low : G.colour.text
+    property real k: 1                    // size factor (1 = the bar; the fallback popup draws it larger)
+    readonly property var g: Geo.G
+    readonly property var lay: g.layout[mode] || g.layout.bat
+    readonly property bool critical: percent <= g.colour.critical_at
+    readonly property bool low: percent <= g.colour.low_at
+    readonly property color line: critical ? g.colour.critical : low ? g.colour.low : g.colour.dim
+    readonly property color fillColour: critical ? g.colour.critical : low ? g.colour.low : g.colour.fill
+    readonly property color numberColour: critical ? g.colour.critical : low ? g.colour.low : g.colour.text
     readonly property real level: Math.max(0, Math.min(100, percent)) / 100
 
-    implicitWidth: L.width
-    implicitHeight: 25
+    implicitWidth: b.k * (lay.width)
+    implicitHeight: b.k * 25
 
     Image {                                // bolt / plug, from the icon pack's 24-grid glyphs (half size)
-        visible: !!b.L.side
-        source: b.L.side ? Qt.resolvedUrl("../images/" + b.L.side + ".svg") : ""
-        x: b.L.side_x
-        y: b.G.SIDE_TOP
-        width: b.L.side ? b.G.side[b.L.side].w : 0
-        height: b.L.side ? b.G.side[b.L.side].h : 0
+        visible: !!b.lay.side
+        source: b.lay.side ? Qt.resolvedUrl("../images/" + b.lay.side + ".svg") : ""
+        x: b.k * (b.lay.side_x)
+        y: b.k * (b.g.SIDE_TOP)
+        width: b.k * (b.lay.side ? b.g.side[b.lay.side].w : 0)
+        height: b.k * (b.lay.side ? b.g.side[b.lay.side].h : 0)
         sourceSize: Qt.size(Math.ceil(width), Math.ceil(height))
         smooth: true
     }
     Rectangle {                            // outline (QML draws the border inside: outer box = the drawing's box)
-        x: b.L.body_x
-        y: b.G.BAR_TOP
-        width: b.G.W
-        height: b.G.H
-        radius: b.G.R + b.G.SW / 2
+        x: b.k * (b.lay.body_x)
+        y: b.k * (b.g.BAR_TOP)
+        width: b.k * (b.g.W)
+        height: b.k * (b.g.H)
+        radius: b.k * (b.g.R + b.g.SW / 2)
         color: "transparent"
-        border.width: b.G.SW
+        border.width: b.k * (b.g.SW)
         border.color: b.line
         antialiasing: true
     }
     Rectangle {                            // nub
-        x: b.L.body_x + b.G.W + b.G.NUB_GAP
-        y: b.G.BAR_TOP + b.G.H / 2 - b.G.NUB_H / 2
-        width: b.G.NUB_W
-        height: b.G.NUB_H
-        radius: b.G.NUB_R
+        x: b.k * (b.lay.body_x + b.g.W + b.g.NUB_GAP)
+        y: b.k * (b.g.BAR_TOP + b.g.H / 2 - b.g.NUB_H / 2)
+        width: b.k * (b.g.NUB_W)
+        height: b.k * (b.g.NUB_H)
+        radius: b.k * (b.g.NUB_R)
         color: b.line
         antialiasing: true
     }
     Rectangle {                            // level
         visible: b.level > 0
-        x: b.L.body_x + b.G.SW + b.G.PAD
-        y: b.G.BAR_TOP + b.G.SW + b.G.PAD
-        width: Math.max((b.G.W - 2 * b.G.SW - 2 * b.G.PAD) * b.level, 1.2)
-        height: b.G.H - 2 * b.G.SW - 2 * b.G.PAD
-        radius: b.G.FILL_R
+        x: b.k * (b.lay.body_x + b.g.SW + b.g.PAD)
+        y: b.k * (b.g.BAR_TOP + b.g.SW + b.g.PAD)
+        width: b.k * (Math.max((b.g.W - 2 * b.g.SW - 2 * b.g.PAD) * b.level, 1.2))
+        height: b.k * (b.g.H - 2 * b.g.SW - 2 * b.g.PAD)
+        radius: b.k * (b.g.FILL_R)
         color: b.fillColour
         antialiasing: true
     }
@@ -67,10 +68,10 @@ Item {
         text: b.percent
         color: b.numberColour
         font.family: "Ubuntu"
-        font.pointSize: b.G.FONT_PX * 0.75  // 10.5 px (QFont pixel sizes are whole numbers)
+        font.pointSize: b.k * (b.g.FONT_PX * 0.75)  // 10.5 px (QFont pixel sizes are whole numbers)
         font.weight: Font.Medium
         renderType: Text.NativeRendering
-        x: b.L.body_x + b.G.W / 2 + b.G.NUM_DX - width / 2
-        y: b.G.BAR_TOP + b.G.NUM_BASE - fm.ascent
+        x: b.k * (b.lay.body_x + b.g.W / 2 + b.g.NUM_DX) - width / 2
+        y: b.k * (b.g.BAR_TOP + b.g.NUM_BASE) - fm.ascent
     }
 }

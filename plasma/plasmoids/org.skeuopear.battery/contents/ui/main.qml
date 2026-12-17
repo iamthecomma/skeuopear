@@ -102,10 +102,7 @@ PlasmoidItem {
         spacing: Kirigami.Units.smallSpacing
         BatteryB {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: implicitWidth * 2
-            Layout.preferredHeight: implicitHeight * 2
-            transformOrigin: Item.TopLeft
-            scale: 2
+            k: 2
             percent: root.percent
             mode: root.mode
         }
