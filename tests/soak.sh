@@ -93,7 +93,7 @@ while [ $(( SECONDS - T0 )) -lt $(( MIN * 60 )) ]; do
   [ $c -le 2 ] && shot "cycle$c-open.png"
   js "$SOAKWIN soakWins().forEach(function(w){ w.setMaximize(true, true); });"; sleep 1.5
   js "$SOAKWIN soakWins().forEach(function(w){ w.setMaximize(false, false); });"; sleep 1.5
-  js "$SOAKWIN var a = soakWins(); if (a.length) { a[0].fullScreen = true; }"; sleep 1.5
+  js "$SOAKWIN var a = soakWins(); if (a.length) { workspace.activeWindow = a[0]; a[0].fullScreen = true; }"; sleep 1.5
   [ $c -le 2 ] && shot "cycle$c-fullscreen.png"
   js "$SOAKWIN soakWins().forEach(function(w){ w.fullScreen = false; });"; sleep 1.2
   js "$SOAKWIN soakWins().slice(0, 2).forEach(function(w){ w.minimized = true; });"; sleep 1.2
