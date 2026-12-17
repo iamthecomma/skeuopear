@@ -18,6 +18,8 @@ mkdir -p "$cfg/home/Documents/Archive" "$cfg/home/Documents/Recipes"
 if [ "${v%%-*}" = skeuopear ]; then
   side=A; [ "$v" = skeuopear-c ] && { side=C; export ONLY=dolphin; }
   itheme=$(python3 "$HERE/sideicons.py" $side "$cfg/data/icons")
+  # R3D: skeuopear-pack = the pack's own sidebar symbols + toolbar glyphs (packicons.py); minimal.sh points the places at them
+  [ "$v" = skeuopear-pack ] && { itheme=$(python3 "$HERE/packicons.py" "$cfg/data/icons"); export ONLY=dolphin; }
   cp "$REPO/style/data/SkeuopearDark.colors" "$cfg/data/color-schemes/"; scheme=$REPO/style/data/SkeuopearDark.colors
   { echo "[General]"; echo "ColorScheme=SkeuopearDark"; echo "font=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
     echo "fixed=Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; echo "menuFont=Ubuntu,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"

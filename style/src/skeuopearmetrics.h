@@ -79,6 +79,8 @@ struct Metrics {
     static constexpr int ToolButton_MarginWidth = 6;
     static constexpr int ToolButton_ItemSpacing = 4;
     static constexpr int ToolButton_InlineIndicatorWidth = 12;
+    // R3D: left inset of the Dolphin path box row (the drop-down arrow's air from the face edge)
+    static constexpr int UrlNavigator_LeftInset = 6;
 
     // menu button indicator
     static constexpr int MenuButton_IndicatorWidth = 20;
