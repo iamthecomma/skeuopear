@@ -41,6 +41,16 @@ PLACES = [
 ]
 # KIO shows the trash place as bookmark icon + "-full" when the trash holds files (kfileplacesitem.cpp iconNameForBookmark)
 EXTRA = [("user-trash-symbolic-full", "trash-full", "approved-glyph")]
+# Dolphin draws its Trash row with FIXED names: DolphinPlacesModel::data() (dolphin src/dolphinplacesmodelsingleton.cpp)
+# returns QIcon::fromTheme("user-trash" / "user-trash-full") for trash:/ and never reads the xbel name above, so the
+# mapping alone left the colour basket there (BUGS P3-4, R4T 2026-12-17; Open/Save dialogs do read the xbel). The theme
+# therefore ships the APPROVED symbolic bin (parts icons:user-trash[-full]-symbolic, as written by icons.approved_drafts)
+# under the colour names in the small fixed folders only (16-24 px, 1x and @2x: sidebar / menu sizes, as the own glyphs);
+# KIconLoader picks a fixed folder of the asked size first, so the Dock and the desktop (32 px and up) keep the basket,
+# and icon_raster leaves a fixed folder that already holds the name alone. A Places panel set to 32 px or more in
+# Dolphin's settings shows the basket again (not wired: that would change every large user-trash).
+SMALL = [("user-trash", "user-trash-symbolic"), ("user-trash-full", "user-trash-full-symbolic")]
+SMALL_SIZES = (16, 22, 24)
 # Devices for reference (Solid names → approved symbolic parts); not wired, see module doc
 DEVICES = [("hard disk", "drive-harddisk", "hdd"), ("SSD", "drive-harddisk-solidstate", "ssd"),
            ("USB disk", "drive-harddisk-usb", "hdd+usb"), ("USB stick", "drive-removable-media-usb-pendrive", "pendrive"),
@@ -76,6 +86,23 @@ def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_appro
     for n, g in items:
         (d / f"{n}.svg").write_text(svg(g, color))
     return "places/symbolic"
+
+
+def write_small(out: Path) -> list[str]:
+    """Copy the approved symbolic bins written in <out>/status/symbolic to places/<N>[@2x]/user-trash[-full].svg (SMALL);
+    returns the folders. A missing approved file stops the build (no silent colour basket)."""
+    dirs = []
+    for name, sym in SMALL:
+        src = out / "status" / "symbolic" / f"{sym}.svg"
+        if not src.is_file():
+            raise FileNotFoundError(f"{src}: approved part icons:{sym} not built, Dolphin's Trash row would fall back to colour")
+        for n in SMALL_SIZES:
+            for x in ("", "@2x"):
+                d = out / "places" / f"{n}{x}"
+                d.mkdir(parents=True, exist_ok=True)
+                (d / f"{name}.svg").write_text(src.read_text())
+                dirs.append(f"places/{n}{x}")
+    return sorted(set(dirs))
 
 
 def mapping(with_pending: bool = False) -> dict[str, str]:
