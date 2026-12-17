@@ -29,9 +29,11 @@ if [ $inner = 0 ]; then
   export XDG_DATA_DIRS=/usr/share/kde-settings/kde-profile/default/share:/usr/local/share:/usr/share XDG_MENU_PREFIX=kf5-
   export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland
   cd "$HOME" || exit 2
-  # private bus artefact: kded6's bluedevil re-activates obexd ~100×/s here (a real session activates it via systemd);
-  # the only change to the new-account profile — Bluetooth is NOT covered
-  kwriteconfig6 --file kded6rc --group Module-bluedevil --key autoload false
+  # private-bus artefact: kded6's bluedevil starts obexd, which fails (obex_server_init: the real seat session's obexd
+  # already holds the Bluetooth profiles) and is restarted ~200x/s. Mask it on this bus only — Bluetooth is NOT covered.
+  # ($XDG_RUNTIME_DIR/dbus-1/services is searched first; dbus takes ~/.local/share from passwd, not $HOME)
+  mkdir -p "$XDG_RUNTIME_DIR/dbus-1/services"
+  printf '[D-BUS Service]\nName=org.bluez.obex\nExec=/usr/bin/false\n' > "$XDG_RUNTIME_DIR/dbus-1/services/org.bluez.obex.service"
   # idle inhibitor is allowed from ssh/linger (sleep is not: auth_admin_keep for non-local); best effort only
   exec systemd-inhibit --what=idle --who=G5v --why="G5v 1 h idle" --mode=block \
        dbus-run-session -- bash "$0" --inner --idle "$idle" --out "$out" --base "$base"
