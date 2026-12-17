@@ -12,6 +12,9 @@
 # --list: only print which apps of the list are installed here and exit. Touches nothing outside its output folder
 # and the apps it opens; closes nothing (log out to end).
 set -u
+# UC8 2026-12-17: the 12:37 run slept 12:55-13:38 (Plasma idle-suspend after 15 min) -> hold idle+sleep for the whole run
+if [ -z "${G5_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null; then
+  exec env G5_INHIBITED=1 systemd-inhibit --what=idle:sleep:handle-lid-switch --who=G5 --why="G5 1 h idle must not suspend" --mode=block bash "$0" "$@"; fi
 idle=60; out=/var/tmp/g5-$USER-$(date +%m%d-%H%M); list=0
 while [ $# -gt 0 ]; do case $1 in --idle) idle=$2; shift 2;; --out) out=$2; shift 2;; --list) list=1; shift;;
   *) echo "unknown option $1"; exit 2;; esac; done
@@ -62,7 +65,9 @@ i=0; for f in $found; do i=$((i+1)); id=$(basename "$f" .desktop)
 mem apps-open
 switch_test before-idle
 end=$(( $(date +%s) + idle*60 ))
-while [ "$(date +%s)" -lt "$end" ]; do sleep $(( end - $(date +%s) < 300 ? end - $(date +%s) : 300 )); mem idle; done
+prev=$(date +%s); gaps=0
+while [ "$(date +%s)" -lt "$end" ]; do sleep $(( end - $(date +%s) < 300 ? end - $(date +%s) : 300 )); mem idle
+  now=$(date +%s); [ $(( now - prev )) -gt 420 ] && { gaps=$((gaps+1)); echo "GAP $(( now - prev )) s before $(date +%T): machine slept, idle INVALID"; }; prev=$now; done
 shot 90-after-idle
 switch_test after-idle
 mem end; e1=$(errs)
@@ -70,6 +75,7 @@ crashes=$(coredumpctl list --since "$t0" --no-pager 2>/dev/null | tail -n +2 | g
 { echo "G5 $t0 → $(date '+%F %T') idle ${idle} min, apps opened: $i ($(for f in $found; do basename "$f" .desktop; done | tr '\n' ' '))"
   echo "RAM (MB) start/apps-open/end: $(grep -E ',(start|apps-open|end),' "$out/mem.csv" | tr '\n' ' ')"
   echo "desktop switches stuck: $(tr '\n' ' ' < "$out/switch.txt")"
+  echo "sleep gaps during idle: ${gaps:-0} (0 = idle valid)"
   echo "journal error lines: start $e0, end $e1 (new $((e1 - e0)))  coredumps since start: $crashes"
   echo "screenshots: $(ls "$out"/*.png 2>/dev/null | wc -l)"; } | tee "$out/summary.txt"
 chmod -R a+rX "$out"
