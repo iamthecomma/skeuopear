@@ -4,7 +4,7 @@
 """R3W proof, GTK 3 part: with the module (GTK_MODULES=skeuopear-wheel-focus) a wheel over an unfocused GtkScale,
 GtkSpinButton or GtkComboBox leaves its value and scrolls the GtkScrolledWindow under it; once it has the focus the
 wheel changes it; a scroll bar keeps the wheel; skeuopearrc [Input] WheelNeedsFocus=false = stock GTK.
-Headless: a private Broadway display (broadwayd, ships with gtk3). Events go through Gtk.propagate_event from the
+Headless: a private Broadway display (broadwayd, ships with gtk3); no images are drawn (glycin needs bwrap). Events go through Gtk.propagate_event from the
 control (GTK's own bubbling to the parents, as gtk_main_do_event does after picking the widget under the pointer);
 "clicked" = grab_focus() (a synthetic click on a scale would also move its value). Not checked: a real compositor.
   python3 tests/wheel_focus_gtk.py [MODULE.so]   (default: the image's module by name)   exit = failed checks"""
@@ -18,10 +18,15 @@ def child(mode, module):
         with open(os.path.join(cfg, "skeuopearrc"), "w") as f:
             f.write("[Input]\nWheelNeedsFocus=false\n")
     os.environ["GTK_MODULES"] = module
+    os.environ["GTK_THEME"] = "Adwaita"   # built into libgtk: no theme files
     import gi
     gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
     from gi.repository import Gdk, Gtk
     Gtk.init([])
+    # draw no images at all: Fedora 45's gdk-pixbuf decodes through glycin, which sandboxes each decode with bwrap,
+    # and a container without namespaces makes GTK abort on its first icon (CI 50011461343). The wheel logic needs none.
+    css = Gtk.CssProvider(); css.load_from_data(b"* { -gtk-icon-source: none; background-image: none; }")
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
     win = Gtk.Window(); win.set_default_size(320, 240)
     sw = Gtk.ScrolledWindow(); win.add(sw)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); sw.add(box)
