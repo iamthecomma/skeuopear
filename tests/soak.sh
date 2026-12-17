@@ -22,13 +22,14 @@ export XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"
 exec timeout -k 10 $(( MIN * 60 + 600 )) dbus-run-session -- bash -s "$OUT" "$MIN" <<'INNER'
 OUT=$1; MIN=$2; SOCK=skeusoak-$$; fail=0; W=${SHELL_W:-1280}; H=${SHELL_H:-800}
 unset DISPLAY XAUTHORITY
+export SHELL=$(getent passwd "$(id -un)" | cut -d: -f7)   # a login sets it; Konsole's profile falls back to it
 export XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland
 dbus-update-activation-environment WAYLAND_DISPLAY="$SOCK" XDG_CURRENT_DESKTOP=KDE XDG_SESSION_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 2>/dev/null
 KWIN=/usr/libexec/skeuopear-test/kwin_wayland; [ -x "$KWIN" ] || KWIN=$(command -v kwin_wayland)
 export QT_FORCE_STDERR_LOGGING=1 LP_NUM_THREADS=2
 note() { echo "$(date +%H:%M:%S) $1" | tee -a "$OUT/soak.txt"; }
 : > "$OUT/soak.txt"
-QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true" KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
+QT_LOGGING_RULES="kwin_scripting.debug=true;js.debug=true;qml.debug=true" KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
   "$KWIN" --virtual --width "$W" --height "$H" --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
 for i in $(seq 60); do gdbus introspect --session --dest org.kde.KWin --object-path /KWin >/dev/null 2>&1 && break; sleep 0.5; done
@@ -61,8 +62,9 @@ shortcut() { gdbus call --session --dest org.kde.kglobalaccel --object-path /com
 lp() { gdbus call --session --dest org.skeuopear.macdock --object-path /Launchpad --method org.skeuopear.macdock.Launchpad.toggle >/dev/null 2>&1; }
 spot() { gdbus call --session --dest org.skeuopear.Search --object-path /Search --method "org.skeuopear.Search.$1" ${2:+"$2"} >/dev/null 2>&1; }
 shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >>"$OUT/spectacle.log" 2>&1 || true; }
-rss() { local p=$1; [ -r /proc/$p/status ] && awk '/^VmRSS/{print int($2/1024)}' /proc/$p/status || echo 0; }
-total_rss() { ps -u "$(id -u)" -o rss= | awk '{s+=$1} END{print int(s/1024)}'; }
+# RSS + swap (MB): under memory pressure pages move to swap and RSS alone would look like a fall
+rss() { local p=$1; [ -r /proc/$p/status ] && awk '/^Vm(RSS|Swap)/{s+=$2} END{print int(s/1024)}' /proc/$p/status || echo 0; }
+total_rss() { local s=0 f; for f in /proc/[0-9]*/status; do [ -O "$f" ] && s=$(( s + $(awk '/^Vm(RSS|Swap)/{t+=$2} END{print t+0}' "$f" 2>/dev/null || echo 0) )); done; echo $(( s / 1024 )); }
 alive() { local bad=""; for k in "${!PID[@]}"; do kill -0 "${PID[$k]}" 2>/dev/null || bad+=" $k"; done; echo "$bad"; }
 echo "cycle,secs,total_mb,kwin_mb,plasmashell_mb,dock_mb,desktop_mb,search_mb,windows_left" > "$OUT/mem.csv"
 memrow() { echo "$1,$2,$(total_rss),$(rss "${PID[kwin]}"),$(rss "${PID[plasmashell]}"),$(rss "${PID[skeuopear-dock]:-0}"),$(rss "${PID[skeuopear-desktop]:-0}"),$(rss "${PID[skeuopear-search]:-0}"),$3" >> "$OUT/mem.csv"; }
