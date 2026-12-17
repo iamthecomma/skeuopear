@@ -55,6 +55,7 @@ set(skeuopear_PART_SRCS
     skeuopearopticalsize.cpp
     skeuopeartoolsareamanager.cpp
     skeuopearscroll.cpp
+    skeuopearwheelfocus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../scroll/src/skeuoscroll.cpp
 )
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../../scroll/src)

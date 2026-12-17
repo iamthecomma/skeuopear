@@ -3,6 +3,7 @@
 frame
 style
 qtquick/scroll
+qtquick/overlays
 shell/dock
 shell/spotlight
 shell/desktop

@@ -1,0 +1,4 @@
+# R3W (user 2026-12-17): the mouse wheel changes a slider, spin box or combo box only after it was clicked; over one
+# that was not clicked, the view under it scrolls. false = stock behaviour (Qt Widgets: live; Qt Quick: next app start)
+[Input]
+WheelNeedsFocus=true
