@@ -185,11 +185,27 @@ Item {
             var sp = findSpaceOf(w);
             if (!sp) return;
             if (w.minimized) relayout(sp);
-            else later.run(function () { relayout(sp); });   // back: give the app one beat to be shown first
+            else later.run(function () { unminimised(w, sp); });   // back: give the app one beat to be shown first
         });
         w.desktopsChanged.connect(function () { moved(w); });
         w.outputChanged.connect(function () { if (!drag) moved(w); });
         w.fullScreenChanged.connect(function () { if (w.fullScreen) unglue(w, false); else consider(w); });
+    }
+    // A minimised window leaves the grid (visibleOrder), so new windows may fill it meanwhile. Coming back into a full
+    // grid (maxTiled others tiled) it FLOATS on top like a 7th window, never as a 7th tile (R3F, rule decided by R1C8:
+    // at most 6 tiled per desktop); otherwise it takes its old place.
+    function unminimised(w, sp) {
+        if (w.minimized || sp.order.indexOf(w) < 0) return;
+        var n = visibleOrder(sp).filter(function (o) { return o !== w; }).length;
+        if (n >= maxTiled) {
+            sp.order.splice(sp.order.indexOf(w), 1);
+            floating[wid(w)] = true;
+            applying = true; w.tile = null; applying = false;
+            Workspace.raiseWindow(w);
+            log("full (" + n + " tiled): " + w.caption + " back from minimised, floats on top");
+            return;
+        }
+        relayout(sp);
     }
     function moved(w) {
         var old = findSpaceOf(w), sp = winSpace(w);
