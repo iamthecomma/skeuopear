@@ -14,6 +14,7 @@ v=$1; out=$2; shift 2; HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../
 source "$HERE/cfg.sh"
 apps=${*:-dolphin konsole dialog-question dialog-file systemsettings systemsettings-style}
 [ "$v" = skeuopear-c ] && apps=dolphin
+[ "$v" = skeuopear-pack ] && apps=dolphin
 H=$APPHOME
 run() {  # run <name> <seconds> <WxH> cmd...
   local name=$1 secs=$2 geo=$3; shift 3
@@ -36,7 +37,12 @@ mkdir -p "$out"
 export -f run 2>/dev/null
 for a in $apps; do
   case $a in
-    dolphin) run dolphin 12 1000x620 dolphin --new-window "$H/Documents" ;;
+    dolphin)
+      if [ "$v" = skeuopear-pack ]; then  # R3D: KIO writes user-places.xbel on the first run; then point the places at the symbols
+        run dolphin-first 8 1000x620 dolphin --new-window "$H/Documents" >/dev/null
+        XDG_DATA_HOME=$cfg/data python3 "$REPO/style/tools/sidebar_places.py" --with-pending > "$out/sidebar_places.log" 2>&1
+      fi
+      run dolphin 12 1000x620 dolphin --new-window "$H/Documents" ;;
     konsole) run konsole 14 860x520 konsole $KONSOLE_ARGS ;;  # word-split on purpose
     dialog-question) run dialog-question 6 "" kdialog --title "Save changes" --yesnocancel "Do you want to save the changes you made to “Letter to the bank”?
 

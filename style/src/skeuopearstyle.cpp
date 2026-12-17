@@ -27,6 +27,7 @@
 
 #include <KColorUtils>
 #include <KIconLoader>
+#include <KIconTheme>
 #include <kguiaddons_version.h>
 
 #include <QApplication>
@@ -245,6 +246,83 @@ bool toolBarJoinable(const QToolButton *button)
         return true;
     }
     return action->objectName() == QLatin1String("go_back") || action->objectName() == QLatin1String("go_forward");
+}
+
+// R3D (user pins 1 and 3, 2026-12-17): the visible face of a horizontal toolbar button. The panel (drawPanelButtonTool)
+// leaves 3 px air on a side without a joined neighbour and keeps the bottom 2 rows for the emboss and air, so the face
+// is NOT the button rect: icons are centred on this rect, not on the button (they sat 1 px low, back/forward 1.5 px
+// off sideways). Joined = same exclusive action group or the back/forward pair, touching (<= 4 px) on the same row.
+QRect toolBarFaceRect(const QRect &rect, const QToolButton *toolButton, bool *joinedLeft = nullptr, bool *joinedRight = nullptr)
+{
+    const auto toolBar = toolButton ? qobject_cast<const QToolBar *>(toolButton->parentWidget()) : nullptr;
+    bool left = false, right = false;
+    if (toolBar && toolButton->defaultAction()) {
+        const auto joined = [toolButton](const QToolButton *b) {
+            if (!b || !b->isVisible() || b == toolButton || !b->defaultAction()) {
+                return false;
+            }
+            const auto a1 = toolButton->defaultAction(), a2 = b->defaultAction();
+            if (a1->actionGroup() && a1->actionGroup() == a2->actionGroup()) {
+                return true;
+            }
+            const QSet<QString> pair{QStringLiteral("go_back"), QStringLiteral("go_forward")};
+            return pair.contains(a1->objectName()) && pair.contains(a2->objectName());
+        };
+        const QRect g = toolButton->geometry();
+        const int gap = 4;
+        for (const auto child : toolBar->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
+            if (!joined(child)) {
+                continue;
+            }
+            const QRect o = child->geometry();
+            if (std::abs(o.right() + 1 - g.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
+                left = true;
+            }
+            if (std::abs(g.right() + 1 - o.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
+                right = true;
+            }
+        }
+    }
+    if (joinedLeft) {
+        *joinedLeft = left;
+    }
+    if (joinedRight) {
+        *joinedRight = right;
+    }
+    // toolbar spacing is 0 (Metrics::ToolBar_ItemSpacing): joined faces touch, free sides keep 3 px air; the face is the
+    // rect minus the bottom row (Face::segment draws its 1 px emboss in the last row of what it gets)
+    return rect.adjusted(left ? 0 : 3, 0, right ? 0 : -3, -2);
+}
+
+// R3D: true when the icon theme in use draws this icon itself, pixel-hinted, at exactly this size (a Fixed folder of
+// that size in the current theme, not an inherited one): such a glyph is drawn 1:1, never rescaled by rule G, which
+// would put its 1 px strokes between pixels (user pin 1: "not as sharp as it could be", "too big for its box").
+bool hintedThemeIcon(const QIcon &icon, int size)
+{
+    const QString name = icon.name();
+    if (name.isEmpty()) {
+        return false;
+    }
+    static QHash<QString, bool> cache;
+    static QString cachedTheme;
+    const auto theme = KIconLoader::global()->theme();
+    const QString themeName = theme ? theme->internalName() : QString();
+    if (themeName != cachedTheme) {
+        cache.clear();
+        cachedTheme = themeName;
+    }
+    const QString key = name + QLatin1Char('@') + QString::number(size);
+    const auto it = cache.constFind(key);
+    if (it != cache.constEnd()) {
+        return *it;
+    }
+    bool hinted = false;
+    if (theme) {
+        const QString path = KIconLoader::global()->iconPath(name, -size, true);
+        hinted = path.contains(QLatin1String("/icons/") + themeName + QLatin1Char('/')) && path.contains(QStringLiteral("/%1/").arg(size));
+    }
+    cache.insert(key, hinted);
+    return hinted;
 }
 
 ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option, const QWidget *widget = nullptr)
@@ -2056,6 +2134,15 @@ bool Style::eventFilterUrlNavigator(QWidget *widget, QEvent *event)
     if (widget->minimumHeight() != height || widget->maximumHeight() != height) {
         widget->setMinimumHeight(height);
         widget->setMaximumHeight(height);
+    }
+    // R3D (user pin 2, 2026-12-17): KIO lays the breadcrumb out with no margin (kurlnavigator.cpp: setContentsMargins(0,
+    // 0, 0, 0)), so its leading drop-down arrow (a button height/2 wide, arrow centred in it) sat 3 px from the face's
+    // left edge. Inset the row so the arrow keeps the same air from the edge as a toolbar glyph from its face edge.
+    if (auto layout = widget->layout()) {
+        const QMargins m = layout->contentsMargins();
+        if (m.left() != Metrics::UrlNavigator_LeftInset) {
+            layout->setContentsMargins(Metrics::UrlNavigator_LeftInset, m.top(), m.right(), m.bottom());
+        }
     }
     return false;
 }
@@ -4836,48 +4923,16 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
     if (toolBar && flat && toolBar->orientation() == Qt::Horizontal) {
         // Skeuopear: Mac toolbar buttons always show their band face; neighbours that belong together (back/forward,
         // one exclusive action group) join into one segmented control
-        const auto joined = [toolButton](const QWidget *other) {
-            const auto b = qobject_cast<const QToolButton *>(other);
-            if (!b || !b->isVisible() || b == toolButton || !b->defaultAction() || !toolButton->defaultAction()) {
-                return false;
-            }
-            const auto a1 = toolButton->defaultAction(), a2 = b->defaultAction();
-            if (a1->actionGroup() && a1->actionGroup() == a2->actionGroup()) {
-                return true;
-            }
-            const QSet<QString> pair{QStringLiteral("go_back"), QStringLiteral("go_forward")};
-            return pair.contains(a1->objectName()) && pair.contains(a2->objectName());
-        };
-        const QRect g = toolButton->geometry();
-        const int gap = 4;
         bool left = false, right = false;
-        for (const auto child : toolBar->findChildren<QToolButton *>(Qt::FindDirectChildrenOnly)) {
-            if (!joined(child)) {
-                continue;
-            }
-            const QRect o = child->geometry();
-            if (std::abs(o.right() + 1 - g.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
-                left = true;
-            }
-            if (std::abs(g.right() + 1 - o.left()) <= gap && std::abs(o.center().y() - g.center().y()) < 4) {
-                right = true;
-            }
-        }
+        const QRect face = SkeuopearPrivate::toolBarFaceRect(baseRect, toolButton, &left, &right);
         Face::Kind kind = down && enabled ? Face::Kind::Pressed : (checked ? Face::Kind::Selected : Face::Kind::Band);
         Face::State st;
         // the mod keeps a disabled button's face (back with no history) and dims only its icon
         st.enabled = true;
         st.hovered = hovered && !down && enabled;
         st.activeWindow = widget->isActiveWindow();
-        // toolbar spacing is 0 (Metrics::ToolBar_ItemSpacing): joined faces touch, free sides keep 3 px air
-        QRectF r(baseRect);
-        if (!left) {
-            r.setLeft(r.left() + 3);
-        }
-        if (!right) {
-            r.setRight(r.right() - 3);
-        }
-        Face::segment(painter, r.adjusted(0, 0, 0, -1), Tokens::radiusButton, kind, st, !left, !right, right);
+        const QRectF r(face.adjusted(0, 0, 0, 1)); // face + its emboss row
+        Face::segment(painter, r, Tokens::radiusButton, kind, st, !left, !right, right);
         if (painter->hasClipping()) {
             painter->setClipping(false);
         }
@@ -5874,6 +5929,10 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
 
     if (hasIcon && !hasText) { // icon only
         iconRect = contentsRect;
+        // R3D: on the visible face, not the button rect (see toolBarFaceRect)
+        if (flat && SkeuopearPrivate::inHorizontalToolBar(widget) && menuStyle != SkeuopearPrivate::ToolButtonMenuArrowStyle::SubControl) {
+            iconRect = SkeuopearPrivate::toolBarFaceRect(contentsRect, qobject_cast<const QToolButton *>(widget));
+        }
     } else if (!hasIcon && hasText) { // text only
         textRect = visualRect(option, contentsRect);
         textFlags |= Qt::AlignCenter;
@@ -5963,7 +6022,15 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
             }
 
             const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
-            if (widget && qobject_cast<const QToolBar *>(widget->parentWidget()) && iconSize.width() == iconSize.height()) {
+            if (widget && qobject_cast<const QToolBar *>(widget->parentWidget()) && iconSize.width() == iconSize.height()
+                && SkeuopearPrivate::hintedThemeIcon(toolButtonOption->icon, iconSize.width())) {
+                // R3D: our pixel-hinted glyph at its own size, its box centred on the face at a whole pixel (face and
+                // box are both even, so the centres coincide exactly at 1x and 2x)
+                const QPixmap pixmap = _helper->coloredIcon(toolButtonOption->icon, toolButtonOption->palette, iconSize, dpr, iconMode, iconState);
+                const QRect box(iconRect.left() + (iconRect.width() - iconSize.width()) / 2, iconRect.top() + (iconRect.height() - iconSize.height()) / 2,
+                                iconSize.width(), iconSize.height());
+                painter->drawPixmap(box, pixmap);
+            } else if (widget && qobject_cast<const QToolBar *>(widget->parentWidget()) && iconSize.width() == iconSize.height()) {
                 // Skeuopear: toolbar symbols at even optical size (R1L2 rule G), recentred on their visible box
                 const auto fit = Optical::fit(toolButtonOption->icon, iconSize.width());
                 const int side = std::lround(iconSize.width() * fit.scale);
