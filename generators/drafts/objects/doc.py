@@ -12,9 +12,10 @@ from .kit2 import snap
 
 PAPER = ("#ffffff", "#f3f1ec", "#e4e1d8")
 RIM = "#6f6a5c"
-# Which page base sheet() draws (R1C13, 2026-12-17): "current" = the IC2 page; other names = the redraw candidates in
-# PAGE_STYLES (pagebase_check.py switches it; "probe" only marks which drawings use the sheet).
-STYLE = "current"
+# Which page base sheet() draws (R1C13/R1C14, 2026-12-17): "wide" (pack PB1 "larga") since R1C14 — PROVISIONAL: PB1's
+# recommended option, taken while the user has not answered; if the user picks pilha/leque set "stack"/"fanned" and rebuild.
+# "current" = the IC2 page (56 Apple doc-page look-alikes, KV2); pagebase_check.py switches it; "probe" marks sheet users.
+STYLE = "wide"
 PAGE_STYLES = {}
 
 
@@ -124,7 +125,7 @@ def plate(ic: Icon, cx, cy, w, h, text, metal=("#f2f2ee", "#b9b8b0", "#7d7c74"),
 # ---------------------------------------------------------------------- page-base candidates (R1C13, 2026-12-17)
 # Why: the IC2 page (portrait, ~0.75, top-right turned corner) lines up with Apple's document page in skeuo-library's
 # look-alike check (KinoTime KV2: 56 pairs). Each candidate keeps the content box callers draw into (46..210 x 16..236)
-# and changes the silhouette around it. Chosen by the user in an Atelier pack; STYLE stays "current" until then.
+# and changes the silhouette around it. Chosen by the user in Atelier pack PB1; STYLE = "wide" provisionally (R1C14) until the user answers.
 
 def _round_rect(x, y, w, h, r):
     X, Y = x + w, y + h
@@ -170,37 +171,6 @@ def _wide(ic, x, y, w, h, fold, paper, rim, shadow):
     return x2, y, w2, h
 
 
-NOTEBOOK_RINGS = 10
-
-
-def _notebook(ic, x, y, w, h, fold, paper, rim, shadow):
-    """Caderno: a notebook leaf, a little wider, no turned corner; a wire spiral binds its top edge (punched holes just
-    under the edge, the wire loops standing above it), clear of the content box."""
-    x2, w2 = x - 14, w + 28
-    if shadow:
-        ic.contact(x2 + w2 / 2, y + h + 3, w2 * 0.56, 6, 0.55)
-    _folded(ic, x2, y, w2, h, 0, paper, rim)
-    n = NOTEBOOK_RINGS
-    step = (w2 - 24) / (n - 1)
-    wire = ic.lin([(0, "#f4f4f6"), (0.5, "#a4a6ac"), (1, "#4a4c52")], 0, y - 12, 0, y + 8)
-    for i in range(n):
-        cx = x2 + 12 + i * step
-        ic.path(f"M{f(cx)} {f(y + 6)}m-3.6 0a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0Z", fill="#3a3a40", op=0.85)
-        ic.path(f"M{f(cx - 1)} {f(y + 6)}C{f(cx - 3)} {f(y - 10)} {f(cx + 7)} {f(y - 13)} {f(cx + 5)} {f(y + 1)}",
-                stroke=wire, sw=3.0, extra=' stroke-linecap="round"')
-    return x2, y, w2, h
-
-
-def _notebook6(ic, *a):
-    """Caderno, six loops (the ten-loop row matched UI separator strips in the look-alike check)."""
-    global NOTEBOOK_RINGS
-    old, NOTEBOOK_RINGS = NOTEBOOK_RINGS, 6
-    try:
-        return _notebook(ic, *a)
-    finally:
-        NOTEBOOK_RINGS = old
-
-
 def _fanned(ic, x, y, w, h, fold, paper, rim, shadow):
     """Leque: the page over a second sheet that is turned a little (fanned out to the left)."""
     if shadow:
@@ -211,4 +181,5 @@ def _fanned(ic, x, y, w, h, fold, paper, rim, shadow):
     return x, y, w, h
 
 
-PAGE_STYLES.update({"stack": _stack, "wide": _wide, "notebook": _notebook, "notebook6": _notebook6, "fanned": _fanned})
+PAGE_STYLES.update({"stack": _stack, "wide": _wide, "fanned": _fanned})
+# (caderno/notebook dropped R1C13: its wire loops matched 126 UI separator strips in the look-alike check)
