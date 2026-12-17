@@ -1,0 +1,19 @@
+#!/bin/sh
+# Finder sidebar places for a NEW account (R3F): KIO writes ~/.local/share/user-places.xbel the first time a places list
+# opens (Dolphin, an Open/Save dialog) with COLOUR folder icons; this points those places at the Skeuopear symbolic icons
+# (/usr/share/skeuopear/sidebar_places.py, table generators/theme/sidebar.py; it records each original, so
+# `python3 /usr/share/skeuopear/sidebar_places.py --revert` undoes it exactly).
+# Only for accounts made from /etc/skel after this image: they carry the marker below. An existing account has no
+# marker, so its file is never touched. The marker goes once the file is done.
+# Run at login and whenever the xbel changes by skeuopear-new-user-places.{service,path} (the service is skipped
+# without the marker). Dolphin is open when KIO first writes the file: KIO's bookmark manager watches the file and
+# reloads it, but a save from memory in the same moment could undo the change, so it is applied twice, 2 s apart
+# (only icons still at KIO's default are changed, so the second run changes nothing unless KIO overwrote the first).
+m=${XDG_STATE_HOME:-$HOME/.local/state}/skeuopear/new-user-places
+x=${XDG_DATA_HOME:-$HOME/.local/share}/user-places.xbel
+[ -e "$m" ] || exit 0
+[ -s "$x" ] || exit 0   # not written yet: the .path unit calls again when KIO writes it
+python3 -I /usr/share/skeuopear/sidebar_places.py --xbel "$x" || exit 1
+sleep 2
+python3 -I /usr/share/skeuopear/sidebar_places.py --xbel "$x" || exit 1
+rm -f "$m"

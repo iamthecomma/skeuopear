@@ -23,6 +23,8 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
                                     ...) merged into /etc/xdg, kxmlgui5/ -> /usr/share/kxmlgui5/ (skipped, and said
                                     so in defaults.json, where there is no dolphin: local runs outside the image)
   kwin/{effects,scripts}/<x>/       packages with metadata.json -> /usr/share/kwin/{effects,scripts}/<Id>
+  style/tools/sidebar_places.py     -> /usr/share/skeuopear/ + sidebar-places.json (generators/theme/sidebar.py's table):
+                                    a new account's first user-places.xbel gets the symbolic places (R3F; image/rootfs)
     python3 generators/image_build.py --out <root dir>
 """
 from __future__ import annotations
@@ -74,6 +76,13 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     for f in sorted((ROOT / "style/data/fontconfig").glob("*.conf")):
         put(f, f"fonts/conf.d/{f.name}", out / "etc")
         notes.append(f"fontconfig: /etc/fonts/conf.d/{f.name}")
+    # Finder sidebar places for NEW users (R3F): the tool + its table; image/rootfs's user unit skeuopear-new-user-places
+    # runs it once on the account's first user-places.xbel (only accounts made from /etc/skel carry its marker)
+    from theme import sidebar
+    put(ROOT / "style/tools/sidebar_places.py", "skeuopear/sidebar_places.py")
+    (share / "skeuopear").mkdir(parents=True, exist_ok=True)
+    (share / "skeuopear/sidebar-places.json").write_text(json.dumps(sidebar.table_json(), indent=1, sort_keys=True) + "\n")
+    made.append("skeuopear/sidebar-places.json")
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:

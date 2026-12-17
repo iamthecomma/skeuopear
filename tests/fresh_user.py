@@ -14,6 +14,8 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   it, scalable drawings also as PNG at 16-256 px + @2x of the right pixel size, symbolic ones SVG only, our own top-bar
   glyph at 16/22/24; KIconLoader as the new user (kiconfinder6) finds approved names in Skeuopear and a name we do not
   draw in breeze-dark (the only fallback).
+  Sidebar places (R3F): a new account's first user-places.xbel gets the symbolic places (skel marker, user
+  units, hook; an account without the marker is not touched).
 """
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -279,6 +281,49 @@ else:
     icons = {"directories": len(dirs), "approved_parts": len(approved), "approved_names": len(names), "absent": len(absent),
              "scalable_svgs": scal, "pngs": sum(1 for _ in ICONS.rglob("*.png")), "wrong_png": len(wrong),
              "kiconfinder": found}
-print(json.dumps({"session": session, "icons": icons, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
+# Sidebar places (R3F): a NEW account's first user-places.xbel (KIO writes it when a places list first opens) gets the
+# symbolic places; the account carries /etc/skel's marker, the user units run the hook. Here the hook runs on a file with
+# KIO's default icon names (no systemd user manager in a container; tests/nested_shell.sh does it on Dolphin's real
+# file), then once more on the same file with no marker (an existing account): it must not change. The account is put
+# back as useradd left it (marker, no xbel), so the later checks in this container start fresh.
+places = {}
+SKMARK = Path("/etc/skel/.local/state/skeuopear/new-user-places")
+mark = home / ".local/state/skeuopear/new-user-places"
+xbel = home / ".local/share/user-places.xbel"
+hook = Path("/usr/libexec/skeuopear/new-user-places")
+UW = Path("/usr/lib/systemd/user")
+places["skel_marker"] = SKMARK.is_file()
+places["account_has_marker"] = mark.is_file()
+places["units_enabled"] = all((UW / u).is_file() and (UW / "default.target.wants" / u).resolve() == (UW / u).resolve()
+                              for u in ("skeuopear-new-user-places.path", "skeuopear-new-user-places.service"))
+tbl = Path("/usr/share/skeuopear/sidebar-places.json")
+if not (places["skel_marker"] and places["account_has_marker"] and places["units_enabled"] and hook.is_file() and tbl.is_file()):
+    bad.append(f"sidebar places: marker/units/hook/table missing for a new user: {places}")
+else:
+    table = json.loads(tbl.read_text())["mapping"]
+    bm = "".join(f'<bookmark href="file:///p{i}"><title>p{i}</title><info><metadata owner="http://freedesktop.org">'
+                 f'<bookmark:icon name="{k}"/></metadata></info></bookmark>\n' for i, k in enumerate(sorted(table)))
+    bm += ('<bookmark href="file:///mine"><title>mine</title><info><metadata owner="http://freedesktop.org">'
+           '<bookmark:icon name="folder-green"/></metadata></info></bookmark>\n')   # not in the table: stays
+    kio = ('<?xml version="1.0" encoding="UTF-8"?>\n<xbel xmlns:bookmark="http://www.freedesktop.org/standards/'
+           'desktop-bookmarks">\n' + bm + "</xbel>\n")
+    tmp = Path("/tmp/r3f-user-places.xbel"); tmp.write_text(kio); tmp.chmod(0o644)
+    as_user("mkdir", "-p", str(xbel.parent)); as_user("cp", str(tmp), str(xbel))
+    places["hook_rc"] = as_user(str(hook)).returncode
+    got = xbel.read_text()
+    left = sorted(k for k in table if f'name="{k}"' in got)
+    places["places_changed"] = len(table) - len(left)
+    places["marker_gone"] = not mark.exists()
+    if places["hook_rc"] or left or not places["marker_gone"] or 'name="folder-green"' not in got:
+        bad.append(f"sidebar places: new account not switched to symbolic (still {left[:5]}): {places}")
+    as_user("cp", str(tmp), str(xbel)); as_user(str(hook))   # existing account: no marker
+    places["no_marker_untouched"] = xbel.read_text() == kio
+    if not places["no_marker_untouched"]:
+        bad.append("sidebar places: the hook changed an account WITHOUT the marker (existing users must keep their file)")
+    for f in xbel.parent.glob("user-places.xbel*"):
+        f.unlink()
+    as_user("cp", str(SKMARK), str(mark)); tmp.unlink()
+    places["restored"] = mark.is_file() and not xbel.exists()
+print(json.dumps({"session": session, "icons": icons, "places": places, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Skeuopear: watch for a new account's first user-places.xbel (KIO writes it when a places list first opens)
+ConditionPathExists=%h/.local/state/skeuopear/new-user-places
+
+[Path]
+PathChanged=%h/.local/share/user-places.xbel
+Unit=skeuopear-new-user-places.service
+
+[Install]
+WantedBy=default.target

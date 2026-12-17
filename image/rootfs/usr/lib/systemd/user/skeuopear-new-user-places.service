@@ -1,0 +1,10 @@
+[Unit]
+Description=Skeuopear: symbolic sidebar places for a new account's first user-places.xbel
+ConditionPathExists=%h/.local/state/skeuopear/new-user-places
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/skeuopear/new-user-places
+
+[Install]
+WantedBy=default.target

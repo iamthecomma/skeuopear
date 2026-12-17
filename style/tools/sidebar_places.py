@@ -12,8 +12,20 @@ Table and reasons: generators/theme/sidebar.py.
 """
 import json, os, pathlib, re, shutil, sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "generators"))
-from theme import sidebar  # noqa: E402
+HERE = pathlib.Path(__file__).resolve().parent
+# In the image (R3F) this file lies in /usr/share/skeuopear/ beside sidebar-places.json, written by generators/image_build.py
+# from the same table; in the repo the table is imported from generators/theme/sidebar.py.
+TABLE = HERE / "sidebar-places.json"
+
+
+def tables(with_pending: bool) -> tuple[dict[str, str], dict[str, str]]:
+    """(KDE default icon → sidebar icon, sidebar icon → KIO's first default: the no-record revert)."""
+    if TABLE.is_file():
+        t = json.loads(TABLE.read_text())
+        return (t["mapping_with_pending"] if with_pending else t["mapping"]), t["back"]
+    sys.path.insert(0, str(HERE.parents[1] / "generators"))
+    from theme import sidebar
+    return sidebar.mapping(with_pending=with_pending), sidebar.back()
 
 ICON = re.compile(r'(<bookmark:icon\s+name=")([^"]*)(")')
 BOOKMARK = re.compile(r'<bookmark\s[^>]*?href="([^"]*)".*?</bookmark>', re.S)
@@ -50,7 +62,7 @@ def main(argv):
     xbel = pathlib.Path(argv[argv.index("--xbel") + 1]) if "--xbel" in argv else \
         pathlib.Path(os.environ.get("XDG_DATA_HOME", pathlib.Path.home() / ".local/share")) / "user-places.xbel"
     revert = "--revert" in argv
-    table = sidebar.mapping(with_pending=revert or "--with-pending" in argv)  # revert also undoes pending-preview runs
+    table, back = tables(with_pending=revert or "--with-pending" in argv)  # revert also undoes pending-preview runs
     if not xbel.is_file():
         print(f"{xbel}: not there yet (KIO writes it the first time a places list opens); nothing to do")
         return 0
@@ -59,9 +71,6 @@ def main(argv):
     text = xbel.read_text()
     if revert and record is None:
         # no record file (patched before records existed): fall back to KIO's first default per symbolic name
-        back: dict[str, str] = {}
-        for _p, olds, n, _g, _s in sidebar.PLACES:
-            back.setdefault(n, olds[0])
         new, changed = patch(text, back)
     else:
         record = record if record is not None else {}

@@ -76,3 +76,16 @@ def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_appro
 def mapping(with_pending: bool = False) -> dict[str, str]:
     """KDE default place icon → sidebar icon (approved + glyph; new ones only once approved, or with_pending for previews)."""
     return {old: n for _p, olds, n, _g, s in PLACES if with_pending or s != "new" for old in olds}
+
+
+def back() -> dict[str, str]:
+    """Sidebar icon → KIO's first default name (sidebar_places.py --revert when no record file exists)."""
+    out: dict[str, str] = {}
+    for _p, olds, n, _g, _s in PLACES:
+        out.setdefault(n, olds[0])
+    return out
+
+
+def table_json() -> dict:
+    """What the image ships beside sidebar_places.py (usr/share/skeuopear/sidebar-places.json)."""
+    return {"mapping": mapping(), "mapping_with_pending": mapping(with_pending=True), "back": back()}
