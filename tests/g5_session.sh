@@ -13,7 +13,7 @@
 # and the apps it opens; closes nothing (log out to end).
 set -u
 # UC8 2026-12-17: the 12:37 run slept 12:55-13:38 (Plasma idle-suspend after 15 min) -> hold idle+sleep for the whole run
-if [ -z "${G5_INHIBITED:-}" ] && command -v systemd-inhibit >/dev/null; then
+if [ -z "${G5_INHIBITED:-}" ] && systemd-inhibit --what=idle:sleep --mode=block true 2>/dev/null; then
   exec env G5_INHIBITED=1 systemd-inhibit --what=idle:sleep:handle-lid-switch --who=G5 --why="G5 1 h idle must not suspend" --mode=block bash "$0" "$@"; fi
 idle=60; out=/var/tmp/g5-$USER-$(date +%m%d-%H%M); list=0
 while [ $# -gt 0 ]; do case $1 in --idle) idle=$2; shift 2;; --out) out=$2; shift 2;; --list) list=1; shift;;
