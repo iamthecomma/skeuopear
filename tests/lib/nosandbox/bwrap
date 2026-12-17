@@ -1,0 +1,9 @@
+#!/bin/sh
+# Test-only stand-in for bwrap (tests/wheel_focus_gtk.py): a CI container has no namespaces, and Fedora 45's
+# gdk-pixbuf decodes icons through glycin, which sandboxes every loader with bwrap -> GTK aborts on its first icon.
+# Runs the requested glycin loader (system binary, system icons) without the sandbox. Never shipped in the image.
+while [ $# -gt 0 ]; do
+  case $1 in /usr/libexec/glycin-loaders/*) exec "$@" ;; esac
+  shift
+done
+echo "nosandbox bwrap: no glycin loader in the command" >&2; exit 1

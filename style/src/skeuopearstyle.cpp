@@ -20,6 +20,7 @@
 #include "skeuopearshadowhelper.h"
 #include "skeuopearsplitterproxy.h"
 #include "skeuopearscroll.h"
+#include "skeuopearwheelfocus.h"
 #include "skeuopearstyleconfigdata.h"
 #include "skeuopeartoolsareamanager.h"
 #include "skeuopearwidgetexplorer.h"
@@ -374,6 +375,7 @@ Style::Style()
     , _mdiWindowShadowFactory(std::make_unique<MdiWindowShadowFactory>())
     , _splitterFactory(std::make_unique<SplitterFactory>())
     , _scrollManager(std::make_unique<ScrollManager>())
+    , _wheelFocusManager(std::make_unique<WheelFocusManager>())
     , _toolsAreaManager(std::make_unique<ToolsAreaManager>())
     , _widgetExplorer(std::make_unique<WidgetExplorer>())
     , _tabBarData(std::make_unique<SkeuopearPrivate::TabBarData>())
@@ -442,6 +444,7 @@ void Style::polish(QWidget *widget)
     _splitterFactory->registerWidget(widget);
     _toolsAreaManager->registerWidget(widget);
     _scrollManager->registerWidget(widget); // R1F2: Mac scrolling (scroll core)
+    _wheelFocusManager->registerWidget(widget); // R3W: the wheel changes a value control only after a click
 
     // enable mouse over effects for all necessary widgets
     if (qobject_cast<QAbstractItemView *>(widget) || qobject_cast<QAbstractSpinBox *>(widget) || qobject_cast<QCheckBox *>(widget)
@@ -753,6 +756,7 @@ void Style::unpolish(QWidget *widget)
     _blurHelper->unregisterWidget(widget);
     _toolsAreaManager->unregisterWidget(widget);
     _scrollManager->unregisterWidget(widget);
+    _wheelFocusManager->unregisterWidget(widget);
 
     // remove event filter
     if (qobject_cast<QAbstractScrollArea *>(widget) || qobject_cast<QDockWidget *>(widget) || qobject_cast<QMdiSubWindow *>(widget)

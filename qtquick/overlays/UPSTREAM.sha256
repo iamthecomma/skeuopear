@@ -1,0 +1,6 @@
+# sha256 of the base image's originals our overlays/copies were made from (Kinoite 45: libplasma 6.8.4-2, kf6-qqc2-desktop-style 6.33.0-2;
+# desktop/Slider.qml is the same in 6.31.0). The image build fails when the base's file differs: see README.md.
+8ef6b8d28528f69eb592660a931d36de4b87d0f82c19cfca00c11ae7f1811dc0  org/kde/plasma/components/Slider.qml
+ae4d6c9e2d388519f99658a644e1ef983b1fc3f68e0357993fe6ac38d6d9cefb  org/kde/plasma/components/SpinBox.qml
+46bb4714d98cc09211003bc74c7403aad994d35e80ea48b1aad451303341ffc4  org/kde/plasma/components/ComboBox.qml
+c2d0f6ff4e3ecfe8c2f395dd1843e22754c7691dcfe2e83b52d5c7d0d70e8d71  org/kde/desktop/Slider.qml
