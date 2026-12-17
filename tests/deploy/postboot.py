@@ -48,7 +48,12 @@ else:
 check('nothing_staged', not any(d.get('staged') for d in deps), [d.get('id') for d in deps if d.get('staged')])
 for k in ('requested-packages', 'requested-local-packages', 'requested-base-removals'):
     have, want = sorted(booted.get(k) or []), sorted(pre.get(k) or [])
-    check('layering_' + k, have == want, f'have {have} want {want}' if have != want else f'{len(have)} same')
+    # a request the new image already ships is dropped by rpm-ostree (python3-pyside6 since run2 a063c93): OK if installed
+    gone = [p for p in want if p not in have]
+    in_base = [p for p in gone if k == 'requested-packages' and sh('rpm', '-q', p)[0] == 0]
+    extra = [p for p in have if p not in want]
+    ok = not extra and sorted(gone) == sorted(in_base)
+    check('layering_' + k, ok, f'{len(have)} same' if have == want else f'extra {extra} missing {gone} (of which in the image: {in_base})')
 
 if expect == 'skeuopear':
     man = json.loads(Path('/usr/share/skeuopear/defaults.json').read_text())
