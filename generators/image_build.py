@@ -17,6 +17,7 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
                                     fragments override generated parts; two fragments setting one key differently = error
   style/data/*.colors               /usr/share/color-schemes/ (kdeglobals' ColorScheme gets that scheme's colour groups)
   style/data/konsole/               *.profile, *.colorscheme -> /usr/share/konsole/; konsolerc -> merged into /etc/xdg
+                                    (graphite Skeuopear.profile = DefaultProfile; "Skeuopear Musgo" green = optional, R3K)
   style/data/fontconfig/*.conf      /etc/fonts/conf.d/
   style/tools/gen_dolphin.py        run against the base's /usr/bin/dolphin: top-level INI files (dolphinrc, kdeglobals
                                     ...) merged into /etc/xdg, kxmlgui5/ -> /usr/share/kxmlgui5/ (skipped, and said

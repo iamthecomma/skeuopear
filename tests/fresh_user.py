@@ -81,6 +81,13 @@ if (repo / "generators/image_build.py").exists():
     for f in sorted((repo / "style/data/konsole").glob("*")):
         if f.suffix in (".profile", ".colorscheme"):
             has("konsole", f, Path("/usr/share/konsole") / f.name)
+        if f.suffix == ".profile":  # R3K: every shipped profile (graphite default, optional Musgo) finds its scheme
+            p = ini(f)
+            cs = p.get("Appearance", {}).get("ColorScheme", "")
+            if not (Path("/usr/share/konsole") / f"{cs}.colorscheme").exists():
+                bad.append(f"konsole: {f.name} ColorScheme={cs!r} has no /usr/share/konsole/{cs}.colorscheme")
+            if p.get("General", {}).get("Name") != f.stem:  # Konsole saves edits under Name: keep it = file name
+                bad.append(f"konsole: {f.name} Name={p.get('General', {}).get('Name')!r} differs from the file name")
     for kind in ("effects", "scripts"):
         for m in sorted((repo / "kwin" / kind).glob("*/metadata.json")):
             if (m.parent / "CMakeLists.txt").exists():  # C++ plugin (RVJ): built by image/components.txt, no Id in metadata

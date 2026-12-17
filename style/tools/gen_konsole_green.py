@@ -5,6 +5,10 @@ stays legible (ls --color, git diff, htop). Every earlier green (#7dfca5 neon on
 near-neutral or a soft green and each ANSI colour is lifted until it reaches a contrast target on the screen colour.
 
   python3 style/tools/gen_konsole_green.py OUTDIR        -> OUTDIR/<Name>.colorscheme + .profile + contrast.json
+  python3 style/tools/gen_konsole_green.py --ship [--check]  -> style/data/konsole/: the one the user picked (R3-1,
+      2026-12-17: B Musgo) as the optional profile "Skeuopear Musgo" (SkeuopearMusgo.colorscheme, "Skeuopear Musgo.profile",
+      SkeuopearMusgo.contrast.json). Graphite Skeuopear.profile stays the default (konsolerc); the Musgo profile keeps the
+      default's font, margin and scroll bar, so switching profile only changes the colours. --check: exit 1 when stale.
 Targets (WCAG 2 contrast ratio on the background): text and the six colours >= 4.5, their bright forms >= 6,
 bright black (comments, autosuggestions) >= 3.5. Black (Color0) is the text colour htop puts on coloured bars, so every
 colour is also checked as a background under Color0 (>= 4.5).
@@ -79,6 +83,7 @@ def build(name, spec):
     fails = [k for k, v in report.items() if isinstance(v, float) and not k.endswith('gap') and v < (
         T_DIM if k == 'bright_black' else T_BRIGHT if k.endswith('_bright') else T_NORMAL)]
     report['fails'] = fails
+    report['_fg'], report['_bg'] = ','.join(map(str, FG)), ','.join(map(str, BG))
 
     def c(t):
         return ','.join(map(str, t))
@@ -108,14 +113,57 @@ ScrollBarPosition=2
     return '\n'.join(L), prof, report
 
 
+SHIP = ('SkeuoMusgo', 'SkeuopearMusgo', 'Skeuopear Musgo')  # proposal, colorscheme file stem, profile name (+ file name)
+
+
+def ship(check):
+    out = pathlib.Path(__file__).resolve().parents[1] / 'data' / 'konsole'
+    src, stem, human = SHIP
+    desc, *rest = PROPOSALS[src]
+    scheme, _, rep = build(stem, (human, *rest))
+    fg, bg = rep['_fg'], rep['_bg']
+    rep = {k: v for k, v in rep.items() if not k.startswith('_')}
+    prof = f"""[Appearance]
+AntiAliasFonts=true
+ColorScheme={stem}
+CustomCursorColor={fg}
+CustomCursorTextColor={bg}
+Font=Ubuntu Mono,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+UseCustomCursorColor=true
+
+[General]
+Name={human}
+Parent=FALLBACK/
+TerminalCenter=false
+TerminalMargin=10
+
+[Scrolling]
+ScrollBarPosition=1
+"""
+    rep = {'proposal': f'{src} (R2B part 3a, picked by the user 2026-12-17)', 'targets':
+           {'text': 9.0, 'colour': T_NORMAL, 'bright': T_BRIGHT, 'bright_black': T_DIM, 'bar_under_black': 4.5}, **rep}
+    files = {out / f'{stem}.colorscheme': scheme, out / f'{human}.profile': prof,
+             out / f'{stem}.contrast.json': json.dumps(rep, indent=1) + '\n'}
+    if check:
+        stale = [p.name for p, t in files.items() if not p.exists() or p.read_text() != t]
+        print('stale: ' + ', '.join(stale) if stale else 'up to date')
+        return 1 if stale else 0
+    for p, t in files.items():
+        p.write_text(t); print('wrote', p)
+    print('fails', rep['fails'])
+    return 1 if rep['fails'] else 0
+
+
 def main():
+    if '--ship' in sys.argv:
+        sys.exit(ship('--check' in sys.argv))
     out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
     allrep = {}
     for name, spec in PROPOSALS.items():
         scheme, prof, rep = build(name, spec)
         (out / f'{name}.colorscheme').write_text(scheme)
         (out / f'{name}.profile').write_text(prof)
-        allrep[name] = rep
+        allrep[name] = {k: v for k, v in rep.items() if not k.startswith('_')}
     (out / 'contrast.json').write_text(json.dumps(allrep, indent=1))
     for n, r in allrep.items():
         print(n, 'text', r['text'], 'min colour', min(r[k] for k in ORDER), 'min bright', min(r[k + '_bright'] for k in ORDER),
