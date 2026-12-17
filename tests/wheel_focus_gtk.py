@@ -10,6 +10,8 @@ control (GTK's own bubbling to the parents, as gtk_main_do_event does after pick
   python3 tests/wheel_focus_gtk.py [MODULE.so]   (default: the image's module by name)   exit = failed checks"""
 import json, os, subprocess, sys, tempfile, time
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 
 def child(mode, module):
     cfg = tempfile.mkdtemp(prefix="skeuo-gtkwheel-")
@@ -23,11 +25,12 @@ def child(mode, module):
     gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
     from gi.repository import Gdk, Gtk
     Gtk.init([])
-    # draw no images at all: Fedora 45's gdk-pixbuf decodes through glycin, which sandboxes each decode with bwrap,
+    # draw no images at all (window never paints, no CSS images): Fedora 45's gdk-pixbuf decodes through glycin, which sandboxes each decode with bwrap,
     # and a container without namespaces makes GTK abort on its first icon (CI 50011461343). The wheel logic needs none.
     css = Gtk.CssProvider(); css.load_from_data(b"* { -gtk-icon-source: none; background-image: none; }")
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
     win = Gtk.Window(); win.set_default_size(320, 240)
+    win.connect("draw", lambda *a: True)   # never paint (icons would be decoded: see the CSS note below)
     sw = Gtk.ScrolledWindow(); win.add(sw)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); sw.add(box)
     field = Gtk.Entry()
@@ -87,6 +90,10 @@ def main():
     module = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "skeuopear-wheel-focus"
     rt = tempfile.mkdtemp(prefix="skeuo-bw-"); os.chmod(rt, 0o700)
     env = dict(os.environ, XDG_RUNTIME_DIR=rt, GDK_BACKEND="broadway", BROADWAY_DISPLAY=":17")
+    if subprocess.run(["bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "true"], capture_output=True).returncode:
+        # no namespaces here (CI container): glycin's icon decoding would abort GTK -> unsandboxed stand-in (test only)
+        env["PATH"] = os.path.join(HERE, "lib/nosandbox") + os.pathsep + env.get("PATH", "")
+        print("note: bwrap unusable here, glycin loaders run through tests/lib/nosandbox/bwrap")
     bw = subprocess.Popen(["broadwayd", ":17"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.0)
     fails, results = 0, []
