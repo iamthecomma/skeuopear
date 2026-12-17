@@ -6,7 +6,7 @@
 #         4 nested KWin (starts, decoration = ours, Skeuopear effects/scripts load, screenshot) · 5 C++ components load
 #         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user · 7 nested shell: a fresh user's
 #         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
-#         open, lock greeter; screenshots, 0 script errors).  Exit = number of failed checks.
+#         open, lock greeter; screenshots, 0 script errors) · 8 wheel changes a value control only after a click (R3W).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -41,5 +41,10 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/gtk; ch
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/shell; chown skeutest /out/shell; \
   timeout -k 10 360 runuser -u skeutest -- env $U /repo/tests/nested_shell.sh /out/shell" > "$OUT/shell.txt" 2>&1 \
   && note "ok   7 nested shell (fresh user's first desktop)" || { note "FAIL 7 nested shell (shell/, shell.txt)"; fails=$((fails+1)); }
+# 8 R3W: the wheel changes a slider/spin box/combo box only after a click (Qt Widgets, Qt Quick style, Plasma components)
+run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/wheel; chown skeutest /out/wheel; \
+  timeout -k 10 300 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus.py --json /out/wheel/wheel_focus.json" \
+  > "$OUT/wheel_focus.txt" 2>&1 && note "ok   8 wheel changes controls only after a click" \
+  || { note "FAIL 8 wheel focus (wheel_focus.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails

@@ -2,4 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 module org.kde.skeuopear
 import org.kde.desktop auto
+ComboBox 1.0 ComboBox.qml
 ScrollView 1.0 ScrollView.qml
+Slider 1.0 Slider.qml
+SpinBox 1.0 SpinBox.qml

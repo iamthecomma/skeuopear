@@ -53,6 +53,7 @@ def child(part, mode):
         bar = area.verticalScrollBar()
         res["focusPolicy"] = {n: int(w.focusPolicy().value) for n, w in (("slider", slider), ("spin", spin), ("combo", combo))}
         get = {"slider": slider.value, "spin": spin.value, "combo": combo.currentIndex}
+        reset = {"slider": lambda: slider.setValue(50), "spin": lambda: spin.setValue(50), "combo": lambda: combo.setCurrentIndex(2)}
 
         def wheel(w, n=3):
             for _ in range(n):   # a real (spontaneous) wheel through the window: Qt's focus + propagation rules run
@@ -66,6 +67,8 @@ def child(part, mode):
             v0, s0 = get[name](), bar.value()
             wheel(w)
             c = {"unfocused": {"value": [v0, get[name]()], "view": [s0, bar.value()], "hasFocus": w.hasFocus()}}
+            bar.setValue(0); QTest.qWait(200)          # the controls back in view
+            reset[name]()                               # same start value as the unfocused phase (no saturation)
             target = w.findChild(QLineEdit) if name == "spin" else w
             QTest.mouseClick(target, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
                              QPoint(target.width() // 2, target.height() // 2))
@@ -74,7 +77,7 @@ def child(part, mode):
                 combo.hidePopup(); QTest.qWait(150)
             v1 = get[name]()
             wheel(w)
-            c["clicked"] = {"value": [v1, get[name]()], "hasFocus": w.hasFocus()}
+            c["clicked"] = {"value": [v1, get[name]()], "hasFocus": w.hasFocus(), "view": bar.value()}
             res["controls"][name] = c
         app.setStyle("Fusion"); QTest.qWait(50)
         res["focusPolicyAfterUnpolish"] = {n: int(w.focusPolicy().value) for n, w in (("slider", slider), ("spin", spin), ("combo", combo))}
@@ -144,6 +147,7 @@ Item {{
         c = {"unfocused": {"value": [v0, it.property(prop[name])], "view": [s0, flick.property("contentY")],
                            "activeFocus": it.property("activeFocus")}}
         flick.setProperty("contentY", 0); QTest.qWait(200)
+        it.setProperty(prop[name], 2 if name == "combo" else 50)   # same start value (no saturation)
         QTest.mouseClick(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre(it)); QTest.qWait(200)
         if name == "combo":
             QTest.keyClick(view, Qt.Key.Key_Escape); QTest.qWait(200)   # the click opened its popup

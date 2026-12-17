@@ -342,6 +342,22 @@ pams = [v for k, v in wallet.items() if isinstance(v, dict)]
 if not wallet["pam_module"] or not pams or not all(v["auth"] and v["session_auto_start"] for v in pams) \
         or wallet["enabled_for_new_user"] == "false":
     bad.append(f"kwallet: a new user's wallet is not opened by PAM at login (the wizard could show): {wallet}")
+# R3W: the wheel changes a control only after a click. Qt Quick parts in place: our style's Slider/SpinBox/ComboBox
+# (listed in its qmldir), the Plasma components overlays (marked lines) and that module's qmldir without "prefer"
+# (with it QML would load the copies compiled into libplasma and ignore ours). Behaviour: tests/wheel_focus.py.
+qml = Path("/usr/lib64/qt6/qml/org/kde")
+wheel = {"style": {}, "plasma": {}}
+sty = (qml / "skeuopear/qmldir").read_text() if (qml / "skeuopear/qmldir").exists() else ""
+for c in ("Slider", "SpinBox", "ComboBox"):
+    f = qml / "skeuopear" / f"{c}.qml"
+    wheel["style"][c] = f.exists() and "WheelPolicy.needsFocus" in f.read_text() and f"{c} 1.0 {c}.qml" in sty
+    f = qml / "plasma/components" / f"{c}.qml"
+    wheel["plasma"][c] = f.exists() and "Skeuopear R3W" in f.read_text()
+pq = qml / "plasma/components/qmldir"
+wheel["plasma_qmldir_prefer"] = [l for l in pq.read_text().splitlines() if l.startswith("prefer ")] if pq.exists() else "missing"
+if not all(wheel["style"].values()) or not all(wheel["plasma"].values()) or wheel["plasma_qmldir_prefer"]:
+    bad.append(f"wheel-needs-focus QML overlays not in place: {wheel}")
+session["wheel_focus_overlays"] = wheel
 print(json.dumps({"session": session, "icons": icons, "places": places, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)
