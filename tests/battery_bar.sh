@@ -145,6 +145,19 @@ grep -q "^click: .*FAIL" "$OUT/checks.txt" && fail=1
 python3 "$HERE/tools/fakeclick.py" "$cx" "$cy" >/dev/null 2>&1; sleep 1.5   # a second click closes it
 shot closed.png
 setstate -1 ""
+# undo (R1C12, user question in review 4): plasma/battery-b-undo.sh removes our widget and un-hides the stock battery;
+# a 2nd run must change nothing. Not checked here: the stock icon actually drawn (CI runners have no battery).
+UNDO=$ROOT/usr/share/skeuopear/battery-b-undo.sh; [ -f "$UNDO" ] || { note "FAIL undo: $UNDO not shipped"; fail=1; UNDO=$HERE/../plasma/battery-b-undo.sh; }
+u1=$(bash "$UNDO" 2>&1); u2=$(bash "$UNDO" 2>&1); sleep 2; shot undone.png   # the stock tray battery back (where the machine has one)
+left=$(js 'var n = 0; panels().forEach(function (p) { n += p.widgets("org.skeuopear.battery").length; }); print(n);')
+hid=$(js 'var t = panels()[0].widgets("org.kde.plasma.systemtray")[0]; t.currentConfigGroup = ["General"]; print(t.readConfig("hiddenItems") + "|" + t.readConfig("shownItems"));')
+note "undo: 1st '$u1' · 2nd '$u2' · widgets left $left · tray hiddenItems|shownItems '$hid'"
+case "$u1|$u2|$left|$hid" in
+  *"removed 1 widget(s), stock battery set to always shown in 1 tray(s)"*"removed 0 widget(s), stock battery set to always shown in 0 tray(s)|0|"*)
+    case "$hid" in *org.kde.plasma.battery*"|"*) note "FAIL undo: stock battery still hidden"; fail=1 ;;
+      *"|"*org.kde.plasma.battery*) note "undo: ok" ;; *) note "FAIL undo: stock battery not always shown"; fail=1 ;; esac ;;
+  *) note "FAIL undo"; fail=1 ;;
+esac
 grep -n "org.skeuopear.battery" "$OUT/plasmashell.log" | grep -i -E "error|warn|unavailable|TypeError|ReferenceError|undefined" \
   > "$OUT/plasmashell-errors.txt"
 note "plasmashell errors/warnings from org.skeuopear.battery: $(wc -l < "$OUT/plasmashell-errors.txt") (plasmashell-errors.txt)"
