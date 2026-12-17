@@ -7,12 +7,18 @@ b  On the tower — the ship standing upright on its ring mount beside the launc
    to it, a floodlight on the tower.
 c  Belly-flop — the ship falling flat, nose to the right, its tiled belly glowing with re-entry plasma, high over the
    curve of the Earth.
+d  App tray (R3L, 2026-12-17; user R3-1 "a grid of apps in aluminium with a small rocket in the middle") — a thick
+   brushed-aluminium tray seen from the front, nine rounded enamel app tiles set into it 3 x 3; the centre tile is a
+   graphite launch mount and a small upright ship lifts off it on a short flame, nose clearing the tray.
+e  Machined grid — the same tray, but the nine tiles are raised polished-aluminium caps (no colour); the centre one is an
+   open hatch, lit orange from below, the small ship rising out of it.
+Neither is a round plate or a night sky; the ship is upright (a's is at 45°), drawn by the same _parts.
 """
 from __future__ import annotations
-from .kit import Icon, rrect, poly, circle, f, shade, mix
+from .kit import Icon, rrect, rrect_top, inset, poly, circle, f, shade, mix
 from . import kit2
 
-TITLES = {"a": "Lift-off", "b": "On the tower", "c": "Belly-flop"}
+TITLES = {"a": "Lift-off", "b": "On the tower", "c": "Belly-flop", "d": "App tray", "e": "Machined grid"}
 RIM = "#16191c"
 STEEL = [(0, "#6c747c"), (0.16, "#d9dee2"), (0.3, "#f7f9fa"), (0.46, "#c3c9ce")]
 TILE_TOP, TILE_BOT = "#363a3f", "#17191b"
@@ -158,4 +164,84 @@ def c() -> str:
     return ic.svg()
 
 
-DESIGNS = {"a": a, "b": b, "c": c}
+# -- d / e: the app tray ------------------------------------------------------------------------------------------------
+TX, TY, TW, TH, TR, EDGE = 18, 56, 220, 172, 26, 12      # tray top face, corner radius, front-edge thickness
+TILE, GAP = 48, 12
+GX = 128 - (3 * TILE + 2 * GAP) / 2
+GY = TY + (TH - (3 * TILE + 2 * GAP)) / 2
+ENAMEL = ["#3d8ee0", "#f39a2b", "#3fae5a", "#e04a3f", None, "#8a5ad8", "#2aa19a", "#e0b53a", "#5b6cd8"]
+
+
+def _tray(ic: Icon, top=("#f6f7f9", "#d9dce0", "#c3c7cc", "#e1e4e7"), grain=True):
+    """A thick aluminium tray: contact shadow, dark rim, the front edge (its thickness), the brushed top face."""
+    ic.contact(128, TY + TH + EDGE + 4, 116, 9, 0.55)
+    ic.path(rrect(TX - 1.6, TY - 1.6, TW + 3.2, TH + EDGE + 3.2, TR + 1.6), fill="#15171a")
+    ic.path(rrect(TX, TY, TW, TH + EDGE, TR), fill=ic.lin([(0, "#8e949b"), (0.5, "#6b7178"), (1, "#3f444a")], 0, TY + TH - TR, 0, TY + TH + EDGE))
+    ic.path(rrect(TX, TY + TH + EDGE - 3, TW, 3, 1.5), fill="#000", op=0.25)
+    ic.path(rrect(TX, TY, TW, TH, TR), fill=ic.lin([(0, top[0]), (0.45, top[1]), (0.55, top[2]), (1, top[3])], TX, TY, TX + TW, TY + TH))
+    if grain:  # brushed grain: long level hairlines, a little lighter and darker than the metal, between the tile rows
+        for k in range(14):
+            y = TY + 6 + k * (TH - 12) / 13
+            ic.path(f"M{f(TX + TR * 0.6)} {f(y)}H{f(TX + TW - TR * 0.6)}", stroke="#c2c6cb" if k % 2 else "#eef0f2", sw=0.8)
+    ic.path(inset(TX, TY, TW, TH, TR, 1.2), stroke=ic.lin([(0, "#fff", 0.95), (0.5, "#fff", 0.3), (1, "#fff", 0.6)], 0, TY, 0, TY + TH), sw=1.6)
+
+
+def _cells():
+    for i in range(9):
+        r, c = divmod(i, 3)
+        yield i, GX + c * (TILE + GAP), GY + r * (TILE + GAP)
+
+
+def _well(ic: Icon, x, y, s, r, glow=False):
+    """A pocket cut into the tray (shade on the upper lip, light on the lower one); glow = lit orange from below."""
+    ic.path(rrect(x - 3, y - 3, s + 6, s + 6, r + 3), fill=ic.lin([(0, "#5c6067"), (0.5, "#8d9198"), (1, "#fbfcfd")], 0, y - 3, 0, y + s + 3))
+    ic.path(rrect(x, y, s, s, r), fill=ic.lin([(0, "#2a2e33"), (0.5, "#16181b"), (1, "#0b0c0e")], 0, y, 0, y + s))
+    if glow:
+        ic.path(rrect(x, y, s, s, r), fill=ic.rad([(0, "#ffe9a8", 0.95), (0.35, "#ff9a3a", 0.75), (1, "#ff5a1a", 0)], x + s / 2, y + s * 0.62, s * 0.62))
+    ic.path(rrect_top(x, y, s, 9, r), fill=ic.lin([(0, "#000", 0.55), (1, "#000", 0)], 0, y, 0, y + 9))
+
+
+def _rocket(ic: Icon, cx, base):
+    """The small ship lifting off: engine plane at `base`, a short flame below it."""
+    W, L = 26, 114
+    flame(ic, cx, base + W * 0.3, W, 40)
+    ship(ic, cx, base - L, W, L)
+
+
+def d() -> str:
+    ic = Icon()
+    _tray(ic)
+    for i, x, y in _cells():
+        if ENAMEL[i] is None:  # centre: a graphite launch mount, scorched by the flame
+            _well(ic, x, y, TILE, 9, glow=True)
+            continue
+        col = ENAMEL[i]
+        ic.path(rrect(x - 1.4, y - 1.4, TILE + 2.8, TILE + 4.4, 10.4), fill="#1c1e21")     # rim + drop under the tile
+        ic.path(rrect(x, y + 2.5, TILE, TILE, 9), fill=shade(col, -0.45))                         # its side
+        ic.path(rrect(x, y, TILE, TILE, 9), fill=ic.lin([(0, shade(col, 0.38)), (0.55, col), (1, shade(col, -0.18))], 0, y, 0, y + TILE))
+        ic.path(rrect_top(x + 2, y + 2, TILE - 4, TILE * 0.42, 7.5), fill=ic.lin([(0, "#fff", 0.42), (1, "#fff", 0.06)], 0, y, 0, y + TILE * 0.45))
+    cx = 128
+    _rocket(ic, cx, GY + TILE + GAP + TILE * 0.3)
+    return ic.svg()
+
+
+def e() -> str:
+    ic = Icon()
+    # bead-blasted (darker, matt) tray so the polished caps stand out
+    _tray(ic, top=("#b4b9bf", "#9aa0a7", "#8d939a", "#a3a9b0"), grain=False)
+    for i, x, y in _cells():
+        if i == 4:  # centre: the open hatch the ship rises out of
+            _well(ic, x, y, TILE, 9, glow=True)
+            continue
+        ic.path(rrect(x - 1.4, y - 1.4, TILE + 2.8, TILE + 4.4, 10.4), fill="#1c1e21")
+        ic.path(rrect(x, y + 2.5, TILE, TILE, 9), fill="#5a6067")
+        ic.path(rrect(x, y, TILE, TILE, 9), fill=ic.lin([(0, "#fbfcfd"), (0.42, "#e0e3e7"), (0.5, "#c9cdd2"), (1, "#d8dbdf")], x, y, x + TILE, y + TILE))
+        # a shallow machined dish in each cap: a ring of shade above, light below
+        ic.path(circle(x + TILE / 2, y + TILE / 2, 13), fill=ic.lin([(0, "#8a9097"), (1, "#ffffff")], 0, y + TILE / 2 - 13, 0, y + TILE / 2 + 13))
+        ic.path(circle(x + TILE / 2, y + TILE / 2, 11.2), fill=ic.lin([(0, "#cfd3d8"), (1, "#eef0f2")], 0, y + TILE / 2 - 11, 0, y + TILE / 2 + 11))
+        ic.path(inset(x, y, TILE, TILE, 9, 1), stroke="#fbfcfd", sw=1.1)
+    _rocket(ic, 128, GY + TILE + GAP + TILE * 0.3)
+    return ic.svg()
+
+
+DESIGNS = {"a": a, "b": b, "c": c, "d": d, "e": e}
