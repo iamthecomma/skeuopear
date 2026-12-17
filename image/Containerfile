@@ -70,6 +70,37 @@ LABEL org.opencontainers.image.title="Skeuopear" \
       org.opencontainers.image.source="https://github.com/iamthecomma/skeuopear" \
       org.opencontainers.image.licenses="GPL-3.0-or-later" \
       org.opencontainers.image.revision="${REVISION}"
+# Runtime packages (image/runtime-deps.txt, e.g. python3-pyside6) with the drift family locked at the base EVR, exactly as
+# stage 1 does for the -devel packages: a PySide6 that pulled a newer qt6-qtbase would leave our plugins built against a
+# Qt the image no longer ships (R1D trap). Lock, dnf caches and logs are removed again (bootc container lint).
+RUN --mount=type=bind,source=image/runtime-deps.txt,target=/run/skeuopear-runtime-deps.txt \
+    set -e; export LC_ALL=C; \
+    fam='^(qt6-|kf6-|kdecoration|kwin|libplasma|plasma-|layer-shell-qt|libwayland|kpipewire|libkscreen)'; \
+    deps=$(grep -v '^\s*#' /run/skeuopear-runtime-deps.txt | xargs); \
+    rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /tmp/base-rpms.txt; \
+    { echo 'version = "1.0"'; grep -E "$fam" /tmp/base-rpms.txt | awk '{sub(/\.[^.]+$/, "", $1); print $1, $2}' | sort -u \
+      | awk '{printf "[[packages]]\nname = \"%s\"\ncomment = \"skeuopear: base EVR\"\n[[packages.conditions]]\nkey = \"evr\"\ncomparator = \"=\"\nvalue = \"%s\"\n", $1, $2}'; \
+    } > /etc/dnf/versionlock.toml; \
+    echo "runtime versionlock: $(grep -c '^name' /etc/dnf/versionlock.toml) base packages held at their base EVR; installing: $deps"; \
+    if ! dnf5 -y install --setopt=install_weak_deps=False --setopt=best=False $deps; then \
+      echo "RUNTIME DEPS NOT INSTALLABLE AT THE BASE EVR: image/runtime-deps.txt needs newer Qt/KDE packages than the base ships."; \
+      echo "  base: $(grep -E '^(qt6-qtbase|kf6-kcoreaddons|kwin)\.' /tmp/base-rpms.txt | tr '\n' ' ')"; \
+      for d in $deps; do \
+        for v in $(dnf5 -q repoquery --available --qf '%{evr}\n' "$d" 2>/dev/null | sort -u); do \
+          echo "  $d $v wants: $(dnf5 -q repoquery --available --requires "$d-$v" 2>/dev/null | grep -E 'Qt_6|qt6-|libQt6Core' | sort -u | head -4 | xargs)"; \
+        done; \
+      done; \
+      echo "Retry when Kinoite catches up, or pin BASE (see the stage 1 note)."; exit 1; fi; \
+    rpm -qa --qf '%{NAME}.%{ARCH} %{EVR}\n' | sort > /tmp/after-rpms.txt; \
+    echo "runtime deps added: $(join -v2 /tmp/base-rpms.txt /tmp/after-rpms.txt | awk '{print $1 "-" $2}' | xargs)"; \
+    drift=$(join /tmp/base-rpms.txt /tmp/after-rpms.txt | awk '$2 != $3 {print $1 ": base " $2 " -> image " $3}' | grep -E "$fam" || true); \
+    join /tmp/base-rpms.txt /tmp/after-rpms.txt | awk '$2 != $3 {print "note (not linked by our plugins): " $1 " " $2 " -> " $3}' \
+      | grep -v -E " $(echo "$fam" | sed 's/^\^//')" || true; \
+    if [ -n "$drift" ]; then echo "BASE/RUNTIME DRIFT: image/runtime-deps.txt moved base packages our plugins link:"; \
+      echo "$drift"; exit 1; fi; \
+    echo "runtime drift check: drift family unchanged ($(join /tmp/base-rpms.txt /tmp/after-rpms.txt | grep -c -E "$fam") packages at base EVR)"; \
+    rm -f /etc/dnf/versionlock.toml /tmp/base-rpms.txt /tmp/after-rpms.txt; \
+    dnf5 clean all >/dev/null; rm -rf /var/cache/libdnf5 /var/cache/dnf /var/lib/dnf /var/log/dnf5.log*
 COPY --from=build /out/ /
 RUN printf 'SKEUOPEAR_REVISION=%s\n' "${REVISION}" > /usr/share/skeuopear/revision && \
     bootc container lint

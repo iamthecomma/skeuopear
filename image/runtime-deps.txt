@@ -1,0 +1,6 @@
+# Packages the INSTALLED system needs on top of the base (stage 2 of image/Containerfile). Installed with every base
+# package of the drift family held at its base EVR (dnf5 versionlock), weak deps off; the build fails if one of them
+# can only be had with a newer Qt/KF6/KWin than the base ships.
+# python3-pyside6: our Python apps (KinoTime, Atelier, Fan Control, ...) run on the system PySide6, never a bundled Qt
+# (ARCHITECTURE.md "Our own Python/Qt apps"); a bundled Qt cannot load the Skeuopear style.
+python3-pyside6

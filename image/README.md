@@ -6,7 +6,7 @@ bootc `Containerfile` FROM Fedora Kinoite 45; everything ships as system default
 | Stage | What |
 |---|---|
 | `build` (= the base image) | installs `build-deps.txt` on the base and **stops if that would change any package the base has** (a plugin built on a newer Qt/KF/KWin is refused by the one that loads it: R1D trap); builds each CMake folder in `components.txt` (frame, style, qtquick/scroll, shell dock/spotlight/desktop/delete-helper/keyremap), records the versions in `/usr/share/skeuopear/built-against.txt`; `generators/image_build.py` adds the theme data and every repo data file by rule (its docstring: `*/data/xdg/**` → `/etc/xdg`, colour schemes, Konsole, fontconfig, gen_dolphin, KWin effects/scripts) and writes `/usr/share/skeuopear/defaults.json` (what the fresh-user test checks); adds `rootfs/` |
-| final | Kinoite base + ONE added layer (the build output) + `bootc container lint` |
+| final | Kinoite base + `runtime-deps.txt` (python3-pyside6 for our Python apps), installed with the drift family locked at the base EVR (**stops if a package our plugins link would move**, or if PySide6 needs a newer Qt: says which) + ONE layer (the build output) + `bootc container lint` |
 
 What a fresh user gets: Skeuopear frame (Mac button order), widget style + SkeuopearDark colours, Qt Quick style
 (`environment.d`), Konsole profile, Dolphin settings/toolbar, the RUN 1 motion set (Genie, zoom, scale 90 %, slide

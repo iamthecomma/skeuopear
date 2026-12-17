@@ -7,7 +7,8 @@
 #         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user · 7 nested shell: a fresh user's
 #         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
 #         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery B (tests/battery_bar.sh, R3G).
-#         · 9 wheel changes a value control only after a click (R3W).  Exit = number of failed checks.
+#         · 9 wheel changes a value control only after a click (R3W) · 10 the image itself ships python3-pyside6 on
+#         its own Qt (R3Y).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -56,5 +57,10 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/wheel; 
   && timeout -k 10 200 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus_gtk.py --json /out/wheel/wheel_focus_gtk.json" \
   > "$OUT/wheel_focus.txt" 2>&1 && note "ok   9 wheel changes controls only after a click" \
   || { note "FAIL 9 wheel focus (wheel_focus.txt)"; fails=$((fails+1)); }
+# 10 R3Y: the image itself (no test layer, which adds packages) ships PySide6 on the Qt our plugins were built against
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/pyside6_check.sh > "$OUT/pyside6.txt" 2>&1 \
+  && note "ok  10 image ships PySide6 ($(grep -m1 -o 'PySide6 [0-9.]* on Qt [0-9.]*' "$OUT/pyside6.txt"), qtbase = built-against)" \
+  || { note "FAIL 10 PySide6 in the image (pyside6.txt)"; fails=$((fails+1)); }
+cat "$OUT/pyside6.txt"
 note "failed checks: $fails"
 exit $fails
