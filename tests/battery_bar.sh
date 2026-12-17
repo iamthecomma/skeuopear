@@ -69,9 +69,7 @@ hid=$(js 'var t = panels()[0].widgets("org.kde.plasma.systemtray")[0]; t.current
 note "tray hiddenItems: $hid"
 case "$hid" in *org.kde.plasma.battery*) ;; *) note "FAIL stock battery not hidden in the tray"; fail=1 ;; esac
 up=$(upower -e 2>/dev/null | grep -c battery_BAT)
-geo=$(js 'var g = panels()[0].widgets("org.skeuopear.battery")[0].geometry; print(g.x + " " + g.y + " " + g.width + " " + g.height);')
-note "battery widget geometry (x y w h, logical px): $geo · machine batteries (upower): $up"
-read -r GX GY GW GH <<<"$geo"
+note "machine batteries (upower): $up"
 shot() { timeout 20 spectacle -b -n -f -o "$OUT/$1" >>"$OUT/spectacle.log" 2>&1 || note "screenshot $1 failed"; }
 crop() {   # the right end of the bar (tray, B, clock), device px
   python3 - "$OUT/$1" "$SCALE" <<'PY'
@@ -81,40 +79,47 @@ im = Image.open(sys.argv[1]); s = float(sys.argv[2])
 im.crop((int(im.width - 360 * s), 0, im.width, int(26 * s))).save(sys.argv[1].replace(".png", "-bar.png"))
 PY
 }
-shot bar-real.png; crop bar-real.png
-if [ "$up" -gt 0 ]; then
-  python3 -c "import sys; sys.exit(0 if float('${GW:-0}') > 20 else 1)" && note "widget shown (machine has a battery): ok" \
-    || { note "FAIL widget not shown though the machine has a battery"; fail=1; }
-fi
-for st in "100 bat" "64 bat" "18 bat" "5 bat" "64 chg" "100 ac"; do
-  set -- $st
+peak() {   # brightest grey level inside the battery widget's box in a shot (outline #8e8e8e, number #ececec; bar < ~70)
+  python3 - "$OUT/$1" "$SCALE" "$GX" "$GW" <<'PY'
+import sys
+from PIL import Image
+s, gx, gw = float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4])
+print(max(Image.open(sys.argv[1]).convert("L").crop((int((gx + 2) * s), int(4 * s), int((gx + gw - 2) * s), int(22 * s))).getdata()))
+PY
+}
+setstate() {
   js "var w = panels()[0].widgets(\"org.skeuopear.battery\")[0]; w.currentConfigGroup = [\"General\"];
       w.writeConfig(\"testPercent\", $1); w.writeConfig(\"testMode\", \"$2\"); w.reloadConfig();" >/dev/null
   sleep 1.5
+}
+shot bar-real.png; crop bar-real.png      # the real battery (none on a CI runner: then the widget is hidden)
+GX=
+for st in "100 bat" "64 bat" "18 bat" "5 bat" "64 chg" "100 ac"; do
+  set -- $st
+  setstate "$1" "$2"
+  if [ -z "$GX" ]; then   # where the widget is (read while a state shows it; stale for a hidden one)
+    geo=$(js 'var g = panels()[0].widgets("org.skeuopear.battery")[0].geometry; print(g.x + " " + g.y + " " + g.width + " " + g.height);')
+    read -r GX GY GW GH <<<"$geo"; note "battery widget geometry (x y w h, logical px): $geo"
+  fi
   n=bar-$1$([ "$2" = bat ] || echo "-$2").png; shot "$n"; crop "$n"; note "fake state $1 % $2: $n"
 done
+if [ "$up" -gt 0 ]; then
+  pr=$(peak bar-real.png); [ "${pr:-0}" -gt 120 ] && note "real battery: widget shown (brightest $pr): ok" \
+    || { note "FAIL real battery: widget not drawn (brightest $pr)"; fail=1; }
+else
+  note "no battery on this machine: bar-real.png shows the bar without the widget (not checked by pixels: the tray moves)"
+fi
 # no battery (fake: testMode none): the widget must leave the bar
 js 'var w = panels()[0].widgets("org.skeuopear.battery")[0]; w.currentConfigGroup = ["General"];
     w.writeConfig("testPercent", 0); w.writeConfig("testMode", "none"); w.reloadConfig();' >/dev/null
 sleep 2
 shot bar-none.png; crop bar-none.png
 # (the scripting geometry stays stale for a hidden widget: judge by pixels where the battery was drawn)
-python3 - "$OUT/bar-real.png" "$OUT/bar-none.png" "$SCALE" "$GX" "$GW" <<'PY' | tee -a "$OUT/checks.txt"
-import sys
-from PIL import Image
-s, gx, gw = float(sys.argv[3]), float(sys.argv[4]), float(sys.argv[5])
-box = (int((gx + 2) * s), int(4 * s), int((gx + gw - 2) * s), int(22 * s))
-peak = [max(Image.open(f).convert("L").crop(box).getdata()) for f in sys.argv[1:3]]
-ok = peak[0] > 120 and peak[1] < 100   # outline #8e8e8e / number #ececec vs the bar's texture (< ~70)
-print(f"no battery (fake testMode none): brightest pixel where the battery was {peak[1]} (with battery {peak[0]}) -> "
-      + ("widget hidden: ok" if ok else "FAIL the battery is still drawn"))
-PY
-grep -q "^no battery.*FAIL" "$OUT/checks.txt" && fail=1
-js 'var w = panels()[0].widgets("org.skeuopear.battery")[0]; w.currentConfigGroup = ["General"];
-    w.writeConfig("testPercent", -1); w.writeConfig("testMode", ""); w.reloadConfig();' >/dev/null
-sleep 1.5
-geo=$(js 'var g = panels()[0].widgets("org.skeuopear.battery")[0].geometry; print(g.x + " " + g.y + " " + g.width + " " + g.height);')
-read -r GX GY GW GH <<<"$geo"
+p64=$(peak bar-64.png); p0=$(peak bar-none.png)
+if [ "${p64:-0}" -gt 120 ] && [ "${p0:-255}" -lt 100 ]; then note "no battery (fake testMode none): brightest $p0 (shown: $p64) -> widget hidden: ok"
+else note "FAIL no battery (fake testMode none): brightest $p0 (shown: $p64), the battery is still drawn"; fail=1; fi
+# the click: the real state where there is a battery, else a fake one (a hidden widget cannot be clicked)
+if [ "$up" -gt 0 ]; then setstate -1 ""; else setstate 64 bat; fi
 cx=$(python3 -c "print(${GX:-0} + ${GW:-0} / 2)"); cy=$(python3 -c "print(${GY:-0} + ${GH:-0} / 2)")
 shot before-click.png
 python3 "$HERE/tools/fakeclick.py" "$cx" "$cy" >>"$OUT/checks.txt" 2>&1
@@ -135,6 +140,7 @@ PY
 grep -q "^click: .*FAIL" "$OUT/checks.txt" && fail=1
 python3 "$HERE/tools/fakeclick.py" "$cx" "$cy" >/dev/null 2>&1; sleep 1.5   # a second click closes it
 shot closed.png
+setstate -1 ""
 grep -n "org.skeuopear.battery" "$OUT/plasmashell.log" | grep -i -E "error|warn|unavailable|TypeError|ReferenceError|undefined" \
   > "$OUT/plasmashell-errors.txt"
 note "plasmashell errors/warnings from org.skeuopear.battery: $(wc -l < "$OUT/plasmashell-errors.txt") (plasmashell-errors.txt)"
