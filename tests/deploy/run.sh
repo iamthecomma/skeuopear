@@ -18,6 +18,7 @@ name=staged;   fx "$(dep false true $S sss000)" "$(dep true false $F aaa111)" "$
 name=on;       fx "$(dep true false $S sss000)" "$(dep false false $F aaa111)"
 name=gone;     fx "$(dep true false $S sss000)" "$(dep false false ${S}0 sss999)"
 name=onstaged; fx "$(dep false true ${S}1 sss111)" "$(dep true false $S sss000)" "$(dep false false $F aaa111)"
+name=rolledbk; fx "$(dep false false $F aaa111)" "$(dep true false $S sss000)"
 name=wrongrb;  fx "$(dep true false $S sss000)" "$(dep false false $F ccc333)"
 check orig install '^\$ rpm-ostree rebase ostree-unverified-registry:ghcr.io/iamthecomma/skeuopear@sha256:0{64}$'
 check orig install 'rebase ostree-unverified-registry:ghcr.io/x/skeuopear:dev-run2$' --image ghcr.io/x/skeuopear:dev-run2 --follow
@@ -27,6 +28,7 @@ check on revert '^\$ rpm-ostree rollback$'
 check gone revert 'no record'
 check onstaged revert '^\$ rpm-ostree cleanup -p$'
 check onstaged revert '^\$ rpm-ostree rollback$'
+check rolledbk revert '^Already reverted: the next boot starts fedora'
 # with a record (a real install run writes it; dry-run does not): write one, then the "gone" + "wrong rollback" cases rebase back
 mkdir -p "$tmp/state"; echo "{\"origin\":\"$F\",\"checksum\":\"aaa111\",\"requested-packages\":[\"ffmpeg\"]}" > "$tmp/state/pre-install.json"
 check gone revert "^\\\$ rpm-ostree rebase $F\$"

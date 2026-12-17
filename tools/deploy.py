@@ -160,6 +160,12 @@ def revert(opt):
         else:
             print('Not on Skeuopear and nothing staged: nothing to revert.')
         return
+    first = (st.get('deployments') or [None])[0]
+    if first is not None and not first.get('booted') and not first.get('staged') and not is_skeuopear(first):
+        # a rollback already ran (no reboot yet): the original is the next boot's default; another rollback would undo it
+        print('Already reverted: the next boot starts %s (%s). Reboot to use it.' % (
+            first.get('origin') or first.get('container-image-reference'), (first.get('checksum') or '')[:12]))
+        return
     if staged:
         print('Dropping the staged deployment first (%s).' % (staged.get('container-image-reference') or staged.get('origin')))
         run(['rpm-ostree', 'cleanup', '-p'], opt, 'cleanup')
