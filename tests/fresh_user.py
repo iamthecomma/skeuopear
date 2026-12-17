@@ -14,8 +14,8 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   it, scalable drawings also as PNG at 16-256 px + @2x of the right pixel size, symbolic ones SVG only, our own top-bar
   glyph at 16/22/24; KIconLoader as the new user (kiconfinder6) finds approved names in Skeuopear and a name we do not
   draw in breeze-dark (the only fallback).
-  Sidebar places (R3F): a new account's first user-places.xbel gets the symbolic places (skel marker, user
-  units, hook; an account without the marker is not touched).
+  Sidebar places + wallet (R3F): a new account's first user-places.xbel gets the symbolic places (skel marker, user
+  units, hook; an account without the marker is not touched); the login manager's PAM opens (creates) the wallet.
 """
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -324,6 +324,24 @@ else:
         f.unlink()
     as_user("cp", str(SKMARK), str(mark)); tmp.unlink()
     places["restored"] = mark.is_file() and not xbel.exists()
+# KDE Wallet (R3F): a new user must never get the "create a new wallet" wizard. kded6's accounts module starts signond,
+# which opens the wallet; kwalletd asks to create one only when none exists. At a real login pam_kwallet (Kinoite base)
+# hands kwalletd the password hash and kwalletd CREATES the wallet then (pamOpen), so nothing asks. Needs: the module, the
+# login manager's PAM stack with auth + session auto_start lines, and the wallet not switched off for new users.
+wallet = {"pam_module": next((str(m) for d in ("/usr/lib64/security", "/usr/lib/security")
+                              for m in Path(d).glob("pam_kwallet*.so")), None)}
+for name in ("plasmalogin", "sddm"):
+    pf = next((Path(d) / name for d in ("/etc/pam.d", "/usr/lib/pam.d") if (Path(d) / name).is_file()), None)
+    if pf:
+        lines = [l.split() for l in pf.read_text().splitlines() if "pam_kwallet" in l and not l.lstrip().startswith("#")]
+        wallet[name] = {"file": str(pf), "auth": any(l[0].lstrip("-") == "auth" for l in lines),
+                        "session_auto_start": any(l[0].lstrip("-") == "session" and "auto_start" in l for l in lines)}
+wallet["enabled_for_new_user"] = read("kwalletrc", "Wallet", "Enabled") or "(default true)"
+session["wallet"] = wallet
+pams = [v for k, v in wallet.items() if isinstance(v, dict)]
+if not wallet["pam_module"] or not pams or not all(v["auth"] and v["session_auto_start"] for v in pams) \
+        or wallet["enabled_for_new_user"] == "false":
+    bad.append(f"kwallet: a new user's wallet is not opened by PAM at login (the wizard could show): {wallet}")
 print(json.dumps({"session": session, "icons": icons, "places": places, "new_user_config_files": seeded, "keys_checked": n, "files_checked": len(man["files"]),
                   "repo_rules_checked": rules or "no /repo", "problems": bad}, indent=1))
 sys.exit(1 if bad else 0)

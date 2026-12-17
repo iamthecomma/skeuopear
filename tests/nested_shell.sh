@@ -21,6 +21,11 @@ export QT_FORCE_STDERR_LOGGING=1 LP_NUM_THREADS=2   # llvmpipe: few render threa
 note() { echo "$1" | tee -a "$OUT/shell-checks.txt"; }
 : > "$OUT/shell-checks.txt"
 note "home=$HOME config files before: $(find "$HOME/.config" -type f 2>/dev/null | wc -l)"
+# no PAM login in a container: at a real login pam_kwallet creates + opens the wallet, so kded6's accounts module
+# (signond) finds it open; here nothing would, and kwalletd's "create a new wallet" wizard covered Dolphin (RVL). The
+# test account switches the wallet off in its place (R3F; tests/fresh_user.py checks the image's PAM side).
+kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
+note "test account: kwalletrc [Wallet] Enabled=false (stands in for pam_kwallet, which a container has no login for)"
 KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 "$KWIN" --virtual --width "$W" --height "$H" \
   --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
