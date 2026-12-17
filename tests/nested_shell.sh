@@ -21,6 +21,11 @@ export QT_FORCE_STDERR_LOGGING=1 LP_NUM_THREADS=2   # llvmpipe: few render threa
 note() { echo "$1" | tee -a "$OUT/shell-checks.txt"; }
 : > "$OUT/shell-checks.txt"
 note "home=$HOME config files before: $(find "$HOME/.config" -type f 2>/dev/null | wc -l)"
+# no PAM login in a container: at a real login pam_kwallet creates + opens the wallet, so kded6's accounts module
+# (signond) finds it open; here nothing would, and kwalletd's "create a new wallet" wizard covered Dolphin (RVL). The
+# test account switches the wallet off in its place (R3F; tests/fresh_user.py checks the image's PAM side).
+kwriteconfig6 --file kwalletrc --group Wallet --key Enabled false
+note "test account: kwalletrc [Wallet] Enabled=false (stands in for pam_kwallet, which a container has no login for)"
 KWIN_EFFECTS_FORCE_ANIMATIONS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 "$KWIN" --virtual --width "$W" --height "$H" \
   --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 KW=$!
@@ -92,8 +97,25 @@ timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Searc
 shot spotlight.png
 timeout 10 gdbus call --session --dest org.skeuopear.Search --object-path /Search --method org.skeuopear.Search.Toggle >/dev/null 2>&1; sleep 1
 if command -v dolphin >/dev/null; then
-  dolphin --new-window "$HOME" >"$OUT/dolphin.log" 2>&1 & DP=$!; sleep 8; shot dolphin.png
+  dolphin --new-window "$HOME" >"$OUT/dolphin.log" 2>&1 & DP=$!; sleep 8
+  # sidebar places (R3F): KIO has just written the new account's user-places.xbel; run the hook the way
+  # skeuopear-new-user-places.path would, then Dolphin reloads the file (KBookmarkManager watches it) before the shot
+  X=$HOME/.local/share/user-places.xbel
+  if [ -s "$X" ]; then
+    cp "$X" "$OUT/user-places-kio.xbel"; /usr/libexec/skeuopear/new-user-places >"$OUT/new-user-places.log" 2>&1; rc=$?
+    note "new-user-places: rc=$rc · symbolic places $(grep -c 'icon name="[^"]*-symbolic"' "$X") of $(grep -c '<bookmark ' "$X") bookmarks · marker $([ -e "$HOME/.local/state/skeuopear/new-user-places" ] && echo LEFT || echo gone)"
+    cp "$X" "$OUT/user-places.xbel"
+    python3 - "$X" /usr/share/skeuopear/sidebar-places.json <<'PY' | tee -a "$OUT/shell-checks.txt"
+import json, re, sys
+icons = re.findall(r'<bookmark:icon\s+name="([^"]*)"', open(sys.argv[1]).read())
+left = sorted({i for i in icons if i in json.load(open(sys.argv[2]))["mapping"]})
+print(f"FAIL sidebar places: KIO default icons left {left}" if left else f"sidebar places ok: {icons}")
+PY
+    sleep 3
+  else note "FAIL sidebar places: Dolphin did not write $X"; fi
+  shot dolphin.png
   kill "$DP" 2>/dev/null; sleep 1; kill -9 "$DP" 2>/dev/null
+  grep -q "^FAIL sidebar places" "$OUT/shell-checks.txt" && fail=1
 else note "no dolphin"; fi
 GREET=/usr/libexec/kscreenlocker_greet
 if [ -x "$GREET" ]; then

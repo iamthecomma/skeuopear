@@ -29,6 +29,10 @@ PLACES = [
     ("Trash", ("user-trash",), "user-trash-symbolic", "trash", "approved"),
     ("Recent Files", ("document-open-recent",), "document-open-recent-symbolic", "clock", "glyph"),
     ("Recent Locations", ("folder-open-recent",), "folder-open-recent-symbolic", "pin-clock", "new"),
+    # KIO adds these two INSTEAD of the Recent pair when the recentlyused:/ worker is missing (kfileplacesmodel.cpp,
+    # KIO 6.32; seen in the R3D renders): the library's calendar glyph, not yet an approved symbolic part → pending
+    ("Modified Today", ("go-jump-today",), "go-jump-today-symbolic", "calendar", "new"),
+    ("Modified Yesterday", ("view-calendar-day",), "view-calendar-day-symbolic", "calendar", "new"),
     ("Root (/)", ("folder-root", "folder-red"), "drive-harddisk-system-symbolic", "hdd+pear", "approved"),
     ("Public", ("folder-publicshare",), "emblem-shared-symbolic", "share", "glyph"),
     ("Templates", ("folder-templates",), "text-x-generic-template-symbolic", "ruler", "glyph"),
@@ -76,3 +80,16 @@ def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_appro
 def mapping(with_pending: bool = False) -> dict[str, str]:
     """KDE default place icon → sidebar icon (approved + glyph; new ones only once approved, or with_pending for previews)."""
     return {old: n for _p, olds, n, _g, s in PLACES if with_pending or s != "new" for old in olds}
+
+
+def back() -> dict[str, str]:
+    """Sidebar icon → KIO's first default name (sidebar_places.py --revert when no record file exists)."""
+    out: dict[str, str] = {}
+    for _p, olds, n, _g, _s in PLACES:
+        out.setdefault(n, olds[0])
+    return out
+
+
+def table_json() -> dict:
+    """What the image ships beside sidebar_places.py (usr/share/skeuopear/sidebar-places.json)."""
+    return {"mapping": mapping(), "mapping_with_pending": mapping(with_pending=True), "back": back()}
