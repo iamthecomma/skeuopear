@@ -71,5 +71,9 @@ $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo
 $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/desktop_switch.sh > "$OUT/desktop_switch.txt" 2>&1 \
   && note "ok  12 Folder View desktop switched by skeuopear-shell on, desktop icons gated (desktop_switch.txt)" \
   || { note "FAIL 12 Folder View desktop switch (desktop_switch.txt)"; fails=$((fails+1)); }
+# 13 UPD1/UPD2: updates (rpm-ostreed/bootc/flatpak helper, Discover + notifier for every account) in a low-priority top-level slice
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/updates/slices_check.sh > "$OUT/update_slices.txt" 2>&1 \
+  && note "ok  13 update slices top-level, drop-ins point at them, Discover ids unchanged (update_slices.txt)" \
+  || { note "FAIL 13 update slices (update_slices.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails

@@ -3,6 +3,8 @@
 # 10/20 here vs user.slice's 100 keeps the session first while both want the disk/CPU. An idle Mac still gives updates
 # everything (weights only bite under contention). Why: an image stage (rpm-ostree pull + checkout + composefs over dm-crypt)
 # froze the session on 2026-12-18 06:04-06:07 (kwin "Atomic commit failed: EBUSY" x3).
+# Name: \x2d is an escaped dash. A plain "skeuopear-updates.slice" is NESTED by systemd (skeuopear.slice/skeuopear-updates.slice),
+# so its weights would only compete inside skeuopear.slice (weight 100, same as the session): the escape keeps it top-level.
 [Unit]
 Description=System updates (rpm-ostree, bootc, Flatpak) at low priority
 Documentation=https://github.com/iamthecomma/skeuopear/tree/run2/image
