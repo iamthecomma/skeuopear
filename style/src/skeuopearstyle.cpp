@@ -363,6 +363,17 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option, co
     return ToolButtonMenuArrowStyle::None;
 }
 
+// STYLE2: a text button beside its icon (or text only) with the small delayed-menu arrow reserves a column for it; icon-only
+// and text-under-icon buttons keep the arrow as a corner mark on the face
+bool toolButtonSmallArrowReserves(const QStyleOptionToolButton *option)
+{
+    if (!option || option->text.isEmpty()) {
+        return false;
+    }
+    return option->toolButtonStyle == Qt::ToolButtonTextBesideIcon || option->toolButtonStyle == Qt::ToolButtonTextOnly
+        || (option->toolButtonStyle == Qt::ToolButtonFollowStyle && !option->icon.isNull());
+}
+
 }
 
 namespace Skeuopear
@@ -3257,8 +3268,15 @@ QRect Style::toolButtonSubControlRect(const QStyleOptionComplex *option, SubCont
         auto menuRect(rect);
         if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall) {
             QRect arrowRect(0, 0, Metrics::SmallArrowSize, Metrics::SmallArrowSize);
-            arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(4, 3));
+            if (SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+                arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(Metrics::ToolButton_SmallArrowInsetX, Metrics::ToolButton_SmallArrowInsetY));
+            } else {
+                arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(4, 3));
+            }
             menuRect = arrowRect;
+        } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
+            menuRect.setRight(rect.right() - Metrics::MenuButton_ArrowRightPad);
+            menuRect.setLeft(menuRect.right() - menuButtonWidth + 1);
         } else {
             menuRect.setLeft(rect.right() - menuButtonWidth + 1);
         }
@@ -3898,7 +3916,9 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
 
     const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption, widget);
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
-        size.rwidth() += Metrics::MenuButton_IndicatorWidth;
+        size.rwidth() += Metrics::MenuButton_IndicatorWidth + Metrics::MenuButton_ArrowRightPad;
+    } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall && SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+        size.rwidth() += Metrics::ToolButton_SmallArrowReserve;
     }
 
     const int marginWidth(autoRaise ? Metrics::ToolButton_MarginWidth : Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
@@ -6010,7 +6030,10 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         // Place contents to the left of the menu arrow.
         const auto arrowRect = toolButtonSubControlRect(toolButtonOption, SC_ToolButtonMenu, widget);
-        contentsRect.setRight(contentsRect.right() - arrowRect.width());
+        contentsRect.setRight(contentsRect.right() - arrowRect.width() - Metrics::MenuButton_ArrowRightPad);
+    } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall && SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+        // the small corner arrow gets its own column right of the label (STYLE2, pack BW2 'menubtn')
+        contentsRect.setRight(contentsRect.right() - Metrics::ToolButton_SmallArrowReserve);
     }
 
     const auto toolButtonStyle = toolButtonOption->toolButtonStyle;

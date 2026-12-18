@@ -84,6 +84,15 @@ struct Metrics {
 
     // menu button indicator
     static constexpr int MenuButton_IndicatorWidth = 20;
+    // STYLE2 (pack BW2 'menubtn', his words: "the dropdown arrow gets too close to the right edge"): extra air between a
+    // text tool button's large inline arrow and the face's right edge
+    static constexpr int MenuButton_ArrowRightPad = 4;
+    // STYLE2 (same pack: the small delayed-menu arrow sat "just by the close text"): a text tool button with the small
+    // corner arrow reserves this much on the right so the label never runs into it
+    // corner offset of that arrow on such a button (the icon-only corner mark keeps 4,3)
+    static constexpr int ToolButton_SmallArrowInsetX = 7;
+    static constexpr int ToolButton_SmallArrowInsetY = 5;
+    static constexpr int ToolButton_SmallArrowReserve = 5 /* SmallArrowSize */ + 4 /* ToolButton_ItemSpacing */ + 3;
 
     // checkboxes and radio buttons
     static constexpr int CheckBox_Size = 20;
