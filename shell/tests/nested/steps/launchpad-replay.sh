@@ -49,7 +49,7 @@ id=$(g /Scripting org.kde.kwin.Scripting.loadDeclarativeScript "$T/contents/ui/m
 g /Scripting/Script$id org.kde.kwin.Script.run >/dev/null; sleep 2
 CASTPID=""
 if [ -n "${CAST:-}" ]; then
-  python3 "$REPO/tests/motion/tools/screencast.py" 0 0 "$((W / 4 * 4))" "$((H / 4 * 4))" 0.5 > "$OUT/cast-node.txt" 2>&1 & CASTPID=$!; NPIDS="$NPIDS $!"
+  python3 "$REPO/tests/motion/tools/screencast.py" 0 0 "$((W / 32 * 32))" "$((H / 32 * 32))" 0.5 > "$OUT/cast-node.txt" 2>&1 & CASTPID=$!; NPIDS="$NPIDS $!"
   for _ in $(seq 50); do grep -q "^node" "$OUT/cast-node.txt" && break; sleep 0.1; done
   node=$(awk '/^node/{print $2}' "$OUT/cast-node.txt")
   gst-launch-1.0 -e pipewiresrc path="$node" do-timestamp=true ! videoconvert ! video/x-raw,format=I420 ! \
