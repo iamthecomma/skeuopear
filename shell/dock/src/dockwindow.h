@@ -1,6 +1,6 @@
 // macdock — the Dock's own window: a layer-shell surface on the screen's left edge (never a panel), always one
 // size (so nothing ever resizes or jumps, at login or when apps come and go), taking clicks only where something
-// is drawn, and reserving the Dock's thickness so maximised windows stop beside it.
+// is drawn, and reserving the Dock's thickness so maximised windows stop beside it and desktop icons stay out of it.
 #pragma once
 
 #include <QPoint>
@@ -37,6 +37,9 @@ public:
     Q_INVOKABLE void setInputRects(const QVariantList &rects);
     // keyboard focus only while the Downloads stack is open (Escape; a click elsewhere takes focus away → it closes)
     Q_INVOKABLE void setFocusable(bool on);
+
+    // tell plasmashell's desktop (its icons) to keep out of the Dock's strip; again on edge/screen/plasmashell changes
+    void reserveDesktop();
 
     ::wl_surface *surface();
     static DockWindow *instance() { return s_instance; }

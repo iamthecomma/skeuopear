@@ -3,6 +3,10 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KSharedConfig>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusServiceWatcher>
 #include <QDebug>
 #include <LayerShellQt/Window>
 #include <QGuiApplication>
@@ -36,6 +40,44 @@ DockWindow::DockWindow(int thickness, int width, const QString &edge)
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     layer->setActivateOnShow(false);
     layer->setDesiredSize(bottom ? QSize(0, width) : QSize(width, 0));
+
+    // the desktop's icons keep out of the Dock's strip too (GOAL #79, user 2026-12-18 12:14): see reserveDesktop()
+    auto *plasma = new QDBusServiceWatcher(QStringLiteral("org.kde.plasmashell"), QDBusConnection::sessionBus(),
+                                           QDBusServiceWatcher::WatchForRegistration, this);
+    connect(plasma, &QDBusServiceWatcher::serviceRegistered, this, &DockWindow::reserveDesktop);
+    connect(this, &QWindow::screenChanged, this, [this](QScreen *s) {
+        if (s) connect(s, &QScreen::geometryChanged, this, &DockWindow::reserveDesktop, Qt::UniqueConnection);
+        reserveDesktop();
+    });
+    if (QScreen *s = screen()) connect(s, &QScreen::geometryChanged, this, &DockWindow::reserveDesktop);
+    reserveDesktop();
+}
+
+// The strip the Dock reserves is ONE line for everything that must stay clear of it: the layer-shell exclusive zone
+// (KWin: maximised and tiled windows stop beside the Dock) and, here, the Plasma desktop's icon area. plasmashell
+// computes the desktop's available rect from its own panels only and never reads other clients' exclusive zones;
+// its StrutManager (org.kde.PlasmaShell /StrutManager) intersects that rect with what a running D-Bus service tells
+// it, and forgets it when the service goes away (the Dock quits). Sent again whenever the line can move: the edge
+// (left/right, live), the screen's geometry, or plasmashell (re)starting. The width is the exclusive zone
+// (thickness), the slab's visible width — never the room for labels beside it.
+void DockWindow::reserveDesktop()
+{
+    QScreen *s = screen();
+    if (!s) return;
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    const QString service = QStringLiteral("org.skeuopear.macdock");
+    // StrutManager accepts only a registered service name (it watches it to drop the rect when the Dock quits)
+    if (!bus.interface()->isServiceRegistered(service)) bus.registerService(service);
+    QRect r = s->geometry();
+    if (m_edge == QLatin1String("bottom")) r.setBottom(r.bottom() - m_thickness);
+    else if (m_edge == QLatin1String("right")) r.setRight(r.right() - m_thickness);
+    else r.setLeft(r.left() + m_thickness);
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/StrutManager"),
+                                                    QStringLiteral("org.kde.PlasmaShell.StrutManager"),
+                                                    QStringLiteral("setAvailableScreenRect"));
+    m << service << s->name() << r;
+    bus.asyncCall(m); // never wait on plasmashell (it may be starting, busy or absent: nested tests)
+    qInfo().noquote() << "macdock: desktop icons kept out of the Dock strip:" << s->name() << r;
 }
 
 void DockWindow::applyAnchors()
@@ -56,6 +98,7 @@ void DockWindow::setEdge(const QString &edge)
     m_edge = e;
     applyAnchors(); // layer-shell-qt sends set_anchor + commit on a shown surface; same size on both sides
     qInfo().noquote() << "macdock: Dock moved to the" << m_edge << "edge";
+    reserveDesktop();
     Q_EMIT edgeChanged();
 }
 
