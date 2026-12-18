@@ -1,4 +1,4 @@
-# R1I dock pictures: edges (left/right/bottom), icon rule G off/on, Trash ring, Dock above Launchpad, Launchpad fly-out
+# R1I dock pictures: edges (left/right/bottom), icon rule G off/on, Trash ring, Dock above Launchpad, Launchpad fade-in
 bg
 for e in left right bottom; do
   dock --edge $e --skin skeuopear; shot edge-$e; undock
