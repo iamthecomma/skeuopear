@@ -26,7 +26,7 @@
     not loaded. Every 3-finger direction stays unambiguous: KWin's recogniser locks the axis (sideways = Spaces, SPACES2).
 
     Test seam (SKEUOPEAR_MC_TEST=1): /SkeuopearMissionControl on KWin's D-Bus connection: replay(file) feeds a recorded
-    libinput gesture stream (tests/missioncontrol/replay.py) into input()->pointer()->processSwipeGesture*/Pinch*: the
+    libinput gesture stream (tests/missioncontrol/replay.py) into input()->pointer()->processSwipe/PinchGesture...: the
     path a real touchpad takes after libinput (input filters, KWin's gesture recogniser, every registered gesture).
     SKEUOPEAR_MC_TIMESCALE=k plays it k times slower and divides measured speeds by k (time-dilated recording).
 */
