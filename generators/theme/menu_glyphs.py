@@ -36,11 +36,11 @@ HOUSE_ROOF = "M5 11L11 5L17 11"
 HOUSE_WALLS = "M7.5 8.5V16.5H9.5V12.5H12.5V16.5H14.5V8.5"
 # Up: a 1 px stem on pixel column 10 and a 45-degree head from the same apex, one path (crisp stem, joined head)
 UP = "M10.5 16.5V5.5M5.5 10.5L10.5 5.5L15.5 10.5"
-# Trash = the basket's outline: an open oval rim (seen from a little above), sides tapering to a rounded base, one weave band
-BASKET_RIM = "M5 7.5C5 6.4 7.7 5.5 11 5.5S17 6.4 17 7.5 14.3 9.5 11 9.5 5 8.6 5 7.5Z"
-BASKET_BODY = "M5 7.5L6.6 15.3Q6.9 16.5 8.1 16.5H13.9Q15.1 16.5 15.4 15.3L17 7.5"
-BASKET_BAND = "M6.1 12.4Q11 14.2 15.9 12.4"
-BASKET_INSIDE = "M5.6 8.6L6.6 15.3Q6.9 16.5 8.1 16.5H13.9Q15.1 16.5 15.4 15.3L16.4 8.6Q11 10.8 5.6 8.6Z"
+# Trash = the basket's outline: a flat open oval rim (seen from a little above), sides tapering only slightly (as the basket) to a rounded base, one weave band
+BASKET_RIM = "M5 7C5 6.17 7.69 5.5 11 5.5S17 6.17 17 7 14.31 8.5 11 8.5 5 7.83 5 7Z"
+BASKET_BODY = "M5 7L6 15.2Q6.2 16.5 7.5 16.5H14.5Q15.8 16.5 16 15.2L17 7"
+BASKET_BAND = "M5.6 12Q11 13.6 16.4 12"
+BASKET_INSIDE = "M5.5 8L6 15.2Q6.2 16.5 7.5 16.5H14.5Q15.8 16.5 16 15.2L16.5 8Q11 9.6 5.5 8Z"
 
 
 def _fpath(d, op=None, rule="nonzero"):
