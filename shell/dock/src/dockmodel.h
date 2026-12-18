@@ -75,6 +75,10 @@ public:
     Q_INVOKABLE void setIconRect(int row, int x, int y, int w, int h);
     Q_INVOKABLE bool canDrop(int row) const;
     Q_INVOKABLE void keepInDock(int row, bool keep);    // the menu's Keep in Dock; dragging an icon off the Dock
+    // apps dragged in from elsewhere (Kickoff, KRunner, Spotlight, Dolphin: their .desktop file's URL):
+    // isApps = every URL is an installed app; addApps keeps them in the Dock at `row` (C6, user 2026-12-18)
+    Q_INVOKABLE bool isApps(const QStringList &urls) const;
+    Q_INVOKABLE bool addApps(const QStringList &urls, int row);
 
     // Launchpad: launch an app by desktop name through the Dock (light + notices, a place appears while it runs),
     // and its menu's Keep in Dock

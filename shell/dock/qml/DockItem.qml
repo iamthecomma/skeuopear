@@ -131,7 +131,11 @@ Item {
     DropArea {
         id: drop
         anchors.fill: parent
-        onEntered: drag => { drag.accepted = drag.hasUrls && dockModel.canDrop(item.index); }
+        // an app dragged in (its .desktop file) is not a file to open: the Dock's own drop area keeps it (Main.qml)
+        onEntered: drag => {
+            drag.accepted = drag.hasUrls && dockModel.canDrop(item.index)
+                            && !dockModel.isApps(drag.urls.map(u => u.toString()));
+        }
         onDropped: drop => {
             dockModel.launch(item.index, drop.urls.map(u => u.toString()));
             drop.acceptProposedAction();

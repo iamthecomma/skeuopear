@@ -1,7 +1,8 @@
 // macdock — the Trash at the Dock's end: click opens it, files dropped on it go there, right click: Open / Empty Trash.
-// The bin is the theme's own Trash (one meaning, one icon): aluminium-theme's wire-mesh basket, drawing a, which the user
-// picked on 2026-11-25 (pack XI1) for the theme and the Dock alike — copied from aluminium-theme/drafts/icons/trash/a.svg
-// and trash-full/a.svg into art/trash-{empty,full}.svg. A new pick there = copy the two files again.
+// The bin is the theme's own Trash (one meaning, one icon): the rattan (wicker) basket, drawing b, the theme's pick
+// (generators/vendor/picks/drafts/icons/trash/b.svg + trash-full/b.svg; DECIDED "Dock Trash = wicker basket", SC1),
+// copied into art/trash-{empty,full}.svg. The wire-mesh basket a (pack XI1, 2026-11-25) was dropped by that later pick
+// and must not come back (user 2026-12-18, L7). A new pick there = copy the two files again.
 import QtQuick
 import QtQuick.Effects
 
