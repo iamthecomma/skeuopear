@@ -16,6 +16,8 @@
 
 DockWindow::DockWindow(int thickness, int width, const QString &edge)
     : m_thickness(thickness)
+    , m_maxAcross(width)
+    , m_across(width)
     , m_edge(edge == QLatin1String("right") || edge == QLatin1String("bottom") ? edge : QStringLiteral("left"))
     , m_menuBar(m_edge == QLatin1String("bottom") ? 0 : readMenuBarHeight())
 {
@@ -143,6 +145,18 @@ int DockWindow::readMenuBarHeight()
         if (t > 0) return t;
     }
     return 0;
+}
+
+void DockWindow::setAcross(int across)
+{
+    across = qBound(m_thickness, across, m_maxAcross);
+    if (across == m_across) return;
+    m_across = across;
+    const bool bottom = m_edge == QLatin1String("bottom");
+    // layer-shell: the new size goes to KWin (set_size), which answers with a configure; Qt draws the next frame at it
+    LayerShellQt::Window::get(this)->setDesiredSize(bottom ? QSize(0, across) : QSize(across, 0));
+    if (bottom) resize(width(), across);
+    else resize(across, height());
 }
 
 void DockWindow::setInputRects(const QVariantList &rects)

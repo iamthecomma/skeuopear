@@ -9,6 +9,10 @@ Item {
     property string iconName
     property bool shown: false
     property real arrowY: height / 2   // where the arrow points, in the label's coordinates
+    readonly property bool dockLabel: true  // Main.qml sizes the window to the widest label (shown or not)
+    // the width once shown, also while hidden (a hidden Row lays out nothing, so `width` is then too small)
+    readonly property real fullWidth: arrow + 20 + Math.ceil(metrics.advanceWidth) + (iconName.length > 0 ? 22 : 0)
+    TextMetrics { id: metrics; font.pixelSize: 13; text: label.text }
 
     readonly property int arrow: 6
     width: body.width + arrow

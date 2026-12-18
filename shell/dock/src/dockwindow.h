@@ -37,6 +37,10 @@ public:
     Q_INVOKABLE void setInputRects(const QVariantList &rects);
     // keyboard focus only while the Downloads stack is open (Escape; a click elsewhere takes focus away → it closes)
     Q_INVOKABLE void setFocusable(bool on);
+    // the window's extent away from the edge, as much as what is drawn there needs (DOCK3 2026-12-18): Qt Quick
+    // redraws and KWin blends the WHOLE surface every frame, so a 609 px wide window cost ~4x the GPU of the slab
+    // alone; clamped to [thickness, the width given at start]. Same look: nothing is drawn past what it reserves.
+    Q_INVOKABLE void setAcross(int across);
 
     // tell plasmashell's desktop (its icons) to keep out of the Dock's strip; again on edge/screen/plasmashell changes
     void reserveDesktop();
@@ -53,6 +57,8 @@ private:
     static int readMenuBarHeight();
     void applyAnchors();
     int m_thickness;
+    int m_maxAcross;
+    int m_across;
     QString m_edge;
     int m_menuBar;
     QRegion m_input;
