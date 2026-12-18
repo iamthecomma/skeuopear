@@ -7,7 +7,7 @@ approved design; tokens.json has no cursor keys). Never: Apple pointer art (the 
 import math
 from PIL import Image, ImageFilter
 from PySide6.QtCore import Qt, QRectF, QPointF
-from PySide6.QtGui import (QImage, QPainter, QColor, QPainterPath, QPen, QBrush, QTransform, QGuiApplication,
+from PySide6.QtGui import (QImage, QPainter, QFont, QColor, QPainterPath, QPen, QBrush, QTransform, QGuiApplication,
                            QLinearGradient, QRadialGradient, QConicalGradient, QPainterPathStroker)
 
 APP = QGuiApplication.instance() or QGuiApplication(["skeuopear-cursors"])
@@ -370,14 +370,77 @@ CURSORS = [  # id, Portuguese label, hotspot (units in the 32-unit canvas)
     ("col", "coluna", (16, 16)), ("row", "linha", (16, 16)), ("move", "mover", (16, 16)),
     ("crosshair", "mira", (16, 16)), ("not-allowed", "proibido", (3, 3)), ("copy", "copiar", (3, 3)),
     ("alias", "atalho", (3, 3)), ("zoom-in", "ampliar", (13, 13)), ("zoom-out", "reduzir", (13, 13)),
+    # ART1 2026-12-18 (SK2 sozinho.4 "missing pointers follow path a", OK): until now cut from the Theme Drafts strip (flat
+    # black, no shadow); drawn here in the a set's language: arrow + glass bead badge, the link hand's fingers, fat plus.
+    ("help", "ajuda", (3, 3)), ("context-menu", "menu", (3, 3)), ("cell", "célula", (16, 16)),
+    ("grab", "mão aberta", (16, 15)), ("grabbing", "mão fechada", (16, 16)), ("vertical-text", "texto vertical", (16, 16)),
 ]
 HAND_TIP = (7 + 6.4 * HAND_K, 3 + 0.2)
 HOT = {c[0]: (c[2] or HAND_TIP) for c in CURSORS}
 LABEL = {c[0]: c[1] for c in CURSORS}
 
 
+def sign_question(p, st, bx, by, r):
+    f = QFont("Noto Sans"); f.setBold(True); f.setPixelSize(max(1, round(r * 1.55)))
+    p.save(); p.setFont(f); p.setPen(badge_ink(st))
+    p.drawText(QRectF(bx - r, by - r, 2 * r, 2 * r + .3), Qt.AlignCenter, "?"); p.restore()
+
+
+def sign_menu(p, st, bx, by, r):
+    p.save(); p.setPen(QPen(badge_ink(st), 1.1, Qt.SolidLine, Qt.RoundCap))
+    for dy in (-.42, 0, .42):
+        p.drawLine(QPointF(bx - r * .5, by + r * dy), QPointF(bx + r * .5, by + r * dy))
+    p.restore()
+
+
+def open_hand_path(ox=8.5, oy=4):
+    """the link hand's fingers, all up and spread a little (grab)"""
+    fingers = union(rrect(2.6, 2.2, 3.4, 11.6, 1.7), rrect(6.2, 0.4, 3.4, 12.6, 1.7), rrect(9.8, 1.2, 3.3, 12.0, 1.65),
+                    rrect(13.3, 3.4, 3.0, 10.4, 1.5))
+    palm = rrect(2.6, 10.2, 13.7, 10.3, 4.0)
+    thumb = stroked(line((4.4, 15.6), (0.6, 11.6)), 3.3)
+    return hand_place(union(fingers, palm, thumb), ox, oy)
+
+
+def fist_path(ox=8.5, oy=6):
+    """the same hand closed: knuckles in a row over the palm (grabbing)"""
+    knuckles = union(*(rrect(2.6 + i * 3.5, 6.0 + (0.6 if i in (0, 3) else 0), 3.4, 6.0, 1.7) for i in range(4)))
+    palm = rrect(2.6, 8.4, 13.7, 10.3, 4.0)
+    thumb = stroked(line((4.0, 13.0), (1.4, 10.0)), 3.3)
+    return hand_place(union(knuckles, palm, thumb), ox, oy)
+
+
+def hand_lines(xs, y0, y1, ox, oy):
+    p = QPainterPath()
+    for x in xs:
+        p.moveTo(x, y0); p.lineTo(x, y1)
+    return hand_place(p, ox, oy)
+
+
 def draw_glyph(p, st, name, phase=0.0):
     v = st.v
+    if name in ("help", "context-menu"):
+        st.shape(p, arrow_path(v))
+        bx, by, r = (12.6, 19.8, 4.6) if v != "c" else (12.2, 19.0, 4.4)
+        badge_disc(p, st, bx, by, r, "blue" if name == "help" else "grey")
+        (sign_question if name == "help" else sign_menu)(p, st, bx, by, r)
+        return
+    if name == "cell":
+        st.shape(p, union(rrect(14.2, 8.5, 3.6, 15.0, .8), rrect(8.5, 14.2, 15.0, 3.6, .8)))
+        return
+    if name in ("grab", "grabbing"):
+        kind = "light" if v == "a" else "body"
+        if name == "grab":
+            st.shape(p, open_hand_path(), kind, rim=1.2 if v == "a" else None)
+            st.detail(p, hand_lines((6.1, 9.7, 13.2), 9.4, 12.6, 8.5, 4), kind, .75)
+        else:
+            st.shape(p, fist_path(), kind, rim=1.2 if v == "a" else None)
+            st.detail(p, hand_lines((6.0, 9.5, 13.0), 7.4, 10.6, 8.5, 6), kind, .75)
+        return
+    if name == "vertical-text":
+        t = QTransform(); t.translate(16, 16); t.rotate(90); t.translate(-16, -16)
+        st.shape(p, t.map(ibeam_path(v)), rim=st.rim * (.85 if v == "c" else 1))
+        return
     if name in ("arrow", "progress", "not-allowed", "copy", "alias"):
         st.shape(p, arrow_path(v))
         bx, by, r = (12.6, 19.8, 4.6) if v != "c" else (12.2, 19.0, 4.4)
