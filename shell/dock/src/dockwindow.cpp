@@ -77,6 +77,13 @@ void DockWindow::writeConfiguredEdge(const QString &edge)
     KConfigGroup g = rc->group(QStringLiteral("Dock"));
     g.writeEntry("Position", edge == QLatin1String("right") ? edge : QStringLiteral("left"), KConfig::Notify);
     rc->sync();
+    // the old key must not win over the new choice before the one-time migration ran (dockwindow configuredEdge)
+    KConfig old(QStringLiteral("macdockrc"), KConfig::SimpleConfig);
+    KConfigGroup og = old.group(QStringLiteral("General"));
+    if (og.hasKey("edge")) {
+        og.deleteEntry("edge");
+        old.sync();
+    }
 }
 
 int DockWindow::readMenuBarHeight()
