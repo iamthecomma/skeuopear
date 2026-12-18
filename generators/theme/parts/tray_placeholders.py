@@ -58,7 +58,9 @@ def wifi(name: str, c: str, cx=11.0, cy=16.0) -> str:
 # Tray names Breeze answers from outside status/ (devices/, actions/), so names() never saw them (ART1 census 2026-12-18 on
 # the 2015's live theme): drawn in this family too (grey, 1.8 px, no colour class), from the drafts glyph vocabulary.
 EXTRA = {"network-wireless-offline": None, "network-vpn": "vpn", "notifications": "bell",
-         "notifications-disabled": "bell-off"}
+         "notifications-disabled": "bell-off", "notifications-symbolic": "bell", "notifications-disabled-symbolic": "bell-off",
+         "klipper-symbolic": "clipboard", "brightness-high-symbolic": "sun", "brightness-low-symbolic": "sun"}
+# Not here: kdeconnectindicator (our colour app drawing ships as PNG, which KIconLoader takes before any SVG of ours).
 
 
 def _vocab(glyph_name: str, c: str) -> str:
