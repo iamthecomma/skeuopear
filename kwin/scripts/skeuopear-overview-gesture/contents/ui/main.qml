@@ -145,6 +145,21 @@ Item {
     property string pinchDir: ""
     property string pinchMode: ""
     property real pinchLast: 0
+    // MC2 2026-12-18, the user's video-scrub rule (twin of kwin/effects/common/skeuopear_flick.h, same numbers): on
+    // release a FAST pinch (>= 1.5 pinch-lengths/s of what Launchpad SHOWS, over the last 80 ms) goes the way the fingers
+    // moved (open/close on, or back when flicked back); a SLOW one goes on only past half of what it shows. The misread
+    // guard stays: never commits below pinchOpen/pinchClose of KWin's progress.
+    readonly property real flickSpeed: 1.5
+    readonly property real flickWindow: 80
+    property var pinchSamples: []           // [ms, shown 0..1]
+    function flickSpeedNow(samples, now) {
+        if (samples.length === 0 || samples[samples.length - 1][0] < now - flickWindow) return 0;
+        const end = samples[samples.length - 1];
+        let i = samples.findIndex(s => s[0] >= end[0] - flickWindow);
+        if (i > 0) i -= 1;                   // anchor one sample earlier (a single fast step still has a time base)
+        const dt = (end[0] - samples[i][0]) / 1000;
+        return dt > 0.004 ? (end[1] - samples[i][1]) / dt : 0;
+    }
     // the Dock's Launchpad: its own full-screen layer surface (the same test as the Dock's dock-above script)
     function launchpadUp() {
         return Workspace.stackingOrder.some(w => w.resourceClass === "macdock" && w.output
@@ -174,17 +189,25 @@ Item {
         }
         if (pinchMode === "none") return;
         pinchLast = Math.min(1, Math.max(0, progress));
-        call("SetProgress", [pinchShown(dir, progress)]);
+        const shown = pinchShown(dir, progress), now = Date.now();
+        pinchSamples.push([now, shown]);
+        while (pinchSamples.length > 2 && pinchSamples[1][0] < now - 250) pinchSamples.shift();
+        call("SetProgress", [shown]);
     }
     function pinchEnd(dir, full) {
         if (pinchDir !== dir) return;                        // a handler KWin dropped when the pinch chose a direction
-        const mode = pinchMode, seen = full ? 1 : pinchLast;
-        pinchDir = ""; pinchMode = ""; pinchLast = 0;
+        const mode = pinchMode, seen = full ? 1 : pinchLast, samples = pinchSamples;
+        pinchDir = ""; pinchMode = ""; pinchLast = 0; pinchSamples = [];
         if (mode === "none" || mode === "") return;
         const need = mode === "open" ? pinchOpen : pinchClose;
-        const commit = seen >= need;
+        const shown = samples.length ? samples[samples.length - 1][1] : 0;
+        const speed = flickSpeedNow(samples, Date.now());
+        const fast = Math.abs(speed) >= flickSpeed;
+        // KWin reports full (activated) once the fingers reach its end: then what it shows and the speed decide
+        const commit = seen >= need && (fast ? speed > 0 : shown >= 0.5);
         call(commit ? "Commit" : "Cancel", []);
-        log("pinch " + dir + " " + mode + " -> " + (commit ? "Commit" : "Cancel") + " (progress " + seen.toFixed(3) + (commit ? " >= " : " < ") + need + ")");
+        log("pinch " + dir + " " + mode + " -> " + (commit ? "Commit" : "Cancel") + " (progress " + seen.toFixed(3) + " guard " + need
+            + ", shown " + shown.toFixed(3) + ", speed " + speed.toFixed(2) + "/s " + (fast ? "fast" : "slow") + ")");
     }
     function call(method, args) {
         launchpad.method = method;
