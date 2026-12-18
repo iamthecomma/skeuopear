@@ -70,6 +70,9 @@ private:
     void write(const QString &group, const QString &key, const QVariant &value);
     void backToDefaults();
     void updateKeySample(bool mac);
+    // SKEUOPEAR_FEATURES_DUMP=1 (nested tests): "features-pos NAME X Y" = window-local centre of every section row and of
+    // every control on the shown page, so a test clicks the real widgets
+    void dumpPositions();
 
     KSharedConfig::Ptr m_rc;
     QListWidget *m_list = nullptr;

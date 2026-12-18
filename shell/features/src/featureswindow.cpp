@@ -23,6 +23,8 @@
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 
+#include <cstdio>
+
 // ---- Switch ------------------------------------------------------------------------------------------------------
 Switch::Switch(QWidget *parent)
     : QAbstractButton(parent)
@@ -156,6 +158,8 @@ FeaturesWindow::FeaturesWindow(QWidget *parent)
     m_pages = new QStackedWidget(this);
     outer->addWidget(m_pages, 1);
     connect(m_list, &QListWidget::currentRowChanged, m_pages, &QStackedWidget::setCurrentIndex);
+    if (qEnvironmentVariableIsSet("SKEUOPEAR_FEATURES_DUMP"))
+        connect(m_pages, &QStackedWidget::currentChanged, this, [this] { QTimer::singleShot(300, this, &FeaturesWindow::dumpPositions); });
 
     buildStatus();
     buildKeyboard();
@@ -191,6 +195,28 @@ FeaturesWindow::FeaturesWindow(QWidget *parent)
     m_seen = QFileInfo(dir + QStringLiteral("/skeuopearrc")).lastModified();
     reload();
     resize(820, 560);
+    if (qEnvironmentVariableIsSet("SKEUOPEAR_FEATURES_DUMP")) QTimer::singleShot(1200, this, &FeaturesWindow::dumpPositions);
+}
+
+void FeaturesWindow::dumpPositions()
+{
+    auto put = [this](const QString &name, QWidget *w, const QRect &r) {
+        const QPoint c = w->mapTo(this, r.center());
+        printf("features-pos %s %d %d\n", qPrintable(name), c.x(), c.y());
+    };
+    for (int i = 0; i < m_list->count(); ++i)
+        put(QStringLiteral("section:") + m_ids.value(i), m_list->viewport(), m_list->visualItemRect(m_list->item(i)));
+    for (QWidget *w : m_pages->currentWidget()->findChildren<QWidget *>()) {
+        if (w->objectName().isEmpty() || !w->isVisible()) continue;
+        if (auto *sl = qobject_cast<QSlider *>(w)) { // both ends of the groove too, for drags
+            put(w->objectName() + QStringLiteral(":min"), w, QRect(6, 0, 1, sl->height()));
+            put(w->objectName() + QStringLiteral(":max"), w, QRect(sl->width() - 7, 0, 1, sl->height()));
+        }
+        put(w->objectName(), w, w->rect());
+    }
+    QWidget *defaults = findChild<QPushButton *>();
+    if (defaults) put(QStringLiteral("defaults"), defaults, defaults->rect());
+    fflush(stdout);
 }
 
 bool FeaturesWindow::showSection(const QString &id)
@@ -455,7 +481,7 @@ void FeaturesWindow::write(const QString &group, const QString &key, const QVari
     KConfigGroup g = m_rc->group(group);
     g.writeEntry(key.toUtf8().constData(), value, KConfig::Notify);
     m_rc->sync();
-    qInfo().noquote() << "skeuopear-features: skeuopearrc [" + group + "]" << key + "=" + value.toString();
+    qInfo().noquote() << QStringLiteral("skeuopear-features: skeuopearrc [%1] %2=%3").arg(group, key, value.toString());
 }
 
 void FeaturesWindow::backToDefaults()
