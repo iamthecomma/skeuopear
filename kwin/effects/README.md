@@ -14,6 +14,19 @@ Ladder: 0 stock setting · 1 data read by a stock engine · 2 our plugin on a pu
 | Lift + Sheet, Fold | `skeuopear_lift`, `skeuopear_fold` (2) — experiments, off (user R2-10) | — |
 | Spaces rubber band | `skeuopear_spaces` (2, C++ like skeuopear_maximise) — past the first/last Space; KWin's own swipe does the switch | — |
 
+**Reduce Motion** (MOTION1, pack D4/alone.4): one switch, `skeuopearrc [Motion] ReduceMotion` (default false,
+`kwin/data/xdg/skeuopearrc`; Mac Features shows it). Every animation above becomes a short fade, 150 ms: Genie = the window
+fades out/in in place; maximise (C++) = frame at its new size at once, old layout cross-fades out (both scale 1); zoom
+(full screen/tile/B') = frame at its new size at once, new layout fades in over the app background, full screen also
+fades the window in while the others fade (no slide); open/close = stock scale at 1.0/1.0/150 (a pure fade); desktop
+switch = stock `fadedesktop` 150 ms instead of `slide`; fold/lift and the Spaces rubber band (it reads skeuopearrc itself) step aside; Launchpad (macdock) fades without its 115 %
+zoom. Live: scripted effects cannot read skeuopearrc, so `/usr/libexec/skeuopear/motion-sync` (user units
+`skeuopear-motion.path` on every skeuopearrc change + `skeuopear-motion.service` at login) mirrors it into kwinrc
+(`[Effect-<id>] ReduceMotion`, the scale/fadedesktop keys, `[Plugins] slideEnabled/fadedesktopEnabled`), loads/unloads
+slide/fadedesktop and calls `reconfigureEffect` (each effect reads the key at every start). On saves the user's own
+values of those keys (`~/.local/state/skeuopear/reduce-motion.saved`); off puts them back and deletes the lines it wrote,
+never with `kwriteconfig6 --delete` (its `[$d]` marker would hide /etc/xdg). Proof: `tests/motion/steps/reduce.sh`.
+
 All durations go through `animationTime()`, so the global speed (System Settings → animation speed,
 `kdeglobals [KDE] AnimationDurationFactor`) scales every one of them.
 System defaults (which effects are on, the values above): `kwin/data/xdg/kwinrc`, installed as /etc/xdg/kwinrc keys. Not here any more: Mac Glide (fedora-mac-desktop

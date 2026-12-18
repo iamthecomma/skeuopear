@@ -1,0 +1,5 @@
+# MOTION1 (pack D4/alone.4): Reduce Motion — every Skeuopear window animation (Genie, maximise/full screen/tile, open/close,
+# desktop switch, Launchpad) becomes a short 150 ms fade. Live: skeuopear-motion.path runs /usr/libexec/skeuopear/motion-sync
+# on every change (Launchpad reads it at each open). Shown in Mac Features.
+[Motion]
+ReduceMotion=false

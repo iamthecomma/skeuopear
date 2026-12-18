@@ -1,0 +1,159 @@
+#!/usr/bin/python3 -I
+"""Reduce Motion (MOTION1, pack D4/alone.4): ONE switch, skeuopearrc [Motion] ReduceMotion=true|false (defaults in
+/etc/xdg/skeuopearrc; Mac Features shows it). This mirrors it into what KWin's effects read and tells KWin, so it is live:
+  - our effects (genie, zoom, maximise, fold, lift): kwinrc [Effect-<id>] ReduceMotion -> each becomes a 150 ms fade
+    (genie: fade out/in in place; maximise/full screen/tile: frame at its new size at once, layouts cross-fade at scale 1;
+    fold/lift: off, stock scale's fade plays);
+  - stock scale (open/close): [Effect-scale] InScale=OutScale=1.0, Duration=150 -> a plain 150 ms fade;
+  - desktop switch (and the own Space of a full-screen app): stock slide -> stock fadedesktop, 150 ms.
+Launchpad (macdock) reads skeuopearrc itself at every open.
+Run by skeuopear-motion.service at login and by skeuopear-motion.path whenever skeuopearrc changes.
+Turning it on saves the user's own values of every key it writes (~/.local/state/skeuopear/reduce-motion.saved);
+turning it off puts them back, and deletes the lines this wrote where the user had none, so /etc/xdg (Skeuopear's
+defaults, also after an image update) applies again. Lines are deleted directly, never with kwriteconfig6 --delete (that
+writes a [$d] marker which hides /etc/xdg). Update-safe: only public KConfig keys and KWin's org.kde.kwin.Effects D-Bus API.
+    motion-sync [--dry-run]      (env: XDG_CONFIG_HOME, XDG_STATE_HOME; MOTION_SYNC_NO_DBUS=1 skips the D-Bus calls)
+"""
+import json, os, re, shutil, subprocess, sys
+
+OURS = ["skeuopear_genie", "skeuopear_zoom", "skeuopear_maximise", "skeuopear_fold", "skeuopear_lift"]
+# (group, key, value under Reduce Motion)
+KEYS = [(f"Effect-{e}", "ReduceMotion", "true") for e in OURS] + [
+    ("Effect-scale", "InScale", "1.0"), ("Effect-scale", "OutScale", "1.0"), ("Effect-scale", "Duration", "150"),
+    ("Effect-fadedesktop", "AnimationDuration", "150"),
+    ("Plugins", "slideEnabled", "false"), ("Plugins", "fadedesktopEnabled", "true"),
+]
+CONF = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "skeuopear")
+SAVED = os.path.join(STATE, "reduce-motion.saved")
+KWINRC = os.path.join(CONF, "kwinrc")
+DRY = "--dry-run" in sys.argv
+
+
+def log(s):
+    print("motion-sync: " + s, flush=True)
+
+
+def wanted():
+    r = subprocess.run(["kreadconfig6", "--file", "skeuopearrc", "--group", "Motion", "--key", "ReduceMotion",
+                        "--default", "false"], capture_output=True, text=True)
+    return r.stdout.strip().lower() in ("true", "1", "yes", "on")
+
+
+def user_values():
+    """{(group, key): raw value} of the keys we touch, from the USER's kwinrc only (not the /etc/xdg cascade)."""
+    out, grp = {}, None
+    want = {(g, k) for g, k, _ in KEYS}
+    try:
+        lines = open(KWINRC, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return out
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+            continue
+        m = re.match(r"^\s*([^=\[#]+?)\s*=(.*)$", ln)
+        if m and (grp, m.group(1)) in want:
+            out[(grp, m.group(1))] = m.group(2).strip()
+    return out
+
+
+def write(group, key, value):
+    if DRY:
+        return log(f"would write [{group}] {key}={value}")
+    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", group, "--key", key, "--", value], check=True)
+
+
+def delete_lines(pairs):
+    """Remove the lines of (group, key) in pairs from the user's kwinrc, in place (same inode); nothing else changes."""
+    if not pairs or not os.path.exists(KWINRC):
+        return
+    grp, keep, gone = None, [], []
+    with open(KWINRC, encoding="utf-8") as f:
+        lines = f.read().splitlines(keepends=True)
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+        m2 = re.match(r"^\s*([^=\[#]+?)\s*=", ln)
+        if not m and m2 and (grp, m2.group(1)) in pairs:
+            gone.append(f"[{grp}] {m2.group(1)}")
+            continue
+        keep.append(ln)
+    # a group we emptied goes too (header + its blank lines), so the file looks as before Reduce Motion was turned on
+    groups = {g for g, _ in pairs}
+    out, i = [], 0
+    while i < len(keep):
+        m = re.match(r"^\s*\[(.*)\]\s*$", keep[i])
+        if m and m.group(1) in groups:
+            j = i + 1
+            while j < len(keep) and not keep[j].strip():
+                j += 1
+            if j == len(keep) or re.match(r"^\s*\[", keep[j]):
+                if out and not out[-1].strip() and j == len(keep):
+                    out.pop()
+                i = j
+                continue
+        out.append(keep[i]); i += 1
+    keep = out
+    if DRY:
+        return log("would delete " + ", ".join(gone))
+    if gone:
+        with open(KWINRC, "r+", encoding="utf-8") as f:
+            f.seek(0); f.write("".join(keep)); f.truncate()
+        log("deleted " + ", ".join(gone))
+
+
+def dbus(path, iface_method, *args):
+    if os.environ.get("MOTION_SYNC_NO_DBUS") == "1" or DRY:
+        return
+    q = shutil.which("qdbus6") or shutil.which("qdbus-qt6")
+    cmd = [q, "org.kde.KWin", path, iface_method, *args] if q else \
+        ["gdbus", "call", "--session", "-d", "org.kde.KWin", "-o", path, "-m", iface_method, *args]
+    subprocess.run(cmd, capture_output=True, timeout=5)
+
+
+def main():
+    on = wanted()
+    have = user_values()
+    os.makedirs(STATE, exist_ok=True)
+    if on:
+        if not os.path.exists(SAVED):  # first time on: remember what the user had (absent = None)
+            saved = [[g, k, have.get((g, k))] for g, k, _ in KEYS]
+            if not DRY:
+                with open(SAVED, "w") as f:
+                    json.dump(saved, f)
+        for g, k, v in KEYS:
+            if have.get((g, k)) != v:
+                write(g, k, v)
+        log("Reduce Motion on")
+    else:
+        if os.path.exists(SAVED):
+            with open(SAVED) as f:
+                saved = json.load(f)
+        else:  # never turned on here (or state lost): only undo values that are exactly ours
+            saved = [[g, k, None] for g, k, v in KEYS if have.get((g, k)) == v]
+        gone = set()
+        for g, k, v in saved:
+            if v is None:
+                gone.add((g, k))
+            elif have.get((g, k)) != v:
+                write(g, k, v)
+        delete_lines(gone)
+        if os.path.exists(SAVED) and not DRY:
+            os.remove(SAVED)
+        log("Reduce Motion off")
+    # live: swap the desktop-switch effect, then every effect re-reads its group (KWin reparses kwinrc first)
+    # each as [Plugins] now says (user file, then /etc/xdg, then the plugin's default: slide on, fadedesktop off), so a
+    # user who picked something else in System Settings keeps it
+    for e, default in (("slide", "true"), ("fadedesktop", "false")):
+        en = subprocess.run(["kreadconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", e + "Enabled",
+                             "--default", default], capture_output=True, text=True).stdout.strip().lower() == "true"
+        dbus("/Effects", "org.kde.kwin.Effects." + ("loadEffect" if en else "unloadEffect"), e)
+    for e in OURS + ["scale", "fadedesktop"]:
+        dbus("/Effects", "org.kde.kwin.Effects.reconfigureEffect", e)
+
+
+if __name__ == "__main__":
+    main()

@@ -16,6 +16,10 @@ class Genie {
     // durations read at each animation start, so a global speed change (AnimationDurationFactor) applies at once (R2K try desk)
     get duration() { return animationTime(320); }
     get restoreDuration() { return animationTime(264); }
+    // Reduce Motion (D4/alone.4, MOTION1): skeuopearrc [Motion] ReduceMotion, mirrored into kwinrc [Effect-skeuopear_genie]
+    // by /usr/libexec/skeuopear/motion-sync (KWin's reconfigureEffect makes it live); read at every start
+    get reduce() { return effect.readConfig("ReduceMotion", false) === true; }
+    get fadeDuration() { return animationTime(150); }
 
     constructor() {
         // FINAL: classic 400/330 ms x0.8;
@@ -62,6 +66,13 @@ class Genie {
             // fall through: unminimize arrives while not yet visible; we still animate
         }
         if (w.genieAnim) { cancel(w.genieAnim); delete w.genieAnim; }
+        if (this.reduce) {
+            // Reduce Motion: no funnel, the window fades out where it stands (and back in on restore), 150 ms
+            console.log("skeuopear_genie: " + (minimizing ? "min" : "unmin") + " reduce motion: fade " + this.fadeDuration);
+            w.genieAnim = animate({ window: w, duration: this.fadeDuration, keepAlive: false,
+                animations: [{ type: Effect.Opacity, from: minimizing ? 1.0 : 0.0, to: minimizing ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
+            return;
+        }
         const s = this.slot(w);
         if (!s) return;
         const W = w.geometry, E = w.expandedGeometry, I = this.iconRect(w);

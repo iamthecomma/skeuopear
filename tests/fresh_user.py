@@ -191,6 +191,31 @@ for k, v in (xkw["Plugins"].items() if xkw.has_section("Plugins") else []):
     pid = k.removesuffix("Enabled")
     if pid.startswith("skeuopear") and v == "true" and pid not in kw:
         bad.append(f"kwin: /etc/xdg/kwinrc switches on {pid}, which is not installed")
+# Reduce Motion (MOTION1): the switch defaults off; motion-sync turns it on (our effects + scale fade + fadedesktop) and
+# off again leaving kwinrc as it was (no [$d] marker hiding /etc/xdg); the units that make it live are installed + enabled
+motion = {"default": read("skeuopearrc", "Motion", "ReduceMotion")}
+SYNC, UW2 = Path("/usr/libexec/skeuopear/motion-sync"), Path("/usr/lib/systemd/user")
+motion["units"] = all((UW2 / u).is_file() for u in ("skeuopear-motion.path", "skeuopear-motion.service")) and \
+    (UW2 / "default.target.wants/skeuopear-motion.path").resolve() == (UW2 / "skeuopear-motion.path").resolve() and \
+    (UW2 / "plasma-workspace.target.wants/skeuopear-motion.service").resolve() == (UW2 / "skeuopear-motion.service").resolve()
+if SYNC.is_file():
+    msaved = {n: (cfg / n).read_bytes() if (cfg / n).exists() else None for n in ("kwinrc", "skeuopearrc")}
+    as_user("kwriteconfig6", "--file", "skeuopearrc", "--group", "Motion", "--key", "ReduceMotion", "true")
+    motion["sync_on_rc"] = as_user("env", "MOTION_SYNC_NO_DBUS=1", str(SYNC)).returncode
+    motion["on"] = {k: read("kwinrc", g, k) for g, k in (("Effect-skeuopear_genie", "ReduceMotion"), ("Effect-scale", "InScale"),
+                                                          ("Effect-scale", "Duration"), ("Plugins", "slideEnabled"))}
+    as_user("kwriteconfig6", "--file", "skeuopearrc", "--group", "Motion", "--key", "ReduceMotion", "false")
+    motion["sync_off_rc"] = as_user("env", "MOTION_SYNC_NO_DBUS=1", str(SYNC)).returncode
+    after = (cfg / "kwinrc").read_bytes() if (cfg / "kwinrc").exists() else None
+    motion["off_restores_kwinrc"] = after == msaved["kwinrc"] or (msaved["kwinrc"] is None and after is not None and not after.strip())
+    motion["off_scale"] = read("kwinrc", "Effect-scale", "InScale")
+    for n, b in msaved.items():
+        (cfg / n).unlink(missing_ok=True) if b is None else (cfg / n).write_bytes(b)
+session["reduce_motion"] = motion
+if motion["default"] != "false" or not motion["units"] or not SYNC.is_file() or motion.get("sync_on_rc") or motion.get("sync_off_rc") \
+        or motion.get("on") != {"ReduceMotion": "true", "InScale": "1.0", "Duration": "150", "slideEnabled": "false"} \
+        or not motion.get("off_restores_kwinrc") or motion.get("off_scale") != "0.9":
+    bad.append(f"reduce motion: {motion}")
 # Fedora Welcome Center (RVI, decided by R1C6: not part of the look): its kded module opens it at a login whose
 # plasma-welcomerc [General] LastSeenVersion is empty, or after a significant (major/minor) upgrade since that version.
 if Path("/usr/lib64/qt6/plugins/kf6/kded/kded_plasma_welcome.so").exists():

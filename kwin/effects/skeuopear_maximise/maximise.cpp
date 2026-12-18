@@ -11,6 +11,9 @@
           nine-sliced, body at scale 1 anchored top-left, app background where the app has drawn nothing, own shadow;
       (b) snapshot taken at windowMaximizedStateAboutToChange -> old.frag: old body at scale 1 anchored to V's
           top-left, only inside V's body, opacity 1 -> 0.
+    Reduce Motion (MOTION1, D4/alone.4): kwinrc [Effect-skeuopear_maximise] ReduceMotion (mirrored from skeuopearrc
+    [Motion] by /usr/libexec/skeuopear/motion-sync, then KWin's reconfigureEffect -> reconfigure() here): the frame is at
+    its new size at once and the old layout cross-fades out over the new one, both at scale 1, in 150 ms.
     Internal KWin API: built for ONE KWin version; refuses to load in any other (then skeuopear_zoom's shader-only B'
     animates maximise, it checks effects.isEffectLoaded("skeuopear_maximise")).
 */
@@ -31,6 +34,9 @@
 #include <opengl/glvertexbuffer.h>
 #include <scene/item.h>
 #include <scene/windowitem.h>
+
+#include <KConfigGroup>
+#include <KSharedConfig>
 
 #include <QCoreApplication>
 #include <QLoggingCategory>
@@ -58,6 +64,7 @@ public:
     bool drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data) override;
     void postPaintScreen() override;
     bool isActive() const override;
+    void reconfigure(ReconfigureFlags flags) override;
     int requestedEffectChainPosition() const override { return 60; }
 
 private:
@@ -86,6 +93,7 @@ private:
     std::map<EffectWindow *, Anim> m_anims;
     std::unique_ptr<GLShader> m_liveShader, m_oldShader;
     bool m_guard = false;
+    bool m_reduce = false; // Reduce Motion
     int m_frames = 0;
     std::chrono::nanoseconds m_drawCost{0};
 };
@@ -114,7 +122,18 @@ MaximiseEffect::MaximiseEffect()
     for (EffectWindow *w : effects->stackingOrder()) {
         manage(w);
     }
-    qCInfo(SKM) << "skeuopear_maximise: loaded in KWin" << QCoreApplication::applicationVersion() << "factor" << effects->animationTimeFactor();
+    reconfigure(ReconfigureAll);
+    qCInfo(SKM) << "skeuopear_maximise: loaded in KWin" << QCoreApplication::applicationVersion() << "factor" << effects->animationTimeFactor()
+                << "reduce motion" << m_reduce;
+}
+
+void MaximiseEffect::reconfigure(ReconfigureFlags)
+{
+    // kwinrc is KWin's own shared config; reparse so a key written by another process (motion-sync) is seen
+    KSharedConfig::Ptr cfg = KSharedConfig::openConfig(QStringLiteral("kwinrc"));
+    cfg->reparseConfiguration();
+    m_reduce = cfg->group(QStringLiteral("Effect-skeuopear_maximise")).readEntry("ReduceMotion", false);
+    qCInfo(SKM) << "skeuopear_maximise: reconfigure, reduce motion" << m_reduce;
 }
 
 MaximiseEffect::~MaximiseEffect()
@@ -234,14 +253,14 @@ void MaximiseEffect::geometryChanged(EffectWindow *w, const RectF &old)
         return;
     }
     const bool grow = now.width() * now.height() >= old.width() * old.height();
-    a.from = a.running ? currentRect(a) : old;
+    a.from = m_reduce ? now : a.running ? currentRect(a) : old; // Reduce Motion: no frame travel, only the cross-fade
     a.to = now;
-    a.duration = animationTime(std::chrono::milliseconds(grow ? 200 : 176)); // RUN 1 FINAL: Mac timing x0.8
+    a.duration = animationTime(std::chrono::milliseconds(m_reduce ? 150 : grow ? 200 : 176)); // RUN 1 FINAL: Mac timing x0.8
     a.start = Clock::now();
     a.pending = false;
     a.running = true;
     a.keep = std::make_unique<ItemEffect>(w->windowItem());
-    qCInfo(SKM) << "skeuopear_maximise: start" << (grow ? "maximise" : "restore") << w->caption() << a.from << "->" << a.to
+    qCInfo(SKM) << "skeuopear_maximise: start" << (grow ? "maximise" : "restore") << (m_reduce ? "(reduce motion: fade)" : "") << w->caption() << a.from << "->" << a.to
                 << a.duration.count() << "ms (factor" << effects->animationTimeFactor() << ") after"
                 << std::chrono::duration_cast<std::chrono::milliseconds>(a.start - a.pendingSince).count() << "ms";
     effects->addRepaintFull();
