@@ -29,22 +29,22 @@ fclick Keys/MacKeys; rcdump mackeys-on
 # ---- Scrolling, Trackpad: flip each, then back
 section scrolling; fclick Scrolling/Momentum; rcdump momentum-off; shot 05-scrolling-momentum-off
 fclick Scrolling/Momentum; fclick Input/WheelNeedsFocus; rcdump wheel-off; fclick Input/WheelNeedsFocus
-section trackpad; for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k 0.6; done
+section trackpad; for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done
 rcdump trackpad-off; shot 06-trackpad-off
-for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k 0.6; done; rcdump trackpad-on
+for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done; rcdump trackpad-on
 # ---- Windows: corners to 12 px (top) and 0 (bottom), live on every window; Reduce Motion on/off
 section windows; shot 07-windows
 read -r ax ay <<<"$(fpos Frame/TopCornerRadius:min)"; read -r bx by <<<"$(fpos Frame/TopCornerRadius:max)"
-$FD "$(fpos Frame/TopCornerRadius)" "$(( ax + (bx - ax) / 2 ))" "$ay" 500 >> "$OUT/steps.log" 2>&1
+$FD $(fpos Frame/TopCornerRadius) "$(( ax + (bx - ax) / 2 ))" "$ay" 500 >> "$OUT/steps.log" 2>&1
 read -r ax ay <<<"$(fpos Frame/BottomCornerRadius:min)"
-$FD "$(fpos Frame/BottomCornerRadius)" "$ax" "$ay" 500 >> "$OUT/steps.log" 2>&1
+$FD $(fpos Frame/BottomCornerRadius) "$ax" "$ay" 500 >> "$OUT/steps.log" 2>&1
 sleep 1.5; rcdump corners; shot 08-corners-12-0
 shot 08b-corner-zoom $((FOX - 12)) $((FOY - 40)) 120 80
 fclick Motion/ReduceMotion; sync_fx; rcdump reduce-on; cp "$XDG_CONFIG_HOME/kwinrc" "$OUT/kwinrc.reduce-on" 2>/dev/null
 shot 09-reduce-on; fclick Motion/ReduceMotion; sync_fx; rcdump reduce-off
 # ---- Dock: Right then Left, the Dock moves live
 section dock; shot 10-dock-page
-fclick Dock/Position/right 1 3; rcdump dock-right; shot 11-dock-right
+fclick Dock/Position/right "" 3; rcdump dock-right; shot 11-dock-right
 fclick Dock/Position/left "" 3; shot 12-dock-left-again
 # ---- the Dock's own menu: right click on the divider (between the apps and the Downloads stack)
 read -r sx sy <<<"$(pos stack)"; echo "stack $sx $sy" >> "$OUT/steps.log"
