@@ -721,6 +721,22 @@ Window {
 
     function updateDrag(pos: point): void {
         dragPos = pos;
+        if (overDockAt(pos)) {
+            // over the Dock: on release a COPY goes there (KEEP1, user 2026-12-18 "placing them on the dock must not
+            // change the launchpad position they occupy"): the grid goes back to how it was when the drag began, no
+            // page turns at the screen edge the Dock sits on, an open folder keeps the app
+            flipTimer.stop();
+            reorderTimer.stop();
+            mergeTimer.stop();
+            pendingIndex = -1;
+            mergeCandidate = "";
+            mergeTarget = "";
+            if (!dragFromFolder && dragBase) {
+                dragIndex = -1;
+                shownPages = dragBase;
+            }
+            return;
+        }
         if (dragFromFolder) {
             // inside the open panel the app stays in its folder; outside, it comes out
             if (folderShown && folderPanel.contains(folderPanel.mapFromItem(stage, pos.x, pos.y))) {
@@ -819,11 +835,16 @@ Window {
     }
 
     function endDrag(): void {
+        if (overDock) {
+            dropOnDock();
+            return;
+        }
         flipTimer.stop();
         mergeTimer.stop();
         // let go on top of an icon: that is a folder even before its highlight came up
         if (!mergeTarget && mergeCandidate && !dragFromFolder)
             mergeTarget = mergeCandidate;
+        leaveDock();
         if (!mergeTarget)
             applyPendingMove();             // dropped on a place before the others moved: it goes there
         pendingIndex = -1;
@@ -899,6 +920,66 @@ Window {
         flyDown.restart();
     }
 
+    // ---- onto the Dock (KEEP1 item 4) ----
+    // Launchpad's drag is its own pointer, not a Qt drag, so the Dock's DropArea never saw it ("they don't find their
+    // way into the dock", user 2026-12-18). Both windows share one QML engine: the pointer goes to the Dock through
+    // `shared` (main.cpp) — padDrag = {x, y, id} in screen pixels (this window covers the screen from 0,0), the Dock
+    // answers padOverDock at once and opens its gap there (FEAT1); padDrop = {id, n} keeps the app at that gap.
+    property bool overDock: false
+    property int dockDrops: 0
+
+    function overDockAt(pos: point): bool {
+        const w = stage.mapToItem(null, pos.x, pos.y);
+        shared.padDrag = JSON.stringify({ x: Math.round(w.x), y: Math.round(w.y), id: dragId });
+        overDock = shared.padOverDock === true;
+        return overDock;
+    }
+
+    function leaveDock(): void {
+        overDock = false;
+        if (shared.padDrag !== "") {
+            shared.padDrag = "";
+        }
+    }
+
+    function dropOnDock(): void {
+        const id = dragId;
+        const keep = dragKey && entries[dragKey] ? entries[dragKey] : { kind: "app", id: dragId };
+        shared.padDrop = JSON.stringify({ id: id, n: ++dockDrops });
+        overDock = false;
+        shared.padDrag = "";
+        console.info("launchpad: kept in the Dock from a Launchpad drag:", id);
+        if (dragFromFolder) {          // the open folder's preview of a new place goes back to its real order
+            folderPanel.previewItems = null;
+            folderPanel.dropIndex = -1;
+        }
+        flipTimer.stop();
+        mergeTimer.stop();
+        reorderTimer.stop();
+        pendingIndex = -1;
+        dragKey = "";
+        dragId = "";
+        dragFromFolder = "";
+        dragBase = null;
+        mergeCandidate = "";
+        mergeTarget = "";
+        // nothing is saved: the arrangement is the one from before the drag, the tile shows in its place at once
+        // (dropKey stays empty) while the carried icon shrinks and fades where it was let go, into the Dock
+        shownPages = launchpad.pages;
+        dragProxy.keep = keep;
+        flyX.from = dragProxy.x;
+        flyX.to = dragProxy.x;
+        flyY.from = dragProxy.y;
+        flyY.to = dragProxy.y;
+        flyScale.from = 1.1;
+        flyScale.to = 0.6;
+        flyOpacity.from = 0.9;
+        flyOpacity.to = 0;
+        dropping = true;
+        pickUp.stop();
+        flyDown.restart();
+    }
+
     function dropLanded(): void {
         if (!dropping) {
             return;
@@ -931,6 +1012,7 @@ Window {
     }
 
     function cancelDrag(): void {
+        leaveDock();
         flipTimer.stop();
         mergeTimer.stop();
         dragKey = "";
@@ -1623,6 +1705,18 @@ Window {
             console.log("TESTSTATE t=" + Date.now() + " mt.running=" + mergeTimer.running + " rt=" + reorderTimer.running + " candidate=" + mergeCandidate + " target=" + mergeTarget + " pending=" + pendingIndex
                         + " page=" + JSON.stringify((shownPages[currentPage] || []).slice(0, 8).map(Layout.entryKey)));
             break;
+        case "dragTo": {    // KEEP1: pick up the icon at index arg[0], carry it to the window point (arg[1], arg[2])
+            const e = (shownPages[currentPage] || [])[step.arg[0]];
+            if (e) {
+                const g = Qt.point(iconSize / 2, iconSize / 2);
+                const from = iconAt(step.arg[0]);
+                if (!dragId) {
+                    beginDrag(Layout.entryKey(e), e.kind === "app" ? e.id : "folder:" + e.key, "", from, g);
+                }
+                updateDrag(stage.mapFromItem(null, step.arg[1], step.arg[2]));
+            }
+            break;
+        }
         case "drop": endDrag(); break;
         case "menu": backgroundMenu(width / 2, height / 2); break;
         case "close": dismiss(); break;

@@ -91,6 +91,10 @@ int main(int argc, char **argv)
     QQmlPropertyMap shared;
     shared.insert(QStringLiteral("launchpadX"), -1);
     shared.insert(QStringLiteral("launchpadY"), -1);
+    // an app carried from Launchpad over the Dock (KEEP1): LaunchpadWindow.qml overDockAt / Main.qml padDragged
+    shared.insert(QStringLiteral("padDrag"), QString());
+    shared.insert(QStringLiteral("padOverDock"), false);
+    shared.insert(QStringLiteral("padDrop"), QString());
     ctx->setContextProperty(QStringLiteral("shared"), &shared);
     DeleteProgress deleter;
     ctx->setContextProperty(QStringLiteral("deleter"), &deleter);
