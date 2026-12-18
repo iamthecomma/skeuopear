@@ -180,6 +180,10 @@ void DockWindow::setInputRects(const QVariantList &rects)
 
 void DockWindow::popupMenu(QMenu *menu, const QPoint &pos)
 {
+    // STYLE1 (his Live comment c2612181133479b0a): polish BEFORE the native window exists. winId() on an unpolished
+    // menu made an opaque surface (the style sets WA_TranslucentBackground in polish, too late for the window format),
+    // so the rounded menu sat on a black, square-cornered rectangle.
+    menu->ensurePolished();
     menu->winId();
     if (menu->windowHandle()) menu->windowHandle()->setTransientParent(this);
     menu->popup(mapToGlobal(pos));

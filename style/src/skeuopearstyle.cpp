@@ -21,6 +21,7 @@
 #include "skeuopearsplitterproxy.h"
 #include "skeuopearscroll.h"
 #include "skeuopearwheelfocus.h"
+#include "skeuopeartransientscroll.h"
 #include "skeuopearmackeys.h"
 #include "skeuopearstyleconfigdata.h"
 #include "skeuopeartoolsareamanager.h"
@@ -36,6 +37,8 @@
 #include <QBitmap>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QPainterPath>
+#include <QScreen>
 #include <QDial>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -55,6 +58,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QLabel>
 #include <QScrollBar>
 #include <QSplitterHandle>
 #include <QStackedLayout>
@@ -360,6 +364,45 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option, co
     return ToolButtonMenuArrowStyle::None;
 }
 
+// STYLE2 (D2/sozinho.2): KXmlGui's About dialogs
+bool isAboutDialog(const QObject *object)
+{
+    return object && object->isWidgetType()
+        && (object->inherits("KAboutApplicationDialog") || object->inherits("KAboutKdeDialog") || object->inherits("KAboutPluginDialog"));
+}
+
+// They write their title as <html><font size="5">Name</font><br />version</html> into a KTitleWidget label: only the
+// name gets CMU Serif (D2: serif only for big titles), the version line stays in the UI font
+void serifAboutTitle(QWidget *dialog)
+{
+    static const QString aboutTitle = QStringLiteral("<html><font size=\"5\">");
+    const auto labels = dialog->findChildren<QLabel *>();
+    for (auto label : labels) {
+        if (!label->text().startsWith(aboutTitle)) {
+            continue;
+        }
+        for (auto p = label->parentWidget(); p && p != dialog; p = p->parentWidget()) {
+            if (p->inherits("KTitleWidget")) {
+                QString text = label->text();
+                text.replace(0, aboutTitle.size(), QStringLiteral("<html><font size=\"5\" face=\"CMU Serif\">"));
+                label->setText(text);
+                break;
+            }
+        }
+    }
+}
+
+// STYLE2: a text button beside its icon (or text only) with the small delayed-menu arrow reserves a column for it; icon-only
+// and text-under-icon buttons keep the arrow as a corner mark on the face
+bool toolButtonSmallArrowReserves(const QStyleOptionToolButton *option)
+{
+    if (!option || option->text.isEmpty()) {
+        return false;
+    }
+    return option->toolButtonStyle == Qt::ToolButtonTextBesideIcon || option->toolButtonStyle == Qt::ToolButtonTextOnly
+        || (option->toolButtonStyle == Qt::ToolButtonFollowStyle && !option->icon.isNull());
+}
+
 }
 
 namespace Skeuopear
@@ -377,6 +420,7 @@ Style::Style()
     , _splitterFactory(std::make_unique<SplitterFactory>())
     , _scrollManager(std::make_unique<ScrollManager>())
     , _wheelFocusManager(std::make_unique<WheelFocusManager>())
+    , _transientScrollBars(std::make_unique<TransientScrollBars>())
     , _toolsAreaManager(std::make_unique<ToolsAreaManager>())
     , _widgetExplorer(std::make_unique<WidgetExplorer>())
     , _tabBarData(std::make_unique<SkeuopearPrivate::TabBarData>())
@@ -533,9 +577,17 @@ void Style::polish(QWidget *widget)
 #endif
     }
 
-    if (qobject_cast<QScrollBar *>(widget)) {
+    // D2/sozinho.2 (STYLE2): CMU Serif only for big titles — the About window's app name, set when the dialog shows
+    // (its title label is polished by early size hints, before its text is set)
+    if (SkeuopearPrivate::isAboutDialog(widget)) {
+        widget->removeEventFilter(this);
+        widget->installEventFilter(this);
+    }
+
+    if (auto scrollBar = qobject_cast<QScrollBar *>(widget)) {
         // remove opaque painting for scrollbars
         widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
+        _transientScrollBars->registerScrollBar(scrollBar);
 
     } else if (widget->parent() && widget->parent()->inherits("QComboBoxListView")) {
         widget->setAutoFillBackground(false);
@@ -778,6 +830,7 @@ void Style::unpolish(QWidget *widget)
         toolBar->setContentsMargins(0, 0, 0, 0); // BUGW2 L6: the foot air is ours (the connections stay harmless: polish re-applies)
     }
     _wheelFocusManager->unregisterWidget(widget);
+    _transientScrollBars->unregisterScrollBar(qobject_cast<QScrollBar *>(widget));
 
     // remove event filter
     if (qobject_cast<QAbstractScrollArea *>(widget) || qobject_cast<QDockWidget *>(widget) || qobject_cast<QMdiSubWindow *>(widget)
@@ -1013,7 +1066,16 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // scrollbars
     case PM_ScrollBarExtent:
+        // STYLE2: asked by a scroll area (not its bar), the question is "how much room does my bar take from the
+        // contents" — none, the transient bar lies over them. Dolphin's view (KItemListContainer::updateGeometries)
+        // subtracted the full extent and left an empty strip under the overlay bar.
+        if (widget && qobject_cast<const QAbstractScrollArea *>(widget) && styleHint(SH_ScrollBar_Transient, option, widget)) {
+            return 0;
+        }
         return Metrics::ScrollBar_Extend;
+    case PM_ScrollView_ScrollBarOverlap:
+        // STYLE1: transient bars lie over the contents (Mac), not beside them
+        return styleHint(SH_ScrollBar_Transient, option, widget) ? Metrics::ScrollBar_Extend : 0;
     case PM_ScrollBarSliderMin:
         return Metrics::ScrollBar_MinSliderHeight;
 
@@ -1101,6 +1163,21 @@ int Style::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *
     }
 
     case SH_ComboBox_ListMouseTracking:
+        return true;
+    case SH_ComboBox_Popup: {
+        // SC1/decidido.3 (STYLE1): a pop-up button's list opens as a menu with the current item over the button
+        // (10.8); QComboBox then lays the list out with our menu panel + menu items (check on the current one).
+        // Editable combos keep the drop-down list under the field, as on the Mac.
+        const auto comboOption = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+        if (comboOption) {
+            return !comboOption->editable;
+        }
+        const auto combo = qobject_cast<const QComboBox *>(widget);
+        return combo && !combo->isEditable();
+    }
+    case SH_ScrollBar_Transient:
+        // SC1/decidido.4 (STYLE1): scroll bars show only while scrolling (or under the pointer) and lie over the
+        // contents; drawScrollBarComplexControl fades them out (transientOpacity).
         return true;
     case SH_MenuBar_MouseTracking:
         return true;
@@ -1911,6 +1988,10 @@ bool Style::eventFilter(QObject *object, QEvent *event)
     }
 #endif
 
+    if (event->type() == QEvent::Show && SkeuopearPrivate::isAboutDialog(object)) {
+        SkeuopearPrivate::serifAboutTitle(static_cast<QWidget *>(object));
+    }
+
     if (object->isWidgetType()) {
         QWidget *widget = static_cast<QWidget *>(object);
 
@@ -2119,7 +2200,35 @@ bool Style::eventFilterScrollArea(QWidget *widget, QEvent *event)
 //_________________________________________________________
 bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
 {
-    if (event->type() == QEvent::Paint) {
+    if (event->type() == QEvent::Show) {
+        // STYLE1 (SC1/decidido.3): a pop-up button's list (SH_ComboBox_Popup) is as wide as its longest item, and its
+        // item text starts where the button's text starts (Qt sizes it to the button, which clipped "Date Modified").
+        auto combo = qobject_cast<QComboBox *>(widget->parentWidget());
+        if (combo && combo->view() && styleHint(SH_ComboBox_Popup, nullptr, combo)) {
+            auto view = combo->view();
+            QRect geometry = widget->geometry();
+            const int chrome = geometry.width() - view->viewport()->width();
+            const int needed = view->sizeHintForColumn(0) + chrome;
+            if (needed > geometry.width()) {
+                geometry.setWidth(needed);
+            }
+            QStyleOptionComboBox comboOption;
+            comboOption.initFrom(combo);
+            comboOption.editable = false;
+            const QRect field = subControlRect(CC_ComboBox, &comboOption, SC_ComboBoxEditField, combo);
+            const int labelX = combo->mapToGlobal(field.topLeft()).x();
+            const int itemTextX = geometry.left() + view->viewport()->mapTo(widget, QPoint(0, 0)).x() + Metrics::MenuItem_MarginWidth
+                + Metrics::MenuItem_TextLeftMargin + Metrics::CheckBox_Size + Metrics::MenuItem_TextLeftMargin + Metrics::MenuItem_ExtraLeftMargin;
+            geometry.moveLeft(geometry.left() - (itemTextX - labelX));
+            if (auto screen = combo->screen()) {
+                const QRect area = screen->availableGeometry();
+                geometry.moveLeft(qBound(area.left(), geometry.left(), qMax(area.left(), area.right() - geometry.width() + 1)));
+            }
+            if (geometry != widget->geometry()) {
+                widget->setGeometry(geometry);
+            }
+        }
+    } else if (event->type() == QEvent::Paint) {
         QPainter painter(widget);
         auto paintEvent = static_cast<QPaintEvent *>(event);
         painter.setClipRegion(paintEvent->region());
@@ -3205,8 +3314,15 @@ QRect Style::toolButtonSubControlRect(const QStyleOptionComplex *option, SubCont
         auto menuRect(rect);
         if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall) {
             QRect arrowRect(0, 0, Metrics::SmallArrowSize, Metrics::SmallArrowSize);
-            arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(4, 3));
+            if (SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+                arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(Metrics::ToolButton_SmallArrowInsetX, Metrics::ToolButton_SmallArrowInsetY));
+            } else {
+                arrowRect.moveBottomRight(menuRect.bottomRight() - QPoint(4, 3));
+            }
             menuRect = arrowRect;
+        } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
+            menuRect.setRight(rect.right() - Metrics::MenuButton_ArrowRightPad);
+            menuRect.setLeft(menuRect.right() - menuButtonWidth + 1);
         } else {
             menuRect.setLeft(rect.right() - menuButtonWidth + 1);
         }
@@ -3846,7 +3962,9 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize 
 
     const auto menuStyle = SkeuopearPrivate::toolButtonMenuArrowStyle(toolButtonOption, widget);
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
-        size.rwidth() += Metrics::MenuButton_IndicatorWidth;
+        size.rwidth() += Metrics::MenuButton_IndicatorWidth + Metrics::MenuButton_ArrowRightPad;
+    } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall && SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+        size.rwidth() += Metrics::ToolButton_SmallArrowReserve;
     }
 
     const int marginWidth(autoRaise ? Metrics::ToolButton_MarginWidth : Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
@@ -5958,7 +6076,10 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
     if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineLarge) {
         // Place contents to the left of the menu arrow.
         const auto arrowRect = toolButtonSubControlRect(toolButtonOption, SC_ToolButtonMenu, widget);
-        contentsRect.setRight(contentsRect.right() - arrowRect.width());
+        contentsRect.setRight(contentsRect.right() - arrowRect.width() - Metrics::MenuButton_ArrowRightPad);
+    } else if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::InlineSmall && SkeuopearPrivate::toolButtonSmallArrowReserves(toolButtonOption)) {
+        // the small corner arrow gets its own column right of the label (STYLE2, pack BW2 'menubtn')
+        contentsRect.setRight(contentsRect.right() - Metrics::ToolButton_SmallArrowReserve);
     }
 
     const auto toolButtonStyle = toolButtonOption->toolButtonStyle;
@@ -6515,7 +6636,22 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     }
 
     // render checkbox indicator
-    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
+    if (qobject_cast<const QComboBox *>(widget)) {
+        // STYLE1: a pop-up button's list (SH_ComboBox_Popup) marks only the current item, with a plain check (10.8)
+        if (menuItemOption->checked) {
+            const QRectF box = visualRect(option, checkBoxRect);
+            QPainterPath tick;
+            tick.moveTo(box.left() + 0.18 * box.width(), box.top() + 0.52 * box.height());
+            tick.lineTo(box.left() + 0.42 * box.width(), box.top() + 0.76 * box.height());
+            tick.lineTo(box.left() + 0.84 * box.width(), box.top() + 0.24 * box.height());
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            painter->setBrush(Qt::NoBrush);
+            painter->setPen(QPen(palette.color(selected ? QPalette::HighlightedText : QPalette::WindowText), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter->drawPath(tick);
+            painter->restore();
+        }
+    } else if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
         checkBoxRect = visualRect(option, checkBoxRect);
 
         // checkbox state
@@ -6854,7 +6990,9 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
         color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
     }
 
-    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
+    // STYLE1 (SC1/decidido.4): the thumb widens as soon as the pointer is over the bar (Mac), not only over the thumb
+    const bool sunken(state & State_Sunken && handleActive);
+    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window), enabled && (widgetMouseOver || sunken));
     return true;
 }
 
@@ -8754,8 +8892,23 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
 
     _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
 
+    // STYLE1 (SC1/decidido.4): transient bar — drawn while flashed (scrolling), hovered or dragged, then faded out
+    qreal transientOpacity = 1.0;
+    if (widget) {
+        const bool hovered = _animations->scrollBarEngine().isHovered(widget, QStyle::SC_ScrollBarGroove)
+            || (option->state & State_MouseOver);
+        const bool pressed = (option->state & State_Sunken) && (option->activeSubControls & SC_ScrollBarSlider);
+        transientOpacity = _transientScrollBars->opacity(widget, (option->state & State_On) || hovered || pressed);
+        if (transientOpacity <= 0.0) {
+            return true;
+        }
+    }
+
     // call base class primitive
+    painter->save();
+    painter->setOpacity(painter->opacity() * transientOpacity);
     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
+    painter->restore();
 
     return true;
 }

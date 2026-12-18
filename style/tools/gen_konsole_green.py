@@ -7,7 +7,7 @@ near-neutral or a soft green and each ANSI colour is lifted until it reaches a c
   python3 style/tools/gen_konsole_green.py OUTDIR        -> OUTDIR/<Name>.colorscheme + .profile + contrast.json
   python3 style/tools/gen_konsole_green.py --ship [--check]  -> style/data/konsole/: the one the user picked (R3-1,
       2026-12-17: B Musgo) as the optional profile "Skeuopear Musgo" (SkeuopearMusgo.colorscheme, "Skeuopear Musgo.profile",
-      SkeuopearMusgo.contrast.json). Graphite Skeuopear.profile stays the default (konsolerc); the Musgo profile keeps the
+      SkeuopearMusgo.contrast.json). Since 2026-12-18 (his Live comment c261218043013a855, STYLE1) Musgo is the DefaultProfile (konsolerc), graphite optional; the Musgo profile keeps the
       default's font, margin and scroll bar, so switching profile only changes the colours. --check: exit 1 when stale.
 Targets (WCAG 2 contrast ratio on the background): text and the six colours >= 4.5, their bright forms >= 6,
 bright black (comments, autosuggestions) >= 3.5. Black (Color0) is the text colour htop puts on coloured bars, so every

@@ -266,20 +266,49 @@ void scrollThumb(QPainter *painter, const QRectF &rect, bool hovered)
     painter->restore();
 }
 
-void menuPanel(QPainter *painter, const QRectF &rect, bool hasAlpha)
+namespace
+{
+// rounded rect whose corners on `flat` edges are square
+QPainterPath panelPath(const QRectF &r, qreal radius, Qt::Edges flat)
+{
+    QPainterPath path;
+    if (radius <= 0 || flat == Qt::Edges()) {
+        path.addRoundedRect(r, radius, radius);
+        return path;
+    }
+    const bool tl = !(flat & (Qt::TopEdge | Qt::LeftEdge)), tr = !(flat & (Qt::TopEdge | Qt::RightEdge));
+    const bool br = !(flat & (Qt::BottomEdge | Qt::RightEdge)), bl = !(flat & (Qt::BottomEdge | Qt::LeftEdge));
+    const qreal d = 2 * radius;
+    path.moveTo(r.left() + (tl ? radius : 0), r.top());
+    path.lineTo(r.right() - (tr ? radius : 0), r.top());
+    if (tr) path.arcTo(QRectF(r.right() - d, r.top(), d, d), 90, -90);
+    path.lineTo(r.right(), r.bottom() - (br ? radius : 0));
+    if (br) path.arcTo(QRectF(r.right() - d, r.bottom() - d, d, d), 0, -90);
+    path.lineTo(r.left() + (bl ? radius : 0), r.bottom());
+    if (bl) path.arcTo(QRectF(r.left(), r.bottom() - d, d, d), 270, -90);
+    path.lineTo(r.left(), r.top() + (tl ? radius : 0));
+    if (tl) path.arcTo(QRectF(r.left(), r.top(), d, d), 180, -90);
+    path.closeSubpath();
+    return path;
+}
+}
+
+void menuPanel(QPainter *painter, const QRectF &rect, bool hasAlpha, Qt::Edges flatEdges)
 {
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, hasAlpha);
     const qreal radius = hasAlpha ? radiusMenu : 0;
     painter->setPen(Qt::NoPen);
     painter->setBrush(withAlpha(menuEdge, menuEdgeAlpha));
-    painter->drawRoundedRect(rect, radius, radius);
+    painter->drawPath(panelPath(rect, radius, flatEdges));
     painter->setBrush(withAlpha(menuBg, hasAlpha ? menuBgAlpha : 1.0));
-    const QRectF inner = rect.adjusted(1, 1, -1, -1);
+    const QRectF inner = rect.adjusted(1, flatEdges & Qt::TopEdge ? 0 : 1, -1, -1);
     const qreal ir = std::max<qreal>(0, radius - 1);
-    painter->drawRoundedRect(inner, ir, ir);
-    painter->setPen(QPen(withAlpha(Qt::white, menuTopHairlineAlpha), 1));
-    painter->drawLine(QPointF(inner.left() + ir, inner.top() + 0.5), QPointF(inner.right() - ir, inner.top() + 0.5));
+    painter->drawPath(panelPath(inner, ir, flatEdges));
+    if (!(flatEdges & Qt::TopEdge)) { // a menu hanging from the bar has no lit top edge: it continues the bar
+        painter->setPen(QPen(withAlpha(Qt::white, menuTopHairlineAlpha), 1));
+        painter->drawLine(QPointF(inner.left() + ir, inner.top() + 0.5), QPointF(inner.right() - ir, inner.top() + 0.5));
+    }
     painter->restore();
 }
 

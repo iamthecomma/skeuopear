@@ -550,8 +550,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
 {
     if (color.isValid()) {
         Q_UNUSED(outline)
-        Q_UNUSED(seamlessEdges)
-        Face::menuPanel(painter, rect, roundCorners);
+        Face::menuPanel(painter, rect, roundCorners, seamlessEdges); // STYLE1: flat top under the top bar
         return;
     }
     painter->save();
@@ -1132,12 +1131,12 @@ void Helper::renderProgressBarBusyContents(QPainter *painter,
 }
 
 //______________________________________________________________________________
-void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const QColor &fg, const QColor &bg) const
+void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const QColor &fg, const QColor &bg, bool wide) const
 {
 
     Q_UNUSED(bg)
-    // thin thumb, wider while hovered (tokens size.scroll_thin / scroll_hover), no groove
-    const bool hovered = fg.alphaF() > 0.8;
+    // thin thumb, wider while the pointer is over the bar or the thumb (tokens size.scroll_thin / scroll_hover), no groove
+    const bool hovered = wide || fg.alphaF() > 0.8;
     const qreal w = hovered ? Tokens::sizeScrollHover : Tokens::sizeScrollThin;
     QRectF r(rect);
     if (r.height() > r.width()) {

@@ -281,7 +281,7 @@ public:
                                        int progress) const;
 
     //* scrollbar handle
-    void renderScrollBarHandle(QPainter *, const QRectF &, const QColor &fg, const QColor &bg) const;
+    void renderScrollBarHandle(QPainter *, const QRectF &, const QColor &fg, const QColor &bg, bool wide = false) const;
 
     //* separator between scrollbar and contents
     void renderScrollBarBorder(QPainter *, const QRectF &, const QColor &) const;

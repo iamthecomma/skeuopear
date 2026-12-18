@@ -1,0 +1,26 @@
+# Fonts the image ships (STYLE1 2026-12-18; D2: Ubuntu UI + Ubuntu Mono terminal, CMU Serif / Andada Pro for big titles only).
+# No Fedora package carries them. image/fetch_fonts.py downloads each URL at image build time and refuses a file whose
+# sha256 differs (pinned: google/fonts commit f8656d98, CTAN cm-unicode 0.7.0). Licences ship beside the fonts.
+# <sha256>  <path under /usr/share/fonts/skeuopear/>  <url>
+875d776e7f33c50b1d1b594791da0eba9865648f232f08bcba00bba9dfa01d96  ubuntu/Ubuntu-BoldItalic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-BoldItalic.ttf
+679b5c1e09cab3156bb8ef529735f9382bf31ca7ac737382ab959297f8d82ad4  ubuntu/Ubuntu-Bold.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-Bold.ttf
+4ab857e72f781a8967a6e4a9ac8858fbd6b3a9f9782db349d4b62b78ed02860b  ubuntu/Ubuntu-Italic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-Italic.ttf
+8fc50d6238be2076f602578d846c81a680f3c1ad58c372cc272b4dee6e68ff90  ubuntu/Ubuntu-LightItalic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-LightItalic.ttf
+a5d3ef89f219e90e1f22616adf2bd4a86c8ddd37aff58cd223482c44e3a92eef  ubuntu/Ubuntu-Light.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-Light.ttf
+54f65387b462fef9b4fb45f4e84344d5a9cfa660e281189e8d5e0ddcfccf5e8c  ubuntu/Ubuntu-MediumItalic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-MediumItalic.ttf
+3cd952b8b52581e48a8fa95b31c8829c2baa41b635042a69587d57f98092961e  ubuntu/Ubuntu-Medium.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-Medium.ttf
+3128df86a31805618436d0ae5651ba4285d0c9de0a39057d025f64ee33bceb64  ubuntu/Ubuntu-Regular.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/Ubuntu-Regular.ttf
+2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002  ubuntu/UFL.txt  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntu/UFL.txt
+bd255784bb87b5c41513a12a86f0f9cf061bce4e8256d3bfe7234611002e8f48  ubuntu-mono/UbuntuMono-BoldItalic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntumono/UbuntuMono-BoldItalic.ttf
+11f15c3a6bbd998a8695fdefb3475931c3789aa035d7546f2efe78e83b352f6b  ubuntu-mono/UbuntuMono-Bold.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntumono/UbuntuMono-Bold.ttf
+960b2bc286c2ff7d49073303858c65e1fc9013c17a971b61123b02c39454ef75  ubuntu-mono/UbuntuMono-Italic.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntumono/UbuntuMono-Italic.ttf
+b35dd9d2131d5d83a9b87fe9ad22c6288fa3d17688d43302c14da29812417d63  ubuntu-mono/UbuntuMono-Regular.ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntumono/UbuntuMono-Regular.ttf
+2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002  ubuntu-mono/UFL.txt  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ufl/ubuntumono/UFL.txt
+4f378349c5e7a6c0e6d93ff3cba92a2ecf2217407a0b633ab6ac807c80ab20a3  andada-pro/AndadaPro[wght].ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ofl/andadapro/AndadaPro%5Bwght%5D.ttf
+8544abeadeeda80d70201f444621678ede1aeb140a96d26cd7113bda771ef831  andada-pro/AndadaPro-Italic[wght].ttf  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ofl/andadapro/AndadaPro-Italic%5Bwght%5D.ttf
+34f84fc4cafb1090f253e429fcdd72e9adb059864edd5ba3ba19ff4f0586769e  andada-pro/OFL.txt  https://raw.githubusercontent.com/google/fonts/f8656d9819bfc7754f09a597410c58825a5efcfc/ofl/andadapro/OFL.txt
+5089693f81ed5b83435be7167bf2f93c2608ce92fb3a7e13f6be238a733c38f2  cmu-serif/cmunrm.otf  https://mirrors.ctan.org/fonts/cm-unicode/fonts/otf/cmunrm.otf
+e956d496776533b0ca1b6e1acaeac896b81b81b908667cbf49840048ed16bd0c  cmu-serif/cmunbx.otf  https://mirrors.ctan.org/fonts/cm-unicode/fonts/otf/cmunbx.otf
+fc38ce9ea06e49bda118a8be9f053791d043a547c248ae30c9e4fad956de3267  cmu-serif/cmunti.otf  https://mirrors.ctan.org/fonts/cm-unicode/fonts/otf/cmunti.otf
+690cc3c1511a98e79f5bde8a58868405160da1b7d99f3482324c6a915b496b02  cmu-serif/cmunbi.otf  https://mirrors.ctan.org/fonts/cm-unicode/fonts/otf/cmunbi.otf
+73273dffdefe2e5f1e138084d4a4b65b1c50df2ab0179f78484f31beefe30d84  cmu-serif/OFL.txt  https://mirrors.ctan.org/fonts/cm-unicode/doc/OFL.txt

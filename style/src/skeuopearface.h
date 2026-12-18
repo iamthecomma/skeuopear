@@ -43,7 +43,8 @@ void knob(QPainter *painter, const QRectF &rect, const State &state, bool presse
 // thin scroll thumb, no groove
 void scrollThumb(QPainter *painter, const QRectF &rect, bool hovered);
 // menu / popup panel and the highlighted menu row
-void menuPanel(QPainter *painter, const QRectF &rect, bool hasAlpha);
+// flatEdges: square corners there (a menu hanging from the top bar: flat top, SC1/decidido.2)
+void menuPanel(QPainter *painter, const QRectF &rect, bool hasAlpha, Qt::Edges flatEdges = {});
 void menuHighlight(QPainter *painter, const QRectF &rect);
 // group box / tab pane: black at groupbox.bg_alpha + 0.06, white edge at groupbox.edge_alpha (same as the Kvantum skin)
 void groupPanel(QPainter *painter, const QRectF &rect);

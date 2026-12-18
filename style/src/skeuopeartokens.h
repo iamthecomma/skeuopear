@@ -65,7 +65,7 @@ namespace Skeuopear::Tokens
     inline const QColor terminalBg = QColor(44, 44, 44, 255);
     inline const QColor terminalText = QColor(242, 242, 242, 255);
     inline const QColor terminalTab = QColor(58, 58, 58, 255);
-    inline const QColor terminalTabSelected = QColor(44, 44, 44, 255);
+    inline const QColor terminalTabSelected = QColor(124, 65, 21, 255);
     inline const QColor terminalTabDivider = QColor(38, 38, 38, 255);
     inline const QColor terminalTabTextDim = QColor(154, 154, 154, 255);
     inline constexpr qreal terminalPad = 10.0;
@@ -126,6 +126,11 @@ namespace Skeuopear::Tokens
     inline constexpr qreal dockEdgeAlpha = 0.35;
     inline constexpr qreal dockHighlightAlpha = 0.16;
     inline constexpr qreal dockAlpha = 0.55;
+    inline const QColor batteryLow = QColor(245, 166, 35, 255);
+    inline const QColor batteryCritical = QColor(255, 92, 80, 255);
+    inline const QColor batteryFill = QColor(90, 90, 90, 255);
+    inline constexpr qreal batteryLowAt = 20.0;
+    inline constexpr qreal batteryCriticalAt = 10.0;
     inline const QColor splashBg = QColor(29, 30, 33, 255);
     inline const QColor splashMark = QColor(238, 238, 238, 255);
     inline const QColor lockVeil = QColor(0, 0, 0, 255);

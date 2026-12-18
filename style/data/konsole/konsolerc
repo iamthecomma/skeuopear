@@ -1,10 +1,10 @@
 [Desktop Entry]
-DefaultProfile=Skeuopear.profile
+DefaultProfile=Skeuopear Musgo.profile
 
 [TabBar]
 ExpandTabWidth=true
 CloseTabOnMiddleMouseButton=true
-NewTabButton=false
+NewTabButton=true
 
 [MainWindow][Toolbar mainToolBar]
 Hidden=true

@@ -45,7 +45,7 @@ printf "\n\e[1mbold\e[0m normal \e[2mfaint\e[0m\n\n"; exec bash --norc
 DEMO
 printf "title: Server;; workdir: %s;; command: bash --norc\n" "$cfg/home" > "$cfg/tabs.txt"
 mkdir -p "$cfg/data/konsole"
-if [ "$style" = Skeuopear ]; then sed -i "/^\[General\]/a Command=bash $cfg/demo.sh" "$cfg/data/konsole/Skeuopear.profile"
+if [ "$style" = Skeuopear ]; then for p in "$cfg"/data/konsole/*.profile; do sed -i "/^\[General\]/a Command=bash $cfg/demo.sh" "$p"; done
 else printf '[General]\nName=Demo\nParent=FALLBACK/\nCommand=bash %s\n' "$cfg/demo.sh" > "$cfg/data/konsole/Demo.profile"
   printf '[Desktop Entry]\nDefaultProfile=Demo.profile\n' > "$cfg/config/konsolerc"; fi
 KONSOLE_ARGS="--hide-toolbars --hide-menubar -p LocalTabTitleFormat=Documents --tabs-from-file $cfg/tabs.txt"
