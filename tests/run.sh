@@ -8,7 +8,8 @@
 #         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
 #         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery B (tests/battery_bar.sh, R3G).
 #         · 9 wheel changes a value control only after a click (R3W) · 10 the image itself ships python3-pyside6 on
-#         its own Qt (R3Y) · 11 short stop timeouts for plasmalogin + plasmashell (FRZ2, BUGS P2-3 b).  Exit = number of failed checks.
+#         its own Qt (R3Y) · 11 short stop timeouts for plasmalogin + plasmashell (FRZ2, BUGS P2-3 b)
+#         · 12 an existing user's Folder View desktop: `skeuopear-shell on` switches it, icons drawn once (DUP1, BUGS P2-4).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -66,5 +67,9 @@ cat "$OUT/pyside6.txt"
 $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/stop_timeouts.sh > "$OUT/stop_timeouts.txt" 2>&1 \
   && note "ok  11 stop timeouts 5 s (plasmalogin.service, user plasma-plasmashell.service; drop-ins parse)" \
   || { note "FAIL 11 stop timeouts (stop_timeouts.txt)"; fails=$((fails+1)); }
+# 12 DUP1 (BUGS P2-4): an existing user's Folder View desktop + skeuopear-desktop = icons twice; the image's skeuopear-shell
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/desktop_switch.sh > "$OUT/desktop_switch.txt" 2>&1 \
+  && note "ok  12 Folder View desktop switched by skeuopear-shell on, desktop icons gated (desktop_switch.txt)" \
+  || { note "FAIL 12 Folder View desktop switch (desktop_switch.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails

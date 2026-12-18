@@ -1,12 +1,12 @@
 [Unit]
 Description=Skeuopear: desktop icons (Quick Look on Space)
 Documentation=file:///usr/bin/skeuopear-shell
-# only with the Skeuopear global theme AND a Skeuopear layout (a new user's, or switched on): skeuopear-shell docstring
+# only with the Skeuopear global theme AND a Skeuopear layout (a new user's, or switched on): skeuopear-shell docstring; never next to a Folder View desktop (BUGS P2-4)
 After=plasma-plasmashell.service
 PartOf=graphical-session.target
 
 [Service]
-ExecCondition=/usr/bin/skeuopear-shell active --wait 30
+ExecCondition=/usr/bin/skeuopear-shell active --desktop --wait 30
 ExecStart=/usr/bin/skeuopear-desktop
 Restart=on-failure
 RestartSec=2
