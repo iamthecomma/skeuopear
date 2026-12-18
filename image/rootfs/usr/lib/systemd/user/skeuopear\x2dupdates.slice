@@ -1,0 +1,18 @@
+# Skeuopear (UPD2, 2026-12-18): Discover, its update notifier and the updates they run work at low priority in every
+# account, so a software update never starves the desktop. Same values as the per-user "gentle-updates" slice tested on
+# the 2015 since 2026-11-11: weights only matter under contention (an idle Mac gives Discover everything; a busy one keeps
+# the foreground apps first). MemoryHigh sits above Discover's real working set (~1.2 GB with every backend), so it never
+# thrashes; it only stops a runaway from pushing the desktop into swap. The system side (rpm-ostreed, bootc,
+# flatpak-system-helper) is /usr/lib/systemd/system/skeuopear\x2dupdates.slice (UPD1).
+# Top-level in the user manager (sibling of app.slice and session.slice). Placement: drop-ins next to Plasma's own unit names (app-org.kde.discover@<id>.service / -<n>.scope, the notifier's
+# @autostart service): no KDE file is copied, a Plasma update keeps them applying.
+# Name: \x2d is an escaped dash. A plain "skeuopear-updates.slice" is NESTED by systemd (skeuopear.slice/skeuopear-updates.slice),
+# so its weights would only compete inside skeuopear.slice (weight 100, same as the session): the escape keeps it top-level.
+[Unit]
+Description=Software updates (Discover) at low priority
+Documentation=https://github.com/iamthecomma/skeuopear/tree/run2/image
+
+[Slice]
+CPUWeight=20
+IOWeight=20
+MemoryHigh=1800M
