@@ -11,5 +11,6 @@ shell/desktop
 shell/clock
 shell/delete-helper
 shell/keyremap
+shell/features
 kwin/effects/skeuopear_maximise
 kwin/effects/skeuopear_spaces

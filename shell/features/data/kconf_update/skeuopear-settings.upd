@@ -1,0 +1,6 @@
+# ONE settings file (FEAT1, 2026-12-18): once per account, the Dock side (macdockrc) and the experiments' switches (the
+# user's kwinrc) move into ~/.config/skeuopearrc, which Mac Features shows. Never overwrites a key the user already has.
+Version=6
+
+Id=skeuopear-settings-1
+Script=skeuopear-settings.sh,sh

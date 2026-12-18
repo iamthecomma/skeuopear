@@ -25,6 +25,11 @@ Item {
 
     width: dock.thickness
     height: dock.place * appear
+    // an app dragged in from elsewhere opens a gap before this place (Main.qml dropGap): slide one place along
+    transform: Translate {
+        y: item.dock.gapShift(item.index)
+        Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    }
     z: hover.containsMouse ? 2 : 1
 
     Component.onCompleted: {

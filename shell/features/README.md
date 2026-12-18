@@ -1,7 +1,29 @@
-# Features widget
+# Mac Features (FEAT1, 2026-12-18)
 
-Plasmoid holding the personal switches (battery, key swap, experiments). Switches are read live; defaults never toggle.
+`skeuopear-features` (menu/Launchpad: "Mac Features", `org.skeuopear.features.desktop`; also the Dock's own menu): every
+Skeuopear switch in one window, the approved layout C (pack R2-10 "formato": section list + page, "Back to Defaults"
+under the list). C++ Qt Widgets drawn by the Skeuopear style; the on/off switch is drawn here (no stock widget has one).
 
-Ladder rung: 2 (0 stock setting · 1 data read by a stock engine · 2 our plugin on a public API · 3 our own program).
+Ladder rung 3 (our own program) on public APIs only: it reads and writes `~/.config/skeuopearrc` through KConfig
+(`KConfig::Notify` + a file watch, so it shows changes made elsewhere live: Principle 6). Defaults: `/etc/xdg/skeuopearrc`
+(fragments `*/data/xdg/skeuopearrc`); Back to Defaults deletes the user's lines (`revertToDefault`), so an image update's
+new defaults apply.
 
-Status: empty — layout only (RUN 1 groundwork).
+| Section | Key in skeuopearrc | Who follows it (live) |
+|---|---|---|
+| Status | — (revision from `/usr/share/skeuopear/revision`) | FEAT2 adds the failure report, red dot, "Use the previous image" (`m_statusBody`) |
+| Keyboard | `[Keys] MacKeys` | skeuopear-keys daemon (file watch), style labels |
+| Scrolling | `[Scrolling] Momentum`, `Bounce`; `[Input] WheelNeedsFocus` | style / Qt Quick scroll (apps started after) |
+| Trackpad | `[Gestures] ThreeFingerOverview`, `PinchLaunchpad`, `SpacesRubberBand` | KWin script / skeuopear_spaces (each gesture) |
+| Windows | `[Frame] TopCornerRadius`, `BottomCornerRadius` (0–24, missing = recipe's 4); `[Motion] ReduceMotion` | frame plugin (~0.1 s); motion-sync via skeuopear-motion.path |
+| Dock | `[Dock] Position` = left\|right (never bottom) | macdock (KConfigWatcher; same key as its menu "Position on Screen") |
+| Experiments | `[Experiments] FoldClose`, `SheetDialogs` (off) | experiments-sync via skeuopear-motion.path → kwinrc [Plugins] + KWin D-Bus |
+
+ONE file: older keys move in once per account (`/usr/libexec/skeuopear/settings-migrate`, run by kconf_update
+`skeuopear-settings.upd` and by experiments-sync; marker `[Migration] Settings=1`): macdockrc `[General] edge`, the user's
+kwinrc `skeuopear_fold/liftEnabled`. Left out on purpose: the Dock's launchers/Launchpad arrangement (contents) and
+skeuopear-tilerrc (per-desktop state keyed by desktop ids). KinoTime backs up all of `~/.config`.
+
+Tests: CI check 14 (`tests/settings_migrate.sh`: kconf_update with old rc files, every section renders offscreen);
+nested `shell/tests/nested/go.sh shell/tests/nested/steps/feat1.sh OUT` (clicks every switch, Dock side live, Dock menu,
+drop gap; `SKEUOPEAR_FEATURES_DUMP=1` prints control positions).

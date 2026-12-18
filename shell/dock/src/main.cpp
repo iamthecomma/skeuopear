@@ -3,6 +3,8 @@
 // Wayland protocols (windowtracker), the app places (dockmodel), Downloads + Trash (folderwatch), drawn in QML.
 #include <KConfig>
 #include <KConfigGroup>
+#include <KConfigWatcher>
+#include <KSharedConfig>
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QQmlContext>
@@ -50,7 +52,7 @@ int main(int argc, char **argv)
     args.addVersionOption();
     QCommandLineOption skinOpt(QStringLiteral("skin"), QStringLiteral("skeuopear (default), pearluminium, or an installed skin folder's name (skinoverlay.h)"), QStringLiteral("skin"));
     args.addOption(skinOpt);
-    QCommandLineOption edgeOpt(QStringLiteral("edge"), QStringLiteral("left (default), right or bottom; else macdockrc [General] edge"),
+    QCommandLineOption edgeOpt(QStringLiteral("edge"), QStringLiteral("left, right or bottom (tests); else skeuopearrc [Dock] Position (left|right, live)"),
                                QStringLiteral("edge"));
     args.addOption(edgeOpt);
     args.process(app);
@@ -63,8 +65,15 @@ int main(int argc, char **argv)
 
     WindowTracker tracker;
     QString edge = args.value(edgeOpt);
-    if (edge.isEmpty()) edge = KConfig(QStringLiteral("macdockrc")).group(QStringLiteral("General")).readEntry("edge", QStringLiteral("left"));
+    const bool edgeFromConfig = edge.isEmpty();
+    if (edgeFromConfig) edge = DockWindow::configuredEdge();
     DockWindow window(Thickness, Width, edge);
+    // live (Principle 6): Mac Features and the Dock's own menu write skeuopearrc [Dock] Position with Notify
+    KConfigWatcher::Ptr settings = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("skeuopearrc")));
+    if (edgeFromConfig)
+        QObject::connect(settings.data(), &KConfigWatcher::configChanged, &window, [&window](const KConfigGroup &g) {
+            if (g.name() == QLatin1String("Dock")) window.setEdge(DockWindow::configuredEdge());
+        });
     DockModel model(&tracker, &window);
     FolderWatch downloads, trash;
     downloads.setProperty("limit", 30);

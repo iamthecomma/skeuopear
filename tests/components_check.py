@@ -27,6 +27,9 @@ need = {
     "clock update script": "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js",
     "gtk4 assets unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-gtk4-assets.path",
     "reduce motion sync": "/usr/libexec/skeuopear/motion-sync",
+    "experiments sync": "/usr/libexec/skeuopear/experiments-sync",
+    "settings migrate": "/usr/libexec/skeuopear/settings-migrate",
+    "mac features": "/usr/bin/skeuopear-features",
     "reduce motion unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-motion.path",
 }
 for what, path in need.items():
