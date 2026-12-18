@@ -6,7 +6,7 @@
 #         4 nested KWin (starts, decoration = ours, Skeuopear effects/scripts load, screenshot) · 5 C++ components load
 #         on the image's Qt · 6 GTK 3 + GTK 4 title-bar button images for a fresh user · 7 nested shell: a fresh user's
 #         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
-#         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery B (tests/battery_bar.sh, R3G).
+#         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery: battery B reverted, stock tray battery + existing-account update script (tests/battery_bar.sh).
 #         · 9 wheel changes a value control only after a click (R3W) · 10 the image itself ships python3-pyside6 on
 #         its own Qt (R3Y) · 11 short stop timeouts for plasmalogin + plasmashell (FRZ2, BUGS P2-3 b)
 #         · 12 an existing user's Folder View desktop: `skeuopear-shell on` switches it, icons drawn once (DUP1, BUGS P2-4).  Exit = number of failed checks.
@@ -50,8 +50,8 @@ run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/shell; 
   && note "ok   7 nested shell (fresh user's first desktop)" || { note "FAIL 7 nested shell (shell/, shell.txt)"; fails=$((fails+1)); }
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/battery; chown skeutest /out/battery; \
   timeout -k 10 300 runuser -u skeutest -- env $U /repo/tests/battery_bar.sh / /out/battery" > "$OUT/battery.txt" 2>&1 \
-  && note "ok   8 top-bar battery B (layout, fake states, hidden with no battery, click opens the stock popup)" \
-  || { note "FAIL 8 top-bar battery B (battery/, battery.txt)"; fails=$((fails+1)); }
+  && note "ok   8 top-bar battery B reverted (no widget, stock battery shown, update script)" \
+  || { note "FAIL 8 top-bar battery B revert (battery/, battery.txt)"; fails=$((fails+1)); }
 # 9 R3W: the wheel changes a slider/spin box/combo box only after a click (Qt Widgets, Qt Quick style, Plasma components, GTK 3)
 run bash -c "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/wheel; chown skeutest /out/wheel; \
   timeout -k 10 300 runuser -u skeutest -- env $U python3 /repo/tests/wheel_focus.py --json /out/wheel/wheel_focus.json \

@@ -40,8 +40,8 @@ ID = NAME = "Skeuopear"
 # icons (R2N): the 339 approved drawings + our own top-bar glyph, vendored (vendor/picks, vendor/glyphs) and art-checked,
 # after tray_placeholders (same icons/<id> folder: approved drawings win, the grey placeholders stay for the rest);
 # icon_raster renders every scalable icon to PNG 16-256 px, 1x and @2x; Breeze dark stays the only fallback (Inherits);
-# battery_bar (R3G): the top-bar battery plasmoid org.skeuopear.battery, drawn by the same code as the battery-* icons
-IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "battery_bar", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
+# battery_bar (R3G) is no longer built: battery B reverted (user 2026-12-18), the tray's stock battery shows our icons
+IMAGE_PARTS = ["colors", "plasma", "tray_placeholders", "cursors", "sounds", "wallpaper", "icons", "icon_raster", "lnf"]
 NOT_YET = {   # part -> what it still needs before it can run in public CI
     "aurorae": "replaced by frame/", "kvantum": "replaced by style/",
 }
@@ -87,6 +87,10 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     made.append("skeuopear/sidebar-places.json")
     # battery B undo (R1C12): per account, run in the user's Plasma session (plasma/README.md)
     put(ROOT / "plasma/battery-b-undo.sh", "skeuopear/battery-b-undo.sh")
+    # ...and the same undo once for every EXISTING account (user 2026-12-18: revert battery B): a Plasma update script,
+    # run by plasmashell once per account at its next start (plasmashellrc [Updates] performed)
+    put(ROOT / "plasma/updates/skeuopear-battery-b-undo.js",
+        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js")
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:
