@@ -22,6 +22,7 @@ find_package(KF6 6.0 REQUIRED COMPONENTS Service KIO)
 
 ecm_add_qml_module(skeuopearclockplugin URI "org.skeuopear.clock.private" GENERATE_PLUGIN_SOURCE)
 target_sources(skeuopearclockplugin PRIVATE src/agendaclient.cpp src/agendaclient.h)
+target_include_directories(skeuopearclockplugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(skeuopearclockplugin PRIVATE Qt6::Qml Qt6::DBus KF6::Service KF6::KIOGui)
 ecm_finalize_qml_module(skeuopearclockplugin DESTINATION ${KDE_INSTALL_QMLDIR})
 

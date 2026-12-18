@@ -77,11 +77,22 @@ Item {
         return Qt.locale().toString(d, "ddd") + " " + timeText(d)
     }
 
-    // grid: 6 weeks from the week holding the 1st (first weekday = the locale's)
+    // width of the time column: the widest time this locale writes
+    TextMetrics { id: timeMetrics; font.pixelSize: 12; text: use12h ? "10:00 AM" : "00:00" }
+    TextMetrics { id: allDayMetrics; font.pixelSize: 12; text: i18n("all-day") }
+    readonly property real timeW: Math.ceil(Math.max(timeMetrics.advanceWidth, allDayMetrics.advanceWidth)) + 2
+
+    // grid: 5 or 6 weeks from the week holding the 1st (first weekday = the locale's)
     readonly property date gridStart: {
         var first = new Date(shown.getFullYear(), shown.getMonth(), 1)
         var back = (first.getDay() - Qt.locale().firstDayOfWeek + 7) % 7
         return addDays(first, -back)
+    }
+    readonly property int weeks: {
+        var first = new Date(shown.getFullYear(), shown.getMonth(), 1)
+        var back = (first.getDay() - Qt.locale().firstDayOfWeek + 7) % 7
+        var days = new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate()
+        return Math.ceil((back + days) / 7)
     }
 
     // one call covers the grid, the 7 listed days and the next appointment
@@ -99,15 +110,15 @@ Item {
     onSelectedChanged: reload()
     Component.onCompleted: { agenda.refresh(); reload() }
     onExpandedChanged: {
-        if (!expanded) return
-        shown = new Date(now.getFullYear(), now.getMonth(), 1)
+        if (!expanded || isNaN(today.getTime())) return
+        shown = new Date(today.getFullYear(), today.getMonth(), 1)
         selected = today
         agenda.refresh()
         reload()
         field.forceActiveFocus()
     }
     // a new day while the popup sits open (or closed): keep "today" right
-    onTodayChanged: if (!expanded) { selected = today; shown = new Date(today.getFullYear(), today.getMonth(), 1) }
+    onTodayChanged: if (!expanded && !isNaN(today.getTime())) { selected = today; shown = new Date(today.getFullYear(), today.getMonth(), 1) }
 
     // rows by day
     readonly property var byDay: {
@@ -242,7 +253,7 @@ Item {
             readonly property real cellW: (popupW - 2 * pad) / 7
             readonly property real cellH: showBanner ? 27 : 30
             Repeater {
-                model: 42
+                model: weeks * 7
                 Item {
                     id: cell
                     readonly property date day: addDays(gridStart, index)
@@ -303,22 +314,28 @@ Item {
 
         // next appointment
         RowLayout {
+            id: nextRow
             visible: nextEvent !== null
             Layout.fillWidth: true
             Layout.leftMargin: pad; Layout.rightMargin: pad; Layout.topMargin: 9
             spacing: 6
             Rectangle { width: 8; height: 8; radius: 4; color: nextEvent ? nextEvent.row.color : "transparent" }
-            PC3.Label {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 30
+            PC3.Label {                        // the title gives way first; the time always shows
+                id: nextTitle
+                Layout.maximumWidth: Math.max(30, popupW - 2 * pad - 8 - nextTime.implicitWidth - nextIn.implicitWidth - 4 * 6)
                 elide: Text.ElideRight
-                textFormat: Text.StyledText
-                text: nextEvent ? "<b>" + escape(nextEvent.row.title) + "</b>&nbsp;&nbsp;<font color='" + dim + "'>"
-                                  + (key(nextEvent.at) === key(today) ? "" : Qt.locale().toString(nextEvent.at, "ddd") + " ")
-                                  + timeText(nextEvent.at) + "</font>" : ""
-                font.pixelSize: 13
+                text: nextEvent ? nextEvent.row.title : ""
+                font.pixelSize: 13; font.weight: Font.Bold
             }
             PC3.Label {
+                id: nextTime
+                text: nextEvent ? (key(nextEvent.at) === key(today) ? "" : Qt.locale().toString(nextEvent.at, "ddd") + " ")
+                                  + timeText(nextEvent.at) : ""
+                font.pixelSize: 12; color: dim
+            }
+            Item { Layout.fillWidth: true }
+            PC3.Label {
+                id: nextIn
                 text: nextEvent ? untilText(nextEvent.at) : ""
                 color: link; font.weight: Font.Bold; font.pixelSize: 13
             }
@@ -356,7 +373,7 @@ Item {
                         // nothing that day
                         PC3.Label {
                             visible: li.it.type === "free"
-                            x: pad + timeCol.width + 18; anchors.verticalCenter: parent.verticalCenter
+                            x: pad + timeW + 18; anchors.verticalCenter: parent.verticalCenter
                             text: li.it.text || ""
                             font.pixelSize: 12; color: dim
                         }
@@ -367,7 +384,7 @@ Item {
                             opacity: li.past ? 0.5 : 1
                             PC3.Label {
                                 id: tl
-                                x: pad; width: timeCol.width
+                                x: pad + 2; width: timeW
                                 anchors.verticalCenter: parent.verticalCenter
                                 horizontalAlignment: Text.AlignRight
                                 text: li.it.type !== "row" ? "" : (li.it.row.all_day ? i18n("all-day") : timeText(li.it.at))
@@ -401,7 +418,7 @@ Item {
                             PC3.Label {
                                 id: rings
                                 visible: li.it.type === "row" && li.it.row.rings && li.it.row.rings.length > 1
-                                anchors.right: parent.right; anchors.rightMargin: pad
+                                anchors.right: parent.right; anchors.rightMargin: pad + 4
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: visible ? li.it.row.rings.map(ringText).join(" · ") : ""
                                 font.pixelSize: 11; color: dim
@@ -459,7 +476,6 @@ Item {
         }
     }
 
-    function escape(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     function statusTime(s) { var d = parse(s); return d ? timeText(d) : "" }
     function bannerTitle() {
         var r = status.reason || ""
@@ -470,7 +486,8 @@ Item {
         return i18n("Can't read the phone's copy")
     }
     function bannerText() {
-        if (st === "absent") return i18n("The Assistente app isn't installed on this computer")
+        if (st === "absent") return agenda.appInstalled ? i18n("Its calendar link isn't set up yet")
+                                                        : i18n("Assistente isn't installed here")
         if (st === "offline") return i18n("Showing what the phone sent at %1", statusTime(status.synced))
         var r = status.reason || ""
         if (r === "nokey") return i18n("Add it in Assistente › Chave da ponte…")
