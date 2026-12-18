@@ -175,7 +175,7 @@ class Zoom {
             { type: Effect.ShaderUniform, fragmentShader: s.id, uniform: "progress", from: 0.0, to: 1.0, curve: curve }
         ];
         // Reduce Motion, entering full screen: the window fades in while the others fade out (a cross-fade, no cut)
-        if (reduce && fsNow && !wasFs) animations.push({ type: Effect.Opacity, from: 0.0, to: 1.0, curve: QEasingCurve.InOutSine });
+        if (reduce && fsNow && !wasFs) animations.push({ type: Effect.Opacity, from: 0.0, to: 1.0, curve: QEasingCurve.OutCubic });
         w.zoomAnim = animate({ window: w, duration: dur, animations: animations });
     }
 

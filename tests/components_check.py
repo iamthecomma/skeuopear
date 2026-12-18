@@ -26,6 +26,8 @@ need = {
     "clock applet": "/usr/share/plasma/plasmoids/org.skeuopear.clock/metadata.json",
     "clock update script": "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js",
     "gtk4 assets unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-gtk4-assets.path",
+    "reduce motion sync": "/usr/libexec/skeuopear/motion-sync",
+    "reduce motion unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-motion.path",
 }
 for what, path in need.items():
     hits = glob.glob(path)
