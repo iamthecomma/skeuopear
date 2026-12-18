@@ -3,6 +3,12 @@
 # KWin windowAdded of the popup (its first committed frame). Scroll = plasmashell Qt Quick render-loop frame log while
 # fakescroll.py replays a 125 Hz touchpad flick. N opens per target (first = cold, Loader/first creation).
 N=${PERF_N:-6}; FT="python3 $REPO/tests/tools/faketype.py"; FS="python3 $REPO/tests/tools/fakescroll.py"
+# PERF_NOBLUR=1: the theme with plasmarc [BlurBehindEffect]/[ContrastEffect] enabled=false, overlaid via XDG_DATA_HOME
+if [ -n "${PERF_NOBLUR:-}" ]; then
+  mkdir -p "$XDG_DATA_HOME/plasma/desktoptheme"; cp -r /usr/share/plasma/desktoptheme/Skeuopear "$XDG_DATA_HOME/plasma/desktoptheme/"
+  sed -i '/^\[ContrastEffect\]/,/^\[/ s/^enabled=true/enabled=false/; /^\[BlurBehindEffect\]/,$ s/^enabled=true/enabled=false/' \
+    "$XDG_DATA_HOME/plasma/desktoptheme/Skeuopear/plasmarc"; cat "$XDG_DATA_HOME/plasma/desktoptheme/Skeuopear/plasmarc" >> "$OUT/steps.log"
+fi
 cat > "$OUT/watch.js" <<'JS'
 function d(w){return w.resourceClass+" | "+w.caption+" | "+Math.round(w.x)+" "+Math.round(w.y)+" "+Math.round(w.width)+" "+Math.round(w.height);}
 workspace.windowAdded.connect(function(w){print("PERF2-ADD "+Date.now()+" "+d(w));});
@@ -31,21 +37,28 @@ open_close() {  # name action
     [ "$n" = 1 ] && shot "02-$1"
     inv "$2"; sleep 1.2
   done; }
-grep -o "activate widget [0-9]*" "$OUT/shortcuts.txt" | sort -u > "$OUT/acts.txt"
-while read -r name id; do
-  case "$name" in org.kde.plasma.panelspacer) continue;; esac
-  open_close "${name##*.}" "activate widget $id"
-done < <(sed -n 's/^\(org[^ ]*\) id=\([0-9]*\)$/\1 \2/p' "$OUT/bar.txt")
+FC="python3 $REPO/tests/tools/fakeclick.py"
+# click targets (logical px, 1463 wide bar, 26 high; read off 01-bar at 2560 px): Kickoff, battery, network, volume,
+# notifications, tray arrow, clock. PERF2-TRIG = button release (the applet expands on release).
+click_open() {  # name x
+  for n in $(seq "$N"); do
+    t=$(FAKECLICK_STAMP=1 $FC "$2" 13 | sed -n 's/fakeclick-release //p'); echo "PERF2-TRIG $t $1 $n" >> "$OUT/steps.log"; sleep 1.6
+    [ "$n" = 1 ] && shot "02-$1"
+    $FC "$2" 13 >/dev/null; sleep 1.2
+  done; }
+for tgt in kickoff:22 battery:1151 network:1181 volume:1208 notifications:1240 tray:1362 clock:1413; do
+  click_open "${tgt%%:*}" "${tgt##*:}"
+done
 # ---- scroll: Kickoff search results (list) after typing "e", then the same after typing "s"
 kid=$(sed -n 's/^org.kde.plasma.kickoff id=//p' "$OUT/bar.txt")
 for q in e s; do
-  inv "activate widget $kid"; sleep 1.5; $FT "$q" >> "$OUT/steps.log" 2>&1; sleep 1.5; shot "03-search-$q"
+  $FC 22 13 >/dev/null; sleep 1.5; $FT "$q" >> "$OUT/steps.log" 2>&1; sleep 1.5; shot "03-search-$q"
   g=$(grep -a "PERF2-ADD" "$KWIN_LOG" | grep -i plasmashell | tail -1 | awk '{print $(NF-3), $(NF-2), $(NF-1), $NF}')
   read -r px py pw ph <<<"$g"; sx=$((px + pw * 6 / 10)); sy=$((py + ph / 2))
   for r in 1 2 3 4 5; do
     $FS "$sx" "$sy" 60 12 8 | sed "s/^/SCROLL-$q-$r-down /" >> "$OUT/steps.log"; sleep 1.2
     $FS "$sx" "$sy" 60 -12 8 | sed "s/^/SCROLL-$q-$r-up /" >> "$OUT/steps.log"; sleep 1.2
   done
-  $FT ESC >> "$OUT/steps.log" 2>&1; sleep 0.5; inv "activate widget $kid"; sleep 1
+  $FT ESC >> "$OUT/steps.log" 2>&1; sleep 1
 done
 gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects loadedEffects >> "$OUT/steps.log" 2>&1

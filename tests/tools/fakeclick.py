@@ -67,6 +67,7 @@ for n in range(2 if double else 1):
     send(fake, 2, u32(BTN_LEFT) + u32(1)); roundtrip()    # button pressed
     time.sleep(0.08)
     send(fake, 2, u32(BTN_LEFT) + u32(0)); roundtrip()    # released
+    if os.environ.get("FAKECLICK_STAMP"): print(f"fakeclick-release {int(time.time() * 1000)}", flush=True)   # PERF2
     if double and n == 0: time.sleep(0.12)
 if alt:
     time.sleep(0.1); send(fake, 10, u32(KEY_LEFTALT) + u32(0)); roundtrip()
