@@ -5,6 +5,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KIO/ApplicationLauncherJob>
+#include <KService>
 #include <KSharedConfig>
 #include <QAction>
 #include <QActionGroup>
@@ -665,6 +666,34 @@ bool DockModel::canDrop(int row) const
 {
     const DockEntry *e = m_entries.value(row);
     return e && e->service && !isLaunchpad(e);
+}
+
+void DockModel::showDockMenu(int x, int y)
+{
+    auto *menu = new QMenu;
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    QMenu *pos = menu->addMenu(tr("Position on Screen"));
+    auto *group = new QActionGroup(menu);
+    // never Bottom (user 2026-12-18); the same key Mac Features shows, so both stay in step
+    const QString now = m_dockWindow->edge();
+    for (const auto &[edge, label] : {std::pair{QStringLiteral("left"), tr("Left")}, std::pair{QStringLiteral("right"), tr("Right")}}) {
+        QAction *a = pos->addAction(label);
+        a->setCheckable(true);
+        a->setChecked(now == edge);
+        group->addAction(a);
+        connect(a, &QAction::triggered, this, [this, edge] {
+            DockWindow::writeConfiguredEdge(edge);
+            m_dockWindow->setEdge(edge);
+        });
+    }
+    pos->setEnabled(now != QLatin1String("bottom"));
+    menu->addSeparator();
+    if (KService::Ptr features = KService::serviceByDesktopName(QStringLiteral("org.skeuopear.features")))
+        menu->addAction(tr("Mac Features…"), this, [features] {
+            auto *job = new KIO::ApplicationLauncherJob(features);
+            job->start();
+        });
+    m_dockWindow->popupMenu(menu, QPoint(x, y));
 }
 
 void DockModel::showMenu(int row, int x, int y)

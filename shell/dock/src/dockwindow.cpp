@@ -2,6 +2,8 @@
 
 #include <KConfig>
 #include <KConfigGroup>
+#include <KSharedConfig>
+#include <QDebug>
 #include <LayerShellQt/Window>
 #include <QGuiApplication>
 #include <QMenu>
@@ -29,16 +31,49 @@ DockWindow::DockWindow(int thickness, int width, const QString &edge)
     auto *layer = LayerShellQt::Window::get(this);
     layer->setScope(QStringLiteral("dock"));
     layer->setLayer(LayerShellQt::Window::LayerTop);
-    using LW = LayerShellQt::Window;
-    if (bottom)
-        layer->setAnchors(LW::Anchors(LW::AnchorBottom | LW::AnchorLeft | LW::AnchorRight));
-    else
-        layer->setAnchors(LW::Anchors((m_edge == QLatin1String("right") ? LW::AnchorRight : LW::AnchorLeft) | LW::AnchorTop
-                                      | LW::AnchorBottom));
+    applyAnchors();
     layer->setExclusiveZone(thickness);
     layer->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
     layer->setActivateOnShow(false);
     layer->setDesiredSize(bottom ? QSize(0, width) : QSize(width, 0));
+}
+
+void DockWindow::applyAnchors()
+{
+    using LW = LayerShellQt::Window;
+    auto *layer = LW::get(this);
+    if (m_edge == QLatin1String("bottom"))
+        layer->setAnchors(LW::Anchors(LW::AnchorBottom | LW::AnchorLeft | LW::AnchorRight));
+    else
+        layer->setAnchors(LW::Anchors((m_edge == QLatin1String("right") ? LW::AnchorRight : LW::AnchorLeft) | LW::AnchorTop
+                                      | LW::AnchorBottom));
+}
+
+void DockWindow::setEdge(const QString &edge)
+{
+    const QString e = edge == QLatin1String("right") ? edge : QStringLiteral("left");
+    if (e == m_edge || m_edge == QLatin1String("bottom")) return;
+    m_edge = e;
+    applyAnchors(); // layer-shell-qt sends set_anchor + commit on a shown surface; same size on both sides
+    qInfo().noquote() << "macdock: Dock moved to the" << m_edge << "edge";
+    Q_EMIT edgeChanged();
+}
+
+QString DockWindow::configuredEdge()
+{
+    const KConfigGroup dock = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"))->group(QStringLiteral("Dock"));
+    QString e = dock.readEntry("Position", QString());
+    // not migrated yet (kconf_update skeuopear-settings runs at the next login): the old key, read once more
+    if (e.isEmpty()) e = KConfig(QStringLiteral("macdockrc")).group(QStringLiteral("General")).readEntry("edge", QString());
+    return e == QLatin1String("right") ? e : QStringLiteral("left");
+}
+
+void DockWindow::writeConfiguredEdge(const QString &edge)
+{
+    KSharedConfig::Ptr rc = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"));
+    KConfigGroup g = rc->group(QStringLiteral("Dock"));
+    g.writeEntry("Position", edge == QLatin1String("right") ? edge : QStringLiteral("left"), KConfig::Notify);
+    rc->sync();
 }
 
 int DockWindow::readMenuBarHeight()
