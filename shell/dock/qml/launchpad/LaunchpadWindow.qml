@@ -32,6 +32,11 @@ import "layout.js" as Layout
 Window {
     id: window
 
+    // Every Behavior here, in FolderPanel and in TileArt is `enabled: window.visible && …`: an Animator (Opacity/X/Y/
+    // Scale…) started while this window is hidden never finishes (its render thread draws nothing), and a running
+    // animation keeps the app's animation driver ticking, so the visible Dock re-rendered every frame forever (~47/s,
+    // ~15 % of the 2015's GPU, DOCK1 2026-12-18, Qt 6.12). Keep the guard on any new Behavior/Animator here.
+
     // the apps and their arrangement (the old widget's main.qml), fed by the Dock program (`host`)
     readonly property LaunchpadState launchpad: LaunchpadState { window: window }
 
