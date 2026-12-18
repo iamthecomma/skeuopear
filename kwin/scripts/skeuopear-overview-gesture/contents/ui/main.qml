@@ -81,6 +81,7 @@ Item {
     }
 
     SwipeGestureHandler {
+        id: upHandler
         direction: SwipeGestureHandler.Up; fingerCount: 3
         deviceType: SwipeGestureHandler.Touchpad
         onProgressChanged: root.upSeen = progress
@@ -88,6 +89,7 @@ Item {
         onCancelled: { const s = root.upSeen; root.upSeen = 0; root.up(s); }
     }
     SwipeGestureHandler {
+        id: downHandler
         direction: SwipeGestureHandler.Down; fingerCount: 3
         deviceType: SwipeGestureHandler.Touchpad
         onProgressChanged: root.downSeen = progress
