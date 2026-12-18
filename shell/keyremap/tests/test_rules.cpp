@@ -13,6 +13,7 @@
 #include <linux/input-event-codes.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <set>
 #include <sstream>
@@ -299,6 +300,12 @@ int main()
     {
         // KEYS1: the label file the widget style reads (menus show what is pressed, per app).
         const std::string l = skk::labelRules(*rules);
+        if (const char* out = std::getenv("SKK_LABELS_OUT")) {  // fixture for style/tests/mackeys
+            if (FILE* f = std::fopen(out, "w")) {
+                std::fputs((l + "P\t1\n").c_str(), f);
+                std::fclose(f);
+            }
+        }
         auto has = [&](const std::string& line) { return l.find(line + "\n") != std::string::npos; };
         report("labels: default block first, cmdAs Ctrl", l.find("\nA\t*\tCtrl\n") != std::string::npos
                && l.find("\nA\t*\t") < l.find("\nA\torg.kde.konsole"), "  got:\n" + l);
