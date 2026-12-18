@@ -67,6 +67,14 @@ public Q_SLOTS:
     // app = desktop id (org.kde.ark), its .desktop name, path or file URL; returns whether the app is in the Dock after it
     Q_SCRIPTABLE bool keepInDock(const QString &app, bool keep);
     Q_SCRIPTABLE bool isInDock(const QString &app);
+    // Launchpad follows a gesture (LPAD1: the thumb+3 pinch, KWin script skeuopear-overview-gesture), as on the Mac:
+    //   SetProgress(0..1) while the fingers move = how far the gesture went towards its goal: opening when Launchpad is
+    //   closed, closing when it is open (the first call of a gesture decides); Commit() on a release that went far enough
+    //   (it opens/closes), Cancel() on one that did not (back to where it was). The rest of the animation plays from there.
+    //   gdbus call --session -d org.skeuopear.macdock -o /Launchpad -m org.skeuopear.macdock.Launchpad.SetProgress 0.5
+    Q_SCRIPTABLE void SetProgress(double progress);
+    Q_SCRIPTABLE void Commit();
+    Q_SCRIPTABLE void Cancel();
 
 Q_SIGNALS:
     void appsChanged();
@@ -76,6 +84,8 @@ Q_SIGNALS:
     void menuChosen(int index);
     void menuClosed();
     void toggleRequested();
+    void progressRequested(double amount);
+    void gestureEnded(bool commit);
 
 private:
     void collect();
