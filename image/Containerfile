@@ -15,7 +15,8 @@ ARG BASE=quay.io/fedora-ostree-desktops/kinoite:45
 # 1. C++ components (image/components.txt, deps image/build-deps.txt) + theme data and system defaults
 #    (generators/image_build.py: tokens + vendored approved picks -> colours, Plasma style, pointers, sounds, wallpaper,
 #    icons (SVG + PNG 16-256 px @1x/@2x; test_icon_raster first: this ImageMagick must keep SVG filters), global theme
-#    with the new-user layout; every repo data file -> /usr/share and /etc/xdg; see its docstring).
+#    with the new-user layout; every repo data file -> /usr/share and /etc/xdg; see its docstring). Fonts with no Fedora
+#    package (Ubuntu, Ubuntu Mono, CMU Serif, Andada Pro): image/fetch_fonts.py, sha256-pinned in style/data/fonts/fonts.lock.
 #    Generator deps (image/generator-deps.txt) are installed only after the C++ build: they may pull a newer Qt.
 FROM ${BASE} AS build
 COPY . /src/
@@ -61,6 +62,7 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
     dnf5 -y install --setopt=install_weak_deps=False $(grep -v '^\s*#' /src/image/generator-deps.txt | xargs); \
     python3 -I /src/generators/theme/test_icon_raster.py; \
     QT_QPA_PLATFORM=offscreen ICON_RASTER_JOBS=$(nproc) python3 -I /src/generators/image_build.py --out /out > /out.json; \
+    python3 -I /src/image/fetch_fonts.py --out /out; \
     cp -a /src/image/rootfs/. /out/
 
 # 2. The image.
