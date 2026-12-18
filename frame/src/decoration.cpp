@@ -61,11 +61,9 @@ void Decoration::pickRecipe()
 
 std::array<Corner, 4> Decoration::corners() const
 {
-    auto c = m_recipe->corners;
-    if (window()->isMaximized())
-        for (auto &k : c)
-            k.r = 0;
-    return c;
+    // BUGW2 (user live comment L3 2026-12-18: "windows when maximized need to keep the rounded corners, they look
+    // ugly as hell sharp"): a maximised window keeps its recipe's corners, like a zoomed Mac window.
+    return m_recipe->corners;
 }
 
 bool Decoration::init()

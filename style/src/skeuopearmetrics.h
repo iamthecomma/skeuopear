@@ -112,6 +112,8 @@ struct Metrics {
     static constexpr int ToolBar_ItemMargin = 6;
     static constexpr int ToolBar_ItemSpacing = 0;
     static constexpr int ToolBar_SeparatorVerticalMargin = 2;
+    // BUGW2 L6: air under a window toolbar's buttons, on top of the item margin and the face's emboss row
+    static constexpr int ToolBar_FootAir = 4;
 
     // progressbars
     static constexpr int ProgressBar_BusyIndicatorSize = 14;
