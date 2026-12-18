@@ -14,7 +14,7 @@
     Motion follows the shared animation standard (Motion.qml) and the Mojave recording (v1 2:11-2:39):
     pages sweep 240-320 ms (a cubic that starts at the fingers' speed), a folder zooms out of its icon
     260 ms in / 230 ms out (FolderPanel.qml), opening and closing have their own curves (see the stage's
-    transitions): ~270 ms. Everything that moves is a render-thread animator (Opacity/Scale/X/Y/Rotation):
+    transitions): ~250-270 ms (icons fade in from 115 %, D4 A). Everything that moves is a render-thread animator (Opacity/Scale/X/Y/Rotation):
     no layout and no GUI-thread work per frame except the pointer's own position while dragging.
 
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -43,7 +43,7 @@ Window {
     color: "transparent"
 
     // ---- skin ----
-    // pack D5: no table or felt scene; the icons fly out of the Dock's Launchpad icon. A skin folder may bring its own
+    // pack D5: no table or felt scene; the icons fade in from slightly larger (D4 A, user 2026-12-18). A skin folder may bring its own
     // close box and folder band (src/skinoverlay.h "art"); without them both are drawn here.
     readonly property string closeBoxArt: host.art("closeBox")
     readonly property string bandTexture: host.art("folderBand")
@@ -988,28 +988,23 @@ Window {
             width: parent.width
             height: parent.height
             opacity: stage.shown ? 1 : window.idleOpacity
-            // pack D4 B (kept by D5): the icons fly out of the Dock's Launchpad icon and back into it. One scale about
-            // that point, done as a centre scale + a move that follows it exactly (scale s about P = scale about
-            // the centre C, then move (1 - s)(P - C)): three render-thread Animators on the same curve stay in step.
-            readonly property real flyStart: 0.04   // not "flyScale": that id is the drop animation (resolved first: NaN scale, no tiles)
-            readonly property real flyPX: shared.launchpadX >= 0 ? shared.launchpadX : width / 2
-            readonly property real flyPY: shared.launchpadY >= 0 ? shared.launchpadY : height
-            readonly property bool flown: !stage.shown
-            scale: flown ? content.flyStart : 1
-            x: flown ? (1 - content.flyStart) * (flyPX - width / 2) : 0
-            y: flown ? (1 - content.flyStart) * (flyPY - height / 2) : 0
-            readonly property int flyDuration: stage.shown ? 330 : 260      // Mac timing x0.8 (Esboços D4)
-            readonly property int flyEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
+            // pack D4 A, the fade he picked (user 2026-12-18 04:54, overrides D4 B "fly out of the Dock icon"): the
+            // icons fade in while settling from slightly larger, as on the Mac (Atelier mac-launchpad: 115 % -> 100 %,
+            // 250 ms OutCubic); closing plays it back. Scale about the centre: no move, so only two render-thread
+            // Animators (opacity, scale) on the same duration.
+            readonly property real fadeFrom: 1.15   // not "flyScale": that id is the drop animation
+            scale: stage.shown ? 1 : content.fadeFrom
+            readonly property int fadeDuration: 250
+            readonly property int fadeEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
                 enabled: window.visible && (!stage.still)
-                OpacityAnimator { duration: stage.shown ? 160 : 200; easing.type: stage.shown ? Easing.OutQuad : Easing.InQuad }
+                // closing: the icons fade out with the backdrop (190 ms InQuad), so they never hang over a sharp desktop
+                OpacityAnimator { duration: stage.shown ? content.fadeDuration : 190; easing.type: stage.shown ? Easing.OutCubic : Easing.InQuad }
             }
-            Behavior on x { enabled: window.visible && (!stage.still); XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
-            Behavior on y { enabled: window.visible && (!stage.still); YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
             Behavior on scale { enabled: window.visible;
                 ScaleAnimator {
-                    duration: content.flyDuration
-                    easing.type: content.flyEasing
+                    duration: content.fadeDuration
+                    easing.type: content.fadeEasing
                     // the longest part of closing: when it stops, the window can go (closeTimer is only the fallback)
                     onRunningChanged: {
                         if (!running) {
@@ -1588,7 +1583,7 @@ Window {
             onTriggered: console.info("launchpad-dump apps", window.launchpad.apps.length, "pages",
                                      window.shownPages.map(p => p.length).join(","), "tiles", tileRepeater.count,
                                      "content", content.opacity, content.scale, content.x, content.y,
-                                     "fly", content.flyPX, content.flyPY, "visible", window.visible,
+                                     "fadeFrom", content.fadeFrom, "visible", window.visible,
                                      "size", window.width, window.height, "still", stage.still)
         },
         Timer {

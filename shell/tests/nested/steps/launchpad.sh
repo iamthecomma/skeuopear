@@ -1,4 +1,4 @@
-# R1I3 Launchpad only: open (fly-out burst), shot, KWin stacking order, close; Dock on the left (his) and on the bottom
+# R1I3 Launchpad only: open (fade-in burst, D4 A), shot, KWin stacking order, close; Dock on the left (his) and on the bottom
 stack() { kjs 'print("STACK " + workspace.stackingOrder.map(w => (w.resourceClass || "?") + ":" + (w.caption || "") + ":L" + w.layer).join(" | "))'; }
 bg
 dock --edge left --skin skeuopear; sleep 4
