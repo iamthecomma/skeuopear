@@ -238,19 +238,23 @@ function lift(w) {
         if (ours(d) && !isLaunchpad(d)) workspace.raiseWindow(d);
 }
 // any other raise of Launchpad (a click inside it raises the window KWin already has active, which sends no
-// windowActivated: clicking its search field hid the Dock, C4 2026-12-18): put the Dock back on top
+// windowActivated: clicking its search field hid the Dock, C4 2026-12-18): put the Dock back on top. KWin 6.8 has
+// no workspace.stackingOrderChanged for scripts (calling it stopped this whole script): each window's own signal.
 function keep() {
     const order = workspace.stackingOrder;
     let top = -1;
     for (let i = 0; i < order.length; ++i)
-        if (isLaunchpad(order[i]) && !order[i].minimized && !order[i].hidden) top = i;
+        if (isLaunchpad(order[i])) top = i;
     if (top < 0) return;
     for (let i = 0; i < top; ++i)
-        if (ours(order[i]) && !isLaunchpad(order[i])) { lift(order[top]); return; }
+        if (ours(order[i]) && !isLaunchpad(order[i])) { print("macdock-dock-above: restacked, Dock lifted"); lift(order[top]); return; }
 }
-workspace.windowAdded.connect(lift);
+function watch(w) {
+    if (ours(w) && w.stackingOrderChanged) w.stackingOrderChanged.connect(keep);
+}
+workspace.windowAdded.connect(w => { watch(w); lift(w); });
 workspace.windowActivated.connect(lift);
-workspace.stackingOrderChanged.connect(keep);
+for (const w of workspace.stackingOrder) watch(w);
 )JS");
     f.close();
     QDBusInterface scripting(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"));
