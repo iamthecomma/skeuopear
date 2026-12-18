@@ -254,7 +254,7 @@ else:
 # user's icon theme has them (no colour class Plasma would recolour), and so does the Plasma style's icons/network.svg.
 ith = read("kdeglobals", "Icons", "Theme")
 tok = json.loads(Path("/repo/design/tokens.json").read_text())["color"] if Path("/repo/design/tokens.json").exists() else None
-grey = tok["text"]["dim"] if tok else None
+grey = tok["text"]["label"] if tok else None   # ART2: every bar glyph in the menu-text colour (was text.dim)
 red = tok["battery"]["critical"] if tok else None     # R3G: battery-010 is the battery B's critical red, not grey
 tray = {"icon_theme": ith}
 for n, want in (("network-wired-disconnected", grey), ("network-wireless-disconnected", grey), ("network-wireless-60", grey),
