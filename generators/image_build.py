@@ -19,7 +19,7 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
                                     account at its next login; ANIM1 skeuopear-motion-rivals drops stale stock-rival keys)
   style/data/*.colors               /usr/share/color-schemes/ (kdeglobals' ColorScheme gets that scheme's colour groups)
   style/data/konsole/               *.profile, *.colorscheme -> /usr/share/konsole/; konsolerc -> merged into /etc/xdg
-                                    (graphite Skeuopear.profile = DefaultProfile; "Skeuopear Musgo" green = optional, R3K)
+                                    ("Skeuopear Musgo" green = DefaultProfile: his Live comment 2026-12-18 04:30, STYLE1; graphite Skeuopear = optional)
   style/data/fontconfig/*.conf      /etc/fonts/conf.d/
   style/tools/gen_dolphin.py        run against the base's /usr/bin/dolphin: top-level INI files (dolphinrc, kdeglobals
                                     ...) merged into /etc/xdg, kxmlgui5/ -> /usr/share/kxmlgui5/ (skipped, and said

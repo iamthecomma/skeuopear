@@ -21,6 +21,7 @@
 #include "skeuopearsplitterproxy.h"
 #include "skeuopearscroll.h"
 #include "skeuopearwheelfocus.h"
+#include "skeuopeartransientscroll.h"
 #include "skeuopearmackeys.h"
 #include "skeuopearstyleconfigdata.h"
 #include "skeuopeartoolsareamanager.h"
@@ -377,6 +378,7 @@ Style::Style()
     , _splitterFactory(std::make_unique<SplitterFactory>())
     , _scrollManager(std::make_unique<ScrollManager>())
     , _wheelFocusManager(std::make_unique<WheelFocusManager>())
+    , _transientScrollBars(std::make_unique<TransientScrollBars>())
     , _toolsAreaManager(std::make_unique<ToolsAreaManager>())
     , _widgetExplorer(std::make_unique<WidgetExplorer>())
     , _tabBarData(std::make_unique<SkeuopearPrivate::TabBarData>())
@@ -533,9 +535,10 @@ void Style::polish(QWidget *widget)
 #endif
     }
 
-    if (qobject_cast<QScrollBar *>(widget)) {
+    if (auto scrollBar = qobject_cast<QScrollBar *>(widget)) {
         // remove opaque painting for scrollbars
         widget->setAttribute(Qt::WA_OpaquePaintEvent, false);
+        _transientScrollBars->registerScrollBar(scrollBar);
 
     } else if (widget->parent() && widget->parent()->inherits("QComboBoxListView")) {
         widget->setAutoFillBackground(false);
@@ -778,6 +781,7 @@ void Style::unpolish(QWidget *widget)
         toolBar->setContentsMargins(0, 0, 0, 0); // BUGW2 L6: the foot air is ours (the connections stay harmless: polish re-applies)
     }
     _wheelFocusManager->unregisterWidget(widget);
+    _transientScrollBars->unregisterScrollBar(qobject_cast<QScrollBar *>(widget));
 
     // remove event filter
     if (qobject_cast<QAbstractScrollArea *>(widget) || qobject_cast<QDockWidget *>(widget) || qobject_cast<QMdiSubWindow *>(widget)
@@ -1014,6 +1018,9 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
     // scrollbars
     case PM_ScrollBarExtent:
         return Metrics::ScrollBar_Extend;
+    case PM_ScrollView_ScrollBarOverlap:
+        // STYLE1: transient bars lie over the contents (Mac), not beside them
+        return styleHint(SH_ScrollBar_Transient, option, widget) ? Metrics::ScrollBar_Extend : 0;
     case PM_ScrollBarSliderMin:
         return Metrics::ScrollBar_MinSliderHeight;
 
@@ -1101,6 +1108,21 @@ int Style::styleHint(StyleHint hint, const QStyleOption *option, const QWidget *
     }
 
     case SH_ComboBox_ListMouseTracking:
+        return true;
+    case SH_ComboBox_Popup: {
+        // SC1/decidido.3 (STYLE1): a pop-up button's list opens as a menu with the current item over the button
+        // (10.8); QComboBox then lays the list out with our menu panel + menu items (check on the current one).
+        // Editable combos keep the drop-down list under the field, as on the Mac.
+        const auto comboOption = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+        if (comboOption) {
+            return !comboOption->editable;
+        }
+        const auto combo = qobject_cast<const QComboBox *>(widget);
+        return combo && !combo->isEditable();
+    }
+    case SH_ScrollBar_Transient:
+        // SC1/decidido.4 (STYLE1): scroll bars show only while scrolling (or under the pointer) and lie over the
+        // contents; drawScrollBarComplexControl fades them out (transientOpacity).
         return true;
     case SH_MenuBar_MouseTracking:
         return true;
@@ -8754,8 +8776,23 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
 
     _helper->renderScrollBarBorder(painter, separatorRect, _helper->alphaColor(option->palette.color(QPalette::Text), _helper->frameIntensityBias()));
 
+    // STYLE1 (SC1/decidido.4): transient bar — drawn while flashed (scrolling), hovered or dragged, then faded out
+    qreal transientOpacity = 1.0;
+    if (widget) {
+        const bool hovered = _animations->scrollBarEngine().isHovered(widget, QStyle::SC_ScrollBarGroove)
+            || (option->state & State_MouseOver);
+        const bool pressed = (option->state & State_Sunken) && (option->activeSubControls & SC_ScrollBarSlider);
+        transientOpacity = _transientScrollBars->opacity(widget, (option->state & State_On) || hovered || pressed);
+        if (transientOpacity <= 0.0) {
+            return true;
+        }
+    }
+
     // call base class primitive
+    painter->save();
+    painter->setOpacity(painter->opacity() * transientOpacity);
     ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
+    painter->restore();
 
     return true;
 }

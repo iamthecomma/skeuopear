@@ -62,6 +62,7 @@ using ParentStyleClass = KStyle;
 
 //* base class for skeuopear style
 /** it is responsible to draw all the primitives to be displayed on screen, on request from Qt paint engine */
+class TransientScrollBars;
 class Style : public ParentStyleClass
 {
     Q_OBJECT
@@ -507,6 +508,7 @@ private:
     std::unique_ptr<SplitterFactory> _splitterFactory;
     std::unique_ptr<ScrollManager> _scrollManager;
     std::unique_ptr<WheelFocusManager> _wheelFocusManager; // R3W
+    std::unique_ptr<TransientScrollBars> _transientScrollBars; // STYLE1: SC1/decidido.4
     std::unique_ptr<ToolsAreaManager> _toolsAreaManager;
     std::unique_ptr<WidgetExplorer> _widgetExplorer;
     std::unique_ptr<SkeuopearPrivate::TabBarData> _tabBarData;
