@@ -54,3 +54,8 @@ for k, v in cost.items():
         a, b = v["start"], v["end"]; secs = (b[0] - a[0]) / 1000
         print(f"  cost {k:10s} {secs:5.1f} s: kwin GPU {(b[1]-a[1])/1e6:7.1f} ms ({(b[1]-a[1])/1e7/secs:4.1f} % busy) CPU {(b[2]-a[2])*10} ms; "
               f"plasmashell GPU {(b[3]-a[3])/1e6:7.1f} ms CPU {(b[4]-a[4])*10} ms")
+# PERF3: restart mode (bar loaded at startup), preload policy, plasmashell RSS (kB), libplasma preload log lines
+for l in steps:
+    if l.startswith(("PERF3-START", "PERF3-BAR-MAPPED", "PERF3-RSS", "PERF3-RC")): print("  " + l)
+pre = [l.strip() for l in open(os.path.join(d, "plasma.log"), errors="replace") if "preload" in l.lower() or "with a weight" in l]
+print(f"  libplasma preload log lines: {len(pre)}"); [print("    " + l[:150]) for l in pre[:20]]
