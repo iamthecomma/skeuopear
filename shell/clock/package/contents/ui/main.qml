@@ -26,7 +26,7 @@ PlasmoidItem {
     switchHeight: Kirigami.Units.gridUnit * 1000
     preferredRepresentation: compactRepresentation
 
-    Clock.AgendaClient { id: agenda }
+    Clock.AgendaClient { id: agendaClient }
 
     // wakes at each minute boundary (no 1 Hz timer)
     Timer {
@@ -61,7 +61,7 @@ PlasmoidItem {
     }
 
     fullRepresentation: CalendarPopup {
-        agenda: agenda
+        agenda: agendaClient
         now: root.now
         use12h: root.use12h
         expanded: root.expanded
