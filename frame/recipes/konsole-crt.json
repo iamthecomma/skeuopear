@@ -3,7 +3,7 @@
  "extends": "skeuopear",
  "id": "konsole-crt",
  "name": "Konsole — CRT case (A, thin)",
- "_doc": "Review 2 R2-4: Konsole's frame imitates the approved Konsole icon's beige monitor case (case A of R1C3): title on the case, 5 px sunk bezel round the terminal, 34 px chin with vents + power LED. Borders stay when maximised (corners square); full screen has no frame (KWin). Inactive = case greyer, LED off. Picked per app by per-app.json. Colours from our own icon drafts (aluminium-theme drafts/icons/terminal/b.svg).",
+ "_doc": "Review 2 R2-4: Konsole's frame imitates the approved Konsole icon's beige monitor case (case A of R1C3): title on the case, 5 px sunk bezel round the terminal, 34 px chin with vents + power LED. Borders stay when maximised (corners square); full screen has no frame (KWin). Inactive = case greyer, LED off. Picked per app by per-app.json. Bezel radius = bezel width (STYLE3 2026-12-18, GOAL-LIST #83, decided alone): the ring is concentric with a SQUARE inner opening, because the client (under which the decoration lies) always draws square corners. Colours from our own icon drafts (aluminium-theme drafts/icons/terminal/b.svg).",
  "metrics": {
   "titlebar": 32,
   "border": {"left": 12, "right": 12, "bottom": 34},
@@ -33,7 +33,7 @@
   "bezel": [[0, "#6e6552"], [0.55, "#b3a888"], [1, "#fbf6ea"]],
   "bezel_edge": "#5d5442",
   "screen_edge": "#3a3428",
-  "bezel_radius": 9,
+  "bezel_radius": 5,
   "vents": {"count": 6, "x": 18, "width": 3, "height": 10, "pitch": 7, "color": "#6e6552", "shine": "#ffffff78"},
   "led": {"x": 22, "r": 4.5, "colors": ["#d9ffc8", "#5fd35a", "#1f7a24"], "off": "#59604f"},
   "inactive": {"desaturate": 0.45, "darken": 0.06}
