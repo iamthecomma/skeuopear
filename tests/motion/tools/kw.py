@@ -56,15 +56,26 @@ elif cmd == "loaded":
 elif cmd == "shot":
     save(*grab(), sys.argv[2])
 elif cmd == "burst":
+    # frames are reduced and written as they come (keeping raw 4 MB frames in memory for a minute starved the machine and
+    # KWin stopped answering); env BURST_FPS caps the capture rate (time-dilated runs need few), BURST_SCALE=2 halves W/H
     out, secs = sys.argv[2], float(sys.argv[3])
     area = [int(v) for v in sys.argv[4:8]] or None
+    fps, scale = float(os.environ.get("BURST_FPS", "0")), int(os.environ.get("BURST_SCALE", "1"))
     os.makedirs(out, exist_ok=True)
-    frames, t0 = [], time.monotonic()
-    while time.monotonic() - t0 < secs:
-        t = time.monotonic() - t0
-        frames.append((t, *grab(area)))
-    for n, (t, meta, data) in enumerate(frames):
-        save(meta, data, f"{out}/{n:04d}.png")
+    from PIL import Image
+    n, t0, times = 0, time.monotonic(), []
+    with open(f"{out}/t0", "w") as fh:  # wall clock of frame time 0, to line frames up with other logs
+        fh.write(f"{time.time() - (time.monotonic() - t0):.4f}\n")
+    while (t := time.monotonic() - t0) < secs:
+        meta, data = grab(area)
+        W, H, st, fmt = int(meta["width"]), int(meta["height"]), int(meta["stride"]), int(meta["format"])
+        im = Image.frombuffer("RGBA", (W, H), data, "raw", "BGRA" if fmt in (4, 5, 6) else "RGBA", st, 1).convert("RGB")
+        if scale > 1:
+            im = im.reduce(scale)
+        im.save(f"{out}/{n:04d}.png", compress_level=1)
+        times.append(t); n += 1
+        if fps > 0 and (wait := t0 + n / fps - time.monotonic()) > 0:
+            time.sleep(wait)
     with open(f"{out}/frames.txt", "w") as fh:
-        fh.writelines(f"{n:04d} {t * 1000:.0f}\n" for n, (t, *_r) in enumerate(frames))
-    print(f"burst: {len(frames)} frames in {secs:g} s")
+        fh.writelines(f"{i:04d} {t * 1000:.0f}\n" for i, t in enumerate(times))
+    print(f"burst: {n} frames in {secs:g} s")

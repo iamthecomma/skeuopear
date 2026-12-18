@@ -10,11 +10,14 @@
     Fires on release when the swipe travelled > 10 % of KWin's 200-unit swipe (the threshold KWin's own Overview gesture
     uses); KWin reports such a swipe as "cancelled" (it triggers only at 100 %), so cancelled counts too. It does not
     follow the finger (Overview's partial state is private to its C++ plugin); the 300 ms Overview animation runs on release.
+    MC1 2026-12-18: the C++ effect kwin/effects/skeuopear_missioncontrol now drives the Overview WHILE the fingers move;
+    these two handlers step aside whenever that effect is loaded (checked at each release) and stay only as the fallback.
+    (The effect's 3-finger up while the Overview is open does nothing, as on the Mac; this fallback still cycles to Grid.)
     Conflict: KWin's virtual desktops also take 3-finger up/down, but only when there is more than one row. With more
     than one row this script steps aside (the user chose a grid: 3-finger up/down = desktop above/below, 4-finger up =
     Overview). Skeuopear's new-user default is one row (kwin/data/xdg/kwinrc [Desktops] Rows=1).
-    Switch: skeuopearrc [Gestures] ThreeFingerOverview=true|false (~/.config wins over /etc/xdg; read at every swipe,
-    so it is live). Off -> nothing here reacts. Log lines start "skeuopear-overview-gesture:".
+    Switch: skeuopearrc [Gestures] MissionControlFingers=3|4|0 (MC1; absent -> the old ThreeFingerOverview=true|false,
+    false = 4; ~/.config wins over /etc/xdg; read at every swipe, so it is live). Not 3 -> nothing here reacts. Log lines start "skeuopear-overview-gesture:".
 
     Launchpad pinch (SPACES2 2026-12-18), as on the Mac: thumb + 3 fingers pinched together = open Launchpad, spread =
     close it. Launchpad FOLLOWS the fingers (LPAD1 2026-12-18): every pinch step goes to the Dock's D-Bus
@@ -41,24 +44,35 @@ Item {
     function log(s) { console.info("skeuopear-overview-gesture: " + s); }
 
     // skeuopearrc cascade like KConfig: the first config dir (user first, then XDG_CONFIG_DIRS) holding the key wins
-    function enabled(key) {
-        key = key || "ThreeFingerOverview";
+    function raw(key) {
         const dirs = StandardPaths.standardLocations(StandardPaths.GenericConfigLocation);
         for (let i = 0; i < dirs.length; i++) {
             cfg.location = dirs[i].toString().replace(/\/$/, "") + "/skeuopearrc";
             cfg.sync();
             const v = cfg.value(key, undefined);
             if (v !== undefined && v !== null && String(v) !== "")
-                return String(v).toLowerCase() !== "false";
+                return String(v);
         }
-        return true;
+        return undefined;
+    }
+    function enabled(key) {
+        const v = raw(key || "ThreeFingerOverview");
+        return v === undefined || v.toLowerCase() !== "false";
+    }
+    // [Gestures] MissionControlFingers 3|4|0, else the old ThreeFingerOverview (false = 4): the same rule as the C++
+    // reader kwin/effects/common/skeuopear_gestures.h (MC1)
+    function missionControlFingers() {
+        const v = raw("MissionControlFingers");
+        if (v !== undefined) { const n = parseInt(v); return (n === 3 || n === 4) ? n : 0; }
+        return enabled("ThreeFingerOverview") ? 3 : 4;
     }
     Settings { id: cfg; category: "Gestures" }
 
     function allowed(dir, seen) {
         if (seen <= threshold) { log(dir + " ignored: progress " + seen.toFixed(3)); return false; }
         if (Workspace.desktopGridHeight > 1) { log(dir + " ignored: " + Workspace.desktopGridHeight + " desktop rows (KWin's)"); return false; }
-        if (!enabled()) { log(dir + " ignored: skeuopearrc [Gestures] ThreeFingerOverview=false"); return false; }
+        const f = missionControlFingers();
+        if (f !== 3) { log(dir + " ignored: skeuopearrc [Gestures] MissionControlFingers=" + f); return false; }
         return true;
     }
     function invoke(name) {
@@ -66,11 +80,26 @@ Item {
         shortcut.call();
         log("invoke " + name);
     }
+    // MC1: the C++ effect skeuopear_missioncontrol drives the Overview WHILE the fingers move; this on-release fallback
+    // only runs when that effect is not loaded (e.g. a KWin update before its rebuild: the plugin refuses another KWin)
     function up(seen) {
-        if (allowed("up", seen)) invoke("Cycle Overview");
+        if (allowed("up", seen)) { mcQuery.dir = "up"; mcQuery.call(); }
     }
     function down(seen) {
-        if (allowed("down", seen)) activeQuery.call();   // -> onFinished: only when the overview is open
+        if (allowed("down", seen)) { mcQuery.dir = "down"; mcQuery.call(); }
+    }
+    DBusCall {
+        id: mcQuery
+        property string dir: ""
+        service: "org.kde.KWin"; path: "/Effects"
+        dbusInterface: "org.kde.kwin.Effects"; method: "isEffectLoaded"
+        arguments: ["skeuopear_missioncontrol"]
+        onFinished: (returnValue) => {
+            if (returnValue[0] === true) { root.log(dir + ": skeuopear_missioncontrol follows the fingers"); return; }
+            if (dir === "up") root.invoke("Cycle Overview");
+            else activeQuery.call();                        // -> onFinished: only when the overview is open
+        }
+        onFailed: root.log("isEffectLoaded query failed")
     }
 
     DBusCall {

@@ -6,6 +6,11 @@ WheelNeedsFocus=true
 # TP2 (2026-12-18): 3-finger touchpad swipe up opens Overview (Mission Control), down goes back
 # (kwin/scripts/skeuopear-overview-gesture, read at every swipe). false = only KWin's own 4-finger up.
 [Gestures]
+# MC1 (2026-12-18): fingers for Mission Control (Overview) swipe up/down, following the fingers: 3 | 4 (KWin's own only) | 0.
+# Read by kwin/effects/common/skeuopear_gestures.h and the skeuopear-overview-gesture script. When a user's file has no
+# MissionControlFingers, their old ThreeFingerOverview=false still means 4. Left unset here on purpose: a system-wide
+# value would hide the ThreeFingerOverview switch Mac Features writes today (absent = 3); GEST1's Trackpad page writes it.
+#MissionControlFingers=3
 ThreeFingerOverview=true
 # SPACES2 (2026-12-18): swiping past the first/last Space stretches it and springs back (kwin/effects/skeuopear_spaces).
 SpacesRubberBand=true

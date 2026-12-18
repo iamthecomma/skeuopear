@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "Skeuopear"}],
+        "Category": "Window Management",
+        "Description": "Three-finger swipe up opens the Overview (Mission Control) following the fingers, down closes it",
+        "EnabledByDefault": false,
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Mission Control gesture"
+    },
+    "X-KDE-Ordering": 60
+}

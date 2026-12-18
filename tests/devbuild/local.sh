@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # tests/devbuild/local.sh [component...] — build C++ components on a dev machine, in the Fedora 45 build container
 # (Qt pinned to the host's: a plugin built against a newer Qt is refused by the running KWin/apps).
-# Components: frame style scroll qtquick injector spaces maximise (default: frame style scroll qtquick). Tests built too
+# Components: frame style scroll qtquick injector spaces maximise missioncontrol (default: frame style scroll qtquick). Tests built too
 # (scroll: tst_skeuoscroll). Output: $OUT/<component>/{build,prefix} (default ~/.cache/skeuopear-build).
 # Through heavy-run (low priority, the caller's half heavy slice) and one build at a time per machine
 # ($LOCK, default ~/.cache/gradle-2015.lock). The container runs with --cgroups=disabled so its compilers stay inside
@@ -19,6 +19,7 @@ for c in $comps; do
     frame) src=frame ;; style) src=style ;; scroll) src=scroll ;; qtquick) src=qtquick/scroll ;;
     injector) src=scroll/tests/injector ;;
     spaces) src=kwin/effects/skeuopear_spaces ;; maximise) src=kwin/effects/skeuopear_maximise ;;
+    missioncontrol) src=kwin/effects/skeuopear_missioncontrol ;;
     *) echo "unknown component $c" >&2; exit 2 ;;
   esac
   mkdir -p "$OUT/$c/build" "$OUT/$c/prefix"

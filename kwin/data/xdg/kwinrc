@@ -23,6 +23,9 @@ skeuopear-fullscreenEnabled=true
 # TP2 (2026-12-18): 3-finger swipe up = Overview, down = back (kwin/scripts/skeuopear-overview-gesture); KWin's 4-finger up
 # stays. Its user switch is skeuopearrc [Gestures] ThreeFingerOverview; it steps aside when desktops have > 1 row.
 skeuopear-overview-gestureEnabled=true
+# MC1 (2026-12-18): the C++ effect drives the Overview WHILE 3 fingers move up/down (1:1, settles by position + speed);
+# the script above then steps aside for those swipes (its fallback when the plugin is refused by another KWin).
+skeuopear_missioncontrolEnabled=true
 squashEnabled=false
 magiclampEnabled=false
 maximizeEnabled=false
