@@ -10,5 +10,6 @@
         "Name": "Skeuopear Genie"
     },
     "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "minimize",
     "X-Plasma-API": "javascript"
 }

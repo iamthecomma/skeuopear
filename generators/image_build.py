@@ -15,6 +15,8 @@ Look-and-feel (part lnf, runs last): the Skeuopear global theme package, also th
 Repo data, installed by RULE (a later branch that adds a file in one of these places ships with no image edit):
   <any>/data/xdg/<path>             INI fragment merged into /etc/xdg/<path> (checked key by key by tests/fresh_user.py);
                                     fragments override generated parts; two fragments setting one key differently = error
+  <any>/data/kconf_update/*         /usr/share/kconf_update/ (KDE's per-account migration: kded6 runs each .upd once per
+                                    account at its next login; ANIM1 skeuopear-motion-rivals drops stale stock-rival keys)
   style/data/*.colors               /usr/share/color-schemes/ (kdeglobals' ColorScheme gets that scheme's colour groups)
   style/data/konsole/               *.profile, *.colorscheme -> /usr/share/konsole/; konsolerc -> merged into /etc/xdg
                                     (graphite Skeuopear.profile = DefaultProfile; "Skeuopear Musgo" green = optional, R3K)
@@ -68,6 +70,9 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
         for f in sorted(q for q in d.rglob("*") if q.is_file()):
             if ".git" not in f.parts:
                 frags.append((str(f.relative_to(ROOT)), str(f.relative_to(d)), ini(f.read_text())))
+    for f in sorted(ROOT.glob("**/data/kconf_update/*")):
+        if f.is_file() and ".git" not in f.parts:
+            put(f, f"kconf_update/{f.name}")
     for f in sorted((ROOT / "style/data").glob("*.colors")):
         put(f, f"color-schemes/{f.name}")
     for f in sorted((ROOT / "style/data/konsole").glob("*")):

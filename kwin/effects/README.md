@@ -18,4 +18,9 @@ All durations go through `animationTime()`, so the global speed (System Settings
 `kdeglobals [KDE] AnimationDurationFactor`) scales every one of them.
 System defaults (which effects are on, the values above): `kwin/data/xdg/kwinrc`, installed as /etc/xdg/kwinrc keys. Not here any more: Mac Glide (fedora-mac-desktop
 `effects/mac-glide`) stretches the middle band while the app has not drawn its new size → out (user 2026-12-12/review 2).
+Exclusive groups (ANIM1 2026-12-18): our metadata carries KWin's `X-KWin-Exclusive-Category` — genie `minimize`,
+maximise `maximize`, zoom `fullscreen` — so System Settings → Desktop Effects shows each with its stock rivals as
+one choice; skeuopear_zoom also leaves maximise to stock `maximize` when a user picks it. Accounts made before that
+can hold a stale `magiclampEnabled=true` (or any rival on, or a `[$d]` marker): `kwin/data/kconf_update/` drops those
+lines once per account at the next login (kded6 → kconf_update), never writes a key, then unloads the rivals live.
 Lab tools (nested harness, offscreen shader renders, frame times) and the speed "try it" desk: `tests/motion/`.

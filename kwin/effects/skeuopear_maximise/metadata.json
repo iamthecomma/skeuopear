@@ -7,5 +7,6 @@
         "License": "GPL-3.0-or-later",
         "Name": "Skeuopear Maximise"
     },
-    "X-KDE-Ordering": 60
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "maximize"
 }

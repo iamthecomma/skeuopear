@@ -50,7 +50,10 @@ class Zoom {
     maxAbout(w) {
         // maximise "complete" (R2Z): the C++ effect skeuopear_maximise animates maximise/restore when it is loaded (it
         // refuses to load on a KWin version it was not built for) -> leave this size change to it; else B' below
-        w.zoomMaxCpp = (typeof effects.isEffectLoaded === "function" && effects.isEffectLoaded("skeuopear_maximise")) ? Date.now() + 1500 : 0;
+        // ANIM1: also when the user picked KWin's own "maximize" in System Settings (same exclusive category as
+        // skeuopear_maximise): one maximise animation, never two
+        const loaded = (id) => typeof effects.isEffectLoaded === "function" && effects.isEffectLoaded(id);
+        w.zoomMaxCpp = (loaded("skeuopear_maximise") || loaded("maximize")) ? Date.now() + 1500 : 0;
         // maximise B: KWin snapshots the old window now (CrossFadePrevious) and fades it out over the new layout
         if (!this.fade || !w.visible) return;
         if (w.zoomFade) cancel(w.zoomFade);

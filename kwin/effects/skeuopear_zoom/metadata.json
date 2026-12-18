@@ -10,5 +10,6 @@
         "Name": "Skeuopear Zoom"
     },
     "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "fullscreen",
     "X-Plasma-API": "javascript"
 }
