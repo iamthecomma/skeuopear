@@ -201,6 +201,31 @@ void LaunchpadHost::toggle()
     Q_EMIT toggleRequested();
 }
 
+// a launcher's app (id, .desktop name, path or file URL) → the Dock's id (the .desktop file's name without .desktop)
+static QString dockIdFor(const QString &app)
+{
+    QString id = app.trimmed();
+    if (id.startsWith(QLatin1String("file://"))) id = QUrl(id).toLocalFile();
+    if (id.startsWith(QLatin1String("applications:"))) id = id.mid(13);
+    if (id.contains(QLatin1Char('/'))) id = QFileInfo(id).fileName();
+    if (id.endsWith(QLatin1String(".desktop"))) id.chop(8);
+    return id;
+}
+
+bool LaunchpadHost::keepInDock(const QString &app, bool keep)
+{
+    const QString id = dockIdFor(app);
+    if (id.isEmpty()) return false;
+    if (keep && !m_dock->isPinned(id)) m_dock->addApps({id + QStringLiteral(".desktop")}, m_dock->count());
+    else if (!keep) m_dock->setPinnedId(id, false);
+    return m_dock->isPinned(id);
+}
+
+bool LaunchpadHost::isInDock(const QString &app)
+{
+    return m_dock->isPinned(dockIdFor(app));
+}
+
 void LaunchpadHost::setShown(bool shown)
 {
     if (!m_window) return;

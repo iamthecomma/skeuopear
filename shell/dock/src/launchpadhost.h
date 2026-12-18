@@ -62,6 +62,11 @@ public:
 
 public Q_SLOTS:
     Q_SCRIPTABLE void toggle();      // the Dock's Launchpad place, the D-Bus call, the global shortcut
+    // "Keep in Dock" for any launcher (Kickoff, KRunner, Spotlight: C7, user 2026-12-18), over D-Bus:
+    //   gdbus call --session -d org.skeuopear.macdock -o /Launchpad -m org.skeuopear.macdock.Launchpad.keepInDock org.kde.ark true
+    // app = desktop id (org.kde.ark), its .desktop name, path or file URL; returns whether the app is in the Dock after it
+    Q_SCRIPTABLE bool keepInDock(const QString &app, bool keep);
+    Q_SCRIPTABLE bool isInDock(const QString &app);
 
 Q_SIGNALS:
     void appsChanged();

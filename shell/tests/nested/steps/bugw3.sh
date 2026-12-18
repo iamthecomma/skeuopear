@@ -25,6 +25,10 @@ read -r kx ky <<<"$(pos org.kde.konsole)"; read -r gx gy <<<"$(pos systemsetting
 echo "C6 src $sx $sy konsole $kx $ky next $gx $gy" >> "$OUT/steps.log"
 $FD "$sx" "$sy" "$kx" "$(( (ky + gy) / 2 ))" 1200 >> "$OUT/steps.log" 2>&1
 sleep 2; shot 06-dropped
+# ---- C7 Dock side: "Keep in Dock" over D-Bus (for Kickoff/KRunner/Spotlight menus)
+python3 "$HERE/db.py" org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.keepInDock org.kde.spectacle true >> "$OUT/steps.log" 2>&1
+sleep 1.5; shot 07-kept-dbus
+python3 "$HERE/db.py" org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.isInDock org.kde.spectacle >> "$OUT/steps.log" 2>&1
 grep -a "STACK\|STEP" "$OUT/kwin.log" > "$OUT/stack.txt"
 grep -E "kept in the Dock|warning|Error|error|qml" "$OUT/macdock.log" | sort | uniq -c | sort -rn | head -30 > "$OUT/log-summary.txt"
 cp "$cfg/config/macdockrc" "$OUT/macdockrc" 2>/dev/null
