@@ -4935,6 +4935,33 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
         st.enabled = true;
         st.hovered = hovered && !down && enabled;
         st.activeWindow = widget->isActiveWindow();
+        if (menuStyle == SkeuopearPrivate::ToolButtonMenuArrowStyle::SubControl) {
+            // BUGW2 (user live comments L4/L5 2026-12-18, Dolphin "View Settings" and split view "Close"): a split
+            // button is ONE face, button + arrow joined like a segmented control, the same 1 px divider as between
+            // joined buttons. Before, the button face was clipped short of the arrow and the arrow got the Breeze
+            // frame: a flat dark patch and a bright separator line. Drawn here whole, without the clip;
+            // drawIndicatorButtonDropDownPrimitive draws nothing for these.
+            painter->setClipping(false);
+            const auto complex = qstyleoption_cast<const QStyleOptionComplex *>(option);
+            const QRect whole = SkeuopearPrivate::toolBarFaceRect(option->rect, toolButton, &left, &right);
+            const QRect menu = subControlRect(CC_ToolButton, complex, SC_ToolButtonMenu, widget);
+            const bool menuActive = complex && (complex->activeSubControls & SC_ToolButtonMenu);
+            const bool rtl = option->direction == Qt::RightToLeft;
+            QRect main = whole, arrow = whole;
+            if (rtl) {
+                main.setLeft(menu.right() + 1);
+                arrow.setRight(menu.right());
+            } else {
+                main.setRight(menu.left() - 1);
+                arrow.setLeft(menu.left());
+            }
+            const Face::Kind mainKind = down && enabled && !menuActive ? Face::Kind::Pressed : (checked ? Face::Kind::Selected : Face::Kind::Band);
+            const Face::Kind arrowKind = down && enabled && menuActive ? Face::Kind::Pressed : Face::Kind::Band;
+            const QRectF first(QRectF(rtl ? arrow : main).adjusted(0, 0, 0, 1)), second(QRectF(rtl ? main : arrow).adjusted(0, 0, 0, 1));
+            Face::segment(painter, first, Tokens::radiusButton, rtl ? arrowKind : mainKind, st, !left, false, true);
+            Face::segment(painter, second, Tokens::radiusButton, rtl ? mainKind : arrowKind, st, false, !right, right);
+            return true;
+        }
         const QRectF r(face.adjusted(0, 0, 0, 1)); // face + its emboss row
         Face::segment(painter, r, Tokens::radiusButton, kind, st, !left, !right, right);
         if (painter->hasClipping()) {
@@ -5349,6 +5376,10 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
     // cast option and check
     const auto complexOption(qstyleoption_cast<const QStyleOptionComplex *>(option));
     if (!complexOption || !(complexOption->subControls & SC_ToolButtonMenu)) {
+        return true;
+    }
+    // BUGW2: a split button in a horizontal toolbar is drawn whole by drawPanelButtonToolPrimitive (one Mac face)
+    if ((option->state & State_AutoRaise) && SkeuopearPrivate::inHorizontalToolBar(widget)) {
         return true;
     }
 
