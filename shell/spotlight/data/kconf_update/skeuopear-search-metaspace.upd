@@ -1,0 +1,8 @@
+# Spotlight (FILES1, 2026-12-18): once per account, take Meta+Space (⌘Space) away from KRunner's stored launch shortcut so
+# it reaches skeuopear-search. Stock KRunner never had Meta+Space (/usr/share/kglobalaccel/org.kde.krunner.desktop:
+# Alt+Space, Alt+F2, Search); older setups added it to [services][org.kde.krunner.desktop] _launch. Only that one key
+# in that one line is removed; every other shortcut, ours included, stays as it is.
+Version=6
+
+Id=skeuopear-search-metaspace-1
+Script=skeuopear-search-metaspace.sh,sh

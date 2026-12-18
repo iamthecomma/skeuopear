@@ -66,7 +66,7 @@ Item {
 
     // the column of places, centred in the free height (grows and shrinks from its centre, like the Mac's side Dock)
     readonly property real colHeight: col.height
-    readonly property real slabHeight: colHeight + 2 * ends
+    readonly property real slabHeight: colHeight + 2 * ends + gapExtra
     readonly property real colY: Math.round(Math.max(dockWindow.topInset + margin + ends,
                                           dockWindow.topInset + (along - dockWindow.topInset - slabHeight) / 2 + ends))
 
@@ -101,7 +101,7 @@ Item {
     // (fractional slab height), with an unclipped texture poking past the corners. Now: one fill + one edge line,
     // every coordinate on whole pixels, the texture kept inside the straight part.
     readonly property int slabY: Math.round(root.colY - root.ends)
-    readonly property int slabLen: Math.round(root.colY + root.colHeight + root.ends) - slabY
+    readonly property int slabLen: Math.round(root.colY + root.colHeight + root.gapExtra + root.ends) - slabY
     Rectangle {
         id: slab
         x: -root.skin.radius
@@ -127,14 +127,35 @@ Item {
             fillMode: Image.Tile
             opacity: 0.35
         }
+        // the Dock's own menu (FEAT1, R2-10 sozinho.3): right click on the divider or the slab's ends, as on the
+        // Mac (the places above take their own clicks)
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.RightButton
+            onClicked: mouse => {
+                const p = mapToItem(null, root.slabWidth + root.skin.radius, mouse.y);
+                dockModel.showDockMenu(Math.round(p.x), Math.round(p.y));
+            }
+        }
     }
 
     // ---- the places ------------------------------------------------------------------------------------------
     // ---- apps dragged in from elsewhere (Kickoff, KRunner, Spotlight, Dolphin): kept where they are let go ----
     // (C6, user 2026-12-18). Under the places: a file dragged onto an app's icon still goes to that app.
     property int dropGap: -1          // the gap between places the app would land in, -1 = no app over the Dock
+    // where it will land, the Mac way (FEAT1, BUGW3 leftover): the places from the gap on slide one place along and
+    // the slab grows by one, so an empty place opens where the app will go (was: a thin white bar)
+    readonly property real gapTarget: dropGap >= 0 ? place : 0
+    property real gapExtra: gapTarget
+    Behavior on gapExtra { NumberAnimation { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
+    function gapShift(i) { return dropGap >= 0 && i >= dropGap ? place : 0; }
     function gapAt(y) {
-        return Math.max(0, Math.min(dockModel.count, Math.round((y - colY) / place)));
+        let k = (y - colY) / place;
+        if (dropGap >= 0) {               // the open gap is one place long: inside it, stay; past it, count it out
+            if (k >= dropGap && k <= dropGap + 1) return dropGap;
+            if (k > dropGap + 1) k -= 1;
+        }
+        return Math.max(0, Math.min(dockModel.count, Math.round(k)));
     }
     DropArea {
         id: appDrop
@@ -160,17 +181,6 @@ Item {
             }
         }
     }
-    // where it will land: a short bright bar in the gap, like the insertion line of a list
-    Rectangle {
-        visible: root.dropGap >= 0
-        x: Math.round(root.iconX - root.iconSize / 2)
-        width: root.iconSize
-        height: 2
-        radius: 1
-        y: Math.round(root.colY + root.dropGap * root.place) - 1
-        color: Qt.rgba(1, 1, 1, 0.85)
-    }
-
     Column {
         id: col
         x: 0
@@ -188,6 +198,7 @@ Item {
             delegate: DockItem { dock: root }
         }
         Item { // the divider: an engraved line across the slab
+            transform: Translate { y: root.gapShift(dockModel.count); Behavior on y { NumberAnimation { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } } }
             width: root.thickness
             height: root.dividerHeight
             Rectangle { x: 9; width: root.slabWidth - 18; y: 6; height: 1; color: root.skin.dividerDark }
@@ -196,10 +207,14 @@ Item {
         StackIcon {
             id: stackIcon
             dock: root
+            transform: Translate { y: root.gapShift(dockModel.count); Behavior on y { NumberAnimation { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } } }
             displayAs: downloads.displayAs
             onToggled: root.stackOpen = !root.stackOpen
         }
-        TrashIcon { dock: root }
+        TrashIcon {
+            dock: root
+            transform: Translate { y: root.gapShift(dockModel.count); Behavior on y { NumberAnimation { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } } }
+        }
     }
 
     // ---- drag to reorder -------------------------------------------------------------------------------------

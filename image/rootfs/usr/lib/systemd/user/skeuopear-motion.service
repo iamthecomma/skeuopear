@@ -1,10 +1,11 @@
 [Unit]
-Description=Skeuopear: apply Reduce Motion (skeuopearrc [Motion] ReduceMotion) to KWin's effects (MOTION1)
+Description=Skeuopear: apply skeuopearrc's Reduce Motion (MOTION1) and Experiments (FEAT1) to KWin's effects
 After=plasma-kwin_wayland.service
 
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/skeuopear/motion-sync
+ExecStart=/usr/libexec/skeuopear/experiments-sync
 
 [Install]
 WantedBy=plasma-workspace.target

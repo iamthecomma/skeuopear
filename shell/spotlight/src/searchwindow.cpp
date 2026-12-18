@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "searchwindow.h"
 
+#include <KApplicationTrader>
 #include <KFileItem>
+#include <KIO/CommandLauncherJob>
+#include <KIO/OpenUrlJob>
+#include <KShell>
+#include <KUriFilter>
 #include <KIO/Global>
 #include <KIO/PreviewJob>
 #include <KRunner/AbstractRunner>
@@ -58,6 +63,60 @@ QString categoryLabel(const QueryMatch &m)
     if (m.runner() && m.runner()->id() == u"krunner_webshortcuts")
         return QStringLiteral("Web");
     return m.matchCategory();
+}
+
+// "Search the web" row (FILES1): our own match (no runner), always in the Web group, for any typed text. Engine = the
+// user's browser's own default: Firefox-family browsers get the words with --search (the browser picks its engine);
+// any other browser opens KDE's default web search keyword URL (System Settings > Web Search Keywords).
+const QString kWebSearchId = u"skeuopear-web-search"_s;
+
+bool isWebSearch(const QueryMatch &m)
+{
+    return !m.runner() && m.id() == kWebSearchId;
+}
+
+QueryMatch webSearchMatch(const QString &text)
+{
+    QueryMatch m(nullptr);
+    m.setId(kWebSearchId);
+    m.setText(QStringLiteral("Search the web for “%1”").arg(text.trimmed()));
+    m.setIconName(u"internet-web-browser"_s);
+    m.setMatchCategory(u"Web"_s);
+    m.setCategoryRelevance(0);
+    m.setRelevance(0);
+    m.setData(text.trimmed());
+    return m;
+}
+
+void openWebSearch(const QString &text)
+{
+    const KService::Ptr browser = KApplicationTrader::preferredService(u"x-scheme-handler/https"_s);
+    if (browser && (browser->exec().contains(u"firefox"_s) || browser->desktopEntryName().contains(u"firefox"_s))) {
+        QStringList args;
+        for (const QString &a : KShell::splitArgs(browser->exec()))
+            if (!a.startsWith(u'%') && !a.startsWith(u"@@"_s))
+                args << a;
+        if (!args.isEmpty()) {
+            const QString program = args.takeFirst();
+            args << u"--search"_s << text;
+            qInfo("skeuopear-search: web search via %s --search", qPrintable(browser->desktopEntryName()));
+            auto *job = new KIO::CommandLauncherJob(program, args);
+            job->setDesktopName(browser->desktopEntryName());
+            job->start();
+            return;
+        }
+    }
+    KUriFilterData data(text);
+    data.setCheckForExecutables(false);
+    QUrl url;
+    if (KUriFilter::self()->filterSearchUri(data, KUriFilter::NormalTextFilter) && data.uriType() == KUriFilterData::NetProtocol)
+        url = data.uri();
+    if (!url.isValid() || url.scheme().isEmpty()) {
+        url = QUrl(u"https://duckduckgo.com/"_s);
+        url.setQuery(u"q="_s + QString::fromUtf8(QUrl::toPercentEncoding(text)));
+    }
+    qInfo("skeuopear-search: web search via %s", qPrintable(url.host()));
+    (new KIO::OpenUrlJob(url))->start();
 }
 
 QUrl localFile(const QueryMatch &m)
@@ -340,6 +399,7 @@ SearchWindow::SearchWindow(bool layerShell)
             onMatches({});
         } else {
             m_manager->launchQuery(text);
+            onMatches(m_manager->matches());   // the web row shows at once, before (or without) any runner match
         }
     });
     connect(m_manager, &KRunner::RunnerManager::matchesChanged, this, &SearchWindow::onMatches);
@@ -407,6 +467,13 @@ void SearchWindow::dismiss()
 void SearchWindow::onMatches(const QList<QueryMatch> &matches)
 {
     m_matches = matches;
+    if (const QString q = m_field->text().trimmed(); !q.isEmpty()) {
+        // a plain query: KRunner's web shortcuts add "Search <KDE default engine> for …" — ours (his browser's engine)
+        // replaces it; a keyword query (gg:…, wp:…) keeps the runner's rows
+        if (!q.contains(u':'))
+            m_matches.removeIf([](const QueryMatch &m) { return m.runner() && m.runner()->id() == u"krunner_webshortcuts"; });
+        m_matches.append(webSearchMatch(q));
+    }   // last: lowest category relevance, so it is never the Top Hit over a real match
     if (m_settle->isActive())
         m_settle->start();   // still arriving: push the settle point back
 
@@ -452,6 +519,11 @@ void SearchWindow::runCurrent()
     if (i < 0)
         return;
     const QueryMatch match = m_matches[i];   // copy: run() may trigger matchesChanged
+    if (isWebSearch(match)) {
+        openWebSearch(match.data().toString());
+        dismiss();
+        return;
+    }
     if (m_manager->run(match))
         dismiss();
 }

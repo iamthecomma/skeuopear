@@ -70,6 +70,8 @@ public:
     Q_INVOKABLE void activate(int row);                 // click
     Q_INVOKABLE void launch(int row, const QStringList &urls = {}); // also files dropped on the icon
     Q_INVOKABLE void showMenu(int row, int x, int y);    // right click (window coordinates)
+    // the Dock's own menu (right click on the divider, as on the Mac): Position on Screen > Left / Right (FEAT1, R2-10)
+    Q_INVOKABLE void showDockMenu(int x, int y);
     Q_INVOKABLE void move(int from, int to);             // drag to reorder (pinned places)
     Q_INVOKABLE void finishLeave(const QString &id);
     Q_INVOKABLE void setIconRect(int row, int x, int y, int w, int h);

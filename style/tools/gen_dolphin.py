@@ -15,7 +15,7 @@ the installed one, so KXMLGUI takes the local copy, and a newer Dolphin (higher 
 Install: OUTDIR/dolphinrc → ~/.config/dolphinrc (merge), OUTDIR/kdeglobals → ~/.config/kdeglobals (merge the group),
 OUTDIR/kxmlgui5 → ~/.local/share/kxmlgui5.
 """
-import pathlib, re, subprocess, sys
+import importlib.util, pathlib, re, subprocess, sys
 
 # the mod's bar (back|forward · icons|compact|details · path · search · new tab · menu), Split left out (decided alone,
 # approved R2-3). No separators: groups are drawn by the style (joined segments, 6 px between groups).
@@ -52,6 +52,12 @@ def ui_rc(binary):
     return desk[0]
 
 
+_m = pathlib.Path(__file__).resolve().parents[2] / 'shell/delete-helper/data/kconf_update/merge_action_props.py'
+_spec = importlib.util.spec_from_file_location('merge_action_props', _m); MERGE = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(MERGE)
+SHORTCUTS = {'deletefile': '', 'edit_cut': 'Ctrl+X', 'servicemenu_skeuopear-delete.desktop::delete': 'Shift+Del'}
+
+
 def main():
     out = pathlib.Path(sys.argv[1])
     binary = sys.argv[sys.argv.index('--dolphin') + 1] if '--dolphin' in sys.argv else '/usr/bin/dolphin'
@@ -63,13 +69,17 @@ def main():
     # icon-only buttons: priority 0 (LowPriority) in the Default scheme, merged with what the stock file already sets
     props = re.search(r'<ActionProperties[^>]*>(.*?)</ActionProperties>', rc, re.S)
     lines = [f'  <Action name="{a}" priority="0"/>' for a in ICON_ONLY]
+    # Fast Delete (FILES1): Shift+Del = Delete Immediately… through shell/delete-helper (Dolphin's service-menu shortcut,
+    # ServiceMenuShortcutManager: name servicemenu_<file>.desktop::<action>); the stock "deletefile" action (KStandardAction::DeleteFile) gives the key up
+    # (two actions on one key = neither fires; Cut's alternate Shift+Del too — KStandardShortcut Cut = Ctrl+X, Shift+Del). Del stays Dolphin's own Move to Trash: an instant rename, with Undo.
     if props:
         body = props.group(1)
         for a in ICON_ONLY:
-            body = re.sub(r'\n\s*<Action (?=[^>]*name="%s")[^>]*/>' % a, '', body)
+            body = re.sub(r'\n\s*<Action (?=[^>]*name="%s")[^>]*/>' % re.escape(a), '', body)
         rc = rc[:props.start(1)] + '\n' + '\n'.join(lines) + body + rc[props.end(1):]
     else:
         rc = rc.replace('</gui>', ' <ActionProperties scheme="Default">\n' + '\n'.join(lines) + '\n </ActionProperties>\n</gui>')
+    rc = MERGE.merge(rc, {a: {'shortcut': k} for a, k in SHORTCUTS.items()}, keep=False)
     p = out / 'kxmlgui5' / 'dolphin' / 'dolphinui.rc'
     p.parent.mkdir(parents=True, exist_ok=True); p.write_text(rc)
     (out / 'dolphinrc').write_text('[General]\n' + ''.join(f'{k}={v}\n' for k, v in SETTINGS.items())

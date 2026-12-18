@@ -2,7 +2,8 @@
 """Left click at (X, Y) (compositor logical px) through KWin's org_kde_kwin_fake_input, in a NESTED test KWin only
 (its socket = $WAYLAND_DISPLAY in a test script; never the live desktop: SAFETY S9). Same wire code as
 tests/motion/tools/fakeinput.py (touch gestures), here: pointer_motion_absolute + button (+ keyboard_key for a held modifier).
-    fakeclick.py X Y [alt] [double]     alt = Alt held during the click (Option-click); double = two clicks 120 ms apart"""
+    fakeclick.py X Y [alt] [double] [right]   alt = Alt held during the click (Option-click); double = two clicks 120 ms
+    apart; right = right button (context menus)"""
 import os, socket, struct, sys, time
 
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -59,6 +60,7 @@ send(fake, 9, fixed(x) + fixed(y)); roundtrip()          # pointer_motion_absolu
 time.sleep(0.3)
 BTN_LEFT, KEY_LEFTALT = 0x110, 56
 alt, double = "alt" in sys.argv[3:], "double" in sys.argv[3:]
+if "right" in sys.argv[3:]: BTN_LEFT = 0x111                  # BTN_RIGHT
 if alt:
     send(fake, 10, u32(KEY_LEFTALT) + u32(1)); roundtrip(); time.sleep(0.1)   # keyboard_key pressed (fake_input v4)
 for n in range(2 if double else 1):
@@ -68,4 +70,4 @@ for n in range(2 if double else 1):
     if double and n == 0: time.sleep(0.12)
 if alt:
     time.sleep(0.1); send(fake, 10, u32(KEY_LEFTALT) + u32(0)); roundtrip()
-print(f"fakeclick: clicked {x:.0f},{y:.0f}" + (" alt" if alt else "") + (" double" if double else ""))
+print(f"fakeclick: clicked {x:.0f},{y:.0f}" + (" alt" if alt else "") + (" double" if double else "") + (" right" if BTN_LEFT == 0x111 else ""))

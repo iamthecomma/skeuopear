@@ -67,3 +67,34 @@ private:
     double m_lastSent = -1.0;
     int m_openNotifications = 0; // keep running while "Try Again" can still be clicked
 };
+
+// --sound-watch: KDirNotify FilesAdded("trash:/...") plays the Trash sound at once (sound()), unless one played less
+// than a quiet second ago; every signal restarts that second, so one operation (KIO signals per item and again at the end)
+// = one sound.
+class TrashSoundWatch : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TrashSoundWatch(QTimer *debounce)
+        : QObject(debounce)
+        , m_debounce(debounce)
+    {
+    }
+public Q_SLOTS:
+    void filesAdded(const QString &dir)
+    {
+        if (!dir.startsWith(QLatin1String("trash:"))) {
+            return;
+        }
+        if (!m_debounce->isActive()) {
+            Q_EMIT sound();
+        }
+        m_debounce->start();
+    }
+Q_SIGNALS:
+    void sound();
+
+private:
+    QTimer *m_debounce;
+};
+

@@ -16,12 +16,18 @@ class DockWindow : public QQuickView
     Q_OBJECT
     Q_PROPERTY(int topInset READ topInset NOTIFY topInsetChanged)
     Q_PROPERTY(int thickness READ thickness CONSTANT)
-    Q_PROPERTY(QString edge READ edge CONSTANT)
+    Q_PROPERTY(QString edge READ edge NOTIFY edgeChanged)
 public:
     // edge: "left" (the user's own Dock, default), "right" or "bottom" (pack D3, 2026-12-15: every edge must work).
     // width = the window's extent away from the edge (room for labels and the stack popup beside the slab)
     explicit DockWindow(int thickness, int width, const QString &edge = QStringLiteral("left"));
     QString edge() const { return m_edge; }
+    // live move between the two side edges (FEAT1: skeuopearrc [Dock] Position, the Dock menu, Mac Features);
+    // "bottom" is only for the --edge test option (user 2026-12-18: never bottom), so it never switches live
+    void setEdge(const QString &edge);
+    // the user's choice: skeuopearrc [Dock] Position (left|right), else the old macdockrc [General] edge, else left
+    static QString configuredEdge();
+    static void writeConfiguredEdge(const QString &edge);
     // the part of the window under the menu bar: none when KWin already placed the window below it (it does: the
     // menu bar panel's reserved strip counts for layer surfaces too), the menu bar's height when it did not
     int topInset() const;
@@ -38,9 +44,11 @@ public:
 
 Q_SIGNALS:
     void topInsetChanged();
+    void edgeChanged();
 
 private:
     static int readMenuBarHeight();
+    void applyAnchors();
     int m_thickness;
     QString m_edge;
     int m_menuBar;

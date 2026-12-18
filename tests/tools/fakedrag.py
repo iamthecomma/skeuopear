@@ -2,7 +2,7 @@
 """Left-button drag from (X0, Y0) to (X1, Y1) over MS ms (compositor logical px) through KWin's
 org_kde_kwin_fake_input, in a NESTED test KWin only (its socket = $WAYLAND_DISPLAY in a test script; never the live
 desktop: SAFETY S9). fakeclick.py's wire code; press, move in steps, hold, release (BUGW3: drag an app onto the Dock).
-    fakedrag.py X0 Y0 X1 Y1 [MS]"""
+    fakedrag.py X0 Y0 X1 Y1 [MS]      env FAKEDRAG_HOLD=<s>: hold over the target before letting go (default 0.6)"""
 import os, socket, struct, sys, time
 
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -66,6 +66,6 @@ for i in range(1, n + 1):
     t = i / n
     send(fake, 9, fixed(x0 + (x1 - x0) * t) + fixed(y0 + (y1 - y0) * t)); roundtrip()
     time.sleep(ms / 1000 / n)
-time.sleep(0.6)                                           # let the target see the hover
+time.sleep(float(os.environ.get("FAKEDRAG_HOLD", "0.6")))  # let the target see the hover (FEAT1: shot the drop gap)
 send(fake, 2, u32(BTN_LEFT) + u32(0)); roundtrip()        # released
 print(f"fakedrag: {x0:.0f},{y0:.0f} -> {x1:.0f},{y1:.0f}")

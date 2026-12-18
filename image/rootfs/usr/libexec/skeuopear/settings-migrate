@@ -1,0 +1,92 @@
+#!/usr/bin/python3 -I
+"""ONE settings file (FEAT1, pack R2-10 sozinho.4): the user's Skeuopear choices move into ~/.config/skeuopearrc (which
+KinoTime backs up with ~/.config, and Mac Features shows). Once per account (marker skeuopearrc [Migration] Settings=1):
+  - macdockrc [General] edge (left|right|bottom) -> skeuopearrc [Dock] Position (left|right; bottom -> left: user
+    2026-12-18, never bottom); the old line is then deleted, so a later "Back to defaults" is not undone by it;
+  - kwinrc [Plugins] skeuopear_foldEnabled / skeuopear_liftEnabled in the USER's kwinrc (set in System Settings before
+    Mac Features existed) -> skeuopearrc [Experiments] FoldClose / SheetDialogs (the kwinrc line stays: experiments-sync
+    keeps it in step from now on).
+A key the user already has in skeuopearrc is never overwritten. Left where they are, on purpose: macdockrc's launchers,
+Downloads and Launchpad arrangement (the Dock's contents, not switches) and skeuopear-tilerrc (per-desktop tiling state
+keyed by this machine's desktop ids; KinoTime backs up both with ~/.config anyway).
+Run by kconf_update (skeuopear-settings.upd, once per account at the next login after the image update) and by
+experiments-sync before it reads the switches (so login order does not matter). Every error is ignored: never fails a login.
+    settings-migrate [--dry-run]    (env: XDG_CONFIG_HOME)
+"""
+import os, re, subprocess, sys
+
+CONF = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+DRY = "--dry-run" in sys.argv
+MARK = ("Migration", "Settings", "1")
+
+
+def log(s):
+    print("settings-migrate: " + s, flush=True)
+
+
+def user_value(path, group, key):
+    """value of [group] key in this one file (None = no line); no cascade."""
+    grp = None
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except (FileNotFoundError, UnicodeDecodeError):
+        return None
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+            continue
+        m = re.match(r"^\s*([^=\[#]+?)\s*=(.*)$", ln)
+        if m and grp == group and m.group(1) == key:
+            return m.group(2).strip()
+    return None
+
+
+def delete_line(path, group, key):
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines(keepends=True)
+    grp, keep = None, []
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+        elif grp == group and re.match(r"^\s*" + re.escape(key) + r"\s*=", ln):
+            continue
+        keep.append(ln)
+    with open(path, "r+", encoding="utf-8") as f:
+        f.seek(0); f.write("".join(keep)); f.truncate()
+
+
+def write(group, key, value):
+    if DRY:
+        return log(f"would write skeuopearrc [{group}] {key}={value}")
+    subprocess.run(["kwriteconfig6", "--file", "skeuopearrc", "--group", group, "--key", key, "--", value], check=True)
+    log(f"skeuopearrc [{group}] {key}={value}")
+
+
+def main():
+    rc = os.path.join(CONF, "skeuopearrc")
+    if user_value(rc, MARK[0], MARK[1]) == MARK[2]:
+        return
+    dock = os.path.join(CONF, "macdockrc")
+    edge = user_value(dock, "General", "edge")
+    if edge is not None:
+        if user_value(rc, "Dock", "Position") is None:
+            write("Dock", "Position", "right" if edge.lower() == "right" else "left")
+        if DRY:
+            log(f"would delete macdockrc [General] edge={edge}")
+        else:
+            delete_line(dock, "General", "edge")
+    kwin = os.path.join(CONF, "kwinrc")
+    for key, effect in (("FoldClose", "skeuopear_fold"), ("SheetDialogs", "skeuopear_lift")):
+        v = user_value(kwin, "Plugins", effect + "Enabled")
+        if v is not None and user_value(rc, "Experiments", key) is None:
+            write("Experiments", key, "true" if v.lower() in ("true", "1", "yes", "on") else "false")
+    write(*MARK)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:  # never fail a login
+        log(f"error (ignored): {e!r}")

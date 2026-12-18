@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Mac Features
+GenericName=Skeuopear Settings
+Comment=Mac keys, Dock side, window corners, motion, gestures and experiments
+Exec=skeuopear-features
+Icon=preferences-system
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=skeuopear;dock;corners;reduce motion;keys;gestures;experiments;
+StartupNotify=true

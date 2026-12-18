@@ -1,0 +1,102 @@
+#!/usr/bin/python3 -I
+"""Experiments (FEAT1, pack R2-10 "experimentos": off, switchable in Mac Features): skeuopearrc [Experiments]
+FoldClose / SheetDialogs = true|false (defaults in /etc/xdg/skeuopearrc: false) switch KWin's skeuopear_fold (close by
+folding) and skeuopear_lift (windows lift in, dialogs drop down from the title bar as sheets) live:
+  - kwinrc [Plugins] skeuopear_<x>Enabled follows the switch: "true" is written to the user's kwinrc; off deletes the
+    user's line (directly, never kwriteconfig6 --delete, whose [$d] marker would hide /etc/xdg), so /etc/xdg/kwinrc
+    (Skeuopear's default: off) applies again, also after an image update;
+  - KWin is told over its public org.kde.kwin.Effects D-Bus API (loadEffect / unloadEffect).
+Older keys (the user's kwinrc lines) are first moved into skeuopearrc once (settings-migrate).
+Run by skeuopear-motion.service at login and by skeuopear-motion.path whenever skeuopearrc changes.
+    experiments-sync [--dry-run]     (env: XDG_CONFIG_HOME; MOTION_SYNC_NO_DBUS=1 skips the D-Bus calls)
+"""
+import os, re, shutil, subprocess, sys
+
+# skeuopearrc [Experiments] key -> KWin effect id
+EXPERIMENTS = {"FoldClose": "skeuopear_fold", "SheetDialogs": "skeuopear_lift"}
+CONF = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+KWINRC = os.path.join(CONF, "kwinrc")
+DRY = "--dry-run" in sys.argv
+TRUE = ("true", "1", "yes", "on")
+
+
+def log(s):
+    print("experiments-sync: " + s, flush=True)
+
+
+def read(file, group, key, default):
+    r = subprocess.run(["kreadconfig6", "--file", file, "--group", group, "--key", key, "--default", default],
+                       capture_output=True, text=True)
+    return r.stdout.strip().lower()
+
+
+def user_line(effect):
+    """The user's own kwinrc [Plugins] <effect>Enabled value (None = no line), not the /etc/xdg cascade."""
+    grp = None
+    try:
+        lines = open(KWINRC, encoding="utf-8").read().splitlines()
+    except FileNotFoundError:
+        return None
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+            continue
+        m = re.match(r"^\s*([^=\[#]+?)\s*=(.*)$", ln)
+        if m and grp == "Plugins" and m.group(1) == effect + "Enabled":
+            return m.group(2).strip().lower()
+    return None
+
+
+def delete_line(effect):
+    with open(KWINRC, encoding="utf-8") as f:
+        lines = f.read().splitlines(keepends=True)
+    grp, keep = None, []
+    for ln in lines:
+        m = re.match(r"^\s*\[(.*)\]\s*$", ln)
+        if m:
+            grp = m.group(1)
+        elif grp == "Plugins" and re.match(r"^\s*" + re.escape(effect) + r"Enabled\s*=", ln):
+            continue
+        keep.append(ln)
+    with open(KWINRC, "r+", encoding="utf-8") as f:   # in place (same inode), nothing else changes
+        f.seek(0); f.write("".join(keep)); f.truncate()
+
+
+def dbus(method, effect):
+    if os.environ.get("MOTION_SYNC_NO_DBUS") == "1" or DRY:
+        return
+    q = shutil.which("qdbus6") or shutil.which("qdbus-qt6")
+    cmd = [q, "org.kde.KWin", "/Effects", "org.kde.kwin.Effects." + method, effect] if q else \
+        ["gdbus", "call", "--session", "-d", "org.kde.KWin", "-o", "/Effects", "-m", "org.kde.kwin.Effects." + method, effect]
+    subprocess.run(cmd, capture_output=True, timeout=5)
+
+
+def main():
+    # the one-time move of older keys into skeuopearrc (kconf_update runs it too; whichever comes first at login)
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings-migrate")] + (["--dry-run"] if DRY else []),
+                   env=dict(os.environ, PATH=os.environ.get("PATH", "/usr/bin")))
+    for key, effect in EXPERIMENTS.items():
+        on = read("skeuopearrc", "Experiments", key, "false") in TRUE
+        mine = user_line(effect)
+        if on and mine != "true":
+            if DRY:
+                log(f"would write [Plugins] {effect}Enabled=true")
+            else:
+                subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", effect + "Enabled",
+                                "--type", "bool", "--", "true"], check=True)
+        elif not on and mine is not None:
+            if DRY:
+                log(f"would delete [Plugins] {effect}Enabled={mine}")
+            else:
+                delete_line(effect)
+            if read("kwinrc", "Plugins", effect + "Enabled", "false") in TRUE and not DRY:
+                # /etc/xdg says on (an older or other image): the switch still wins
+                subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", effect + "Enabled",
+                                "--type", "bool", "--", "false"], check=True)
+        dbus("loadEffect" if on else "unloadEffect", effect)
+        log(f"{key} {'on' if on else 'off'} ({effect})")
+
+
+if __name__ == "__main__":
+    main()

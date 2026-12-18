@@ -1,0 +1,7 @@
+# Fast Delete (FILES1, 2026-12-18): once per account, give an existing user's own Dolphin toolbar file the Shift+Del
+# binding the image ships (Delete Immediately… through skeuopear-delete). A local dolphinui.rc with the same version wins
+# over /usr/share/kxmlgui5/dolphin/dolphinui.rc, so without this only new accounts would get it.
+Version=6
+
+Id=skeuopear-delete-keys-1
+Script=skeuopear-delete-keys.sh,sh

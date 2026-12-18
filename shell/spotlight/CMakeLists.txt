@@ -13,7 +13,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets DBus)
-find_package(KF6 6.0 REQUIRED COMPONENTS Runner GlobalAccel KIO)
+find_package(KF6 6.0 REQUIRED COMPONENTS Runner GlobalAccel KIO Service CoreAddons)
 find_package(LayerShellQt 6.0 REQUIRED)
 
 add_executable(skeuopear-search
@@ -23,7 +23,7 @@ add_executable(skeuopear-search
 
 target_link_libraries(skeuopear-search PRIVATE
     Qt6::Widgets Qt6::DBus
-    KF6::Runner KF6::GlobalAccel KF6::KIOCore KF6::KIOGui
+    KF6::Runner KF6::GlobalAccel KF6::KIOCore KF6::KIOGui KF6::Service KF6::CoreAddons
     LayerShellQt::Interface)
 
 install(TARGETS skeuopear-search ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
