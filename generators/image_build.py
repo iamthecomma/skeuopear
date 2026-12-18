@@ -91,6 +91,9 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     # run by plasmashell once per account at its next start (plasmashellrc [Updates] performed)
     put(ROOT / "plasma/updates/skeuopear-battery-b-undo.js",
         "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js")
+    # our clock + calendar (CAL1) replaces the stock clock in an EXISTING account's Skeuopear top bar, once
+    put(ROOT / "plasma/updates/skeuopear-clock-calendar.js",
+        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js")
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:

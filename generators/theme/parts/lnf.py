@@ -170,12 +170,9 @@ bar.addWidget("org.kde.plasma.panelspacer");
 var tray = bar.addWidget("org.kde.plasma.systemtray");
 tray.currentConfigGroup = ["General"];
 tray.writeConfig("shownItems", ["org.kde.plasma.battery"]);
-var clock = bar.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showSeconds", "0");
-clock.writeConfig("dateFormat", "custom");
-clock.writeConfig("customDateFormat", "ddd");
-clock.writeConfig("dateDisplayFormat", "1");
+// clock: ours (shell/clock, CAL1): "Fri 10:42 AM" (12/24 h from the system locale) + the SK3 B calendar popup with the
+// Assistente's events (org.assistente.Agenda on the session bus; none = the popup says so)
+bar.addWidget("org.skeuopear.clock");
 var search = bar.addWidget("org.kde.plasma.icon");
 search.currentConfigGroup = ["General"];
 search.writeConfig("url", "file:///usr/share/applications/skeuopear-search.desktop");

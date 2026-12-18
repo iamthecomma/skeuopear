@@ -8,6 +8,7 @@ gtk/wheelfocus
 shell/dock
 shell/spotlight
 shell/desktop
+shell/clock
 shell/delete-helper
 shell/keyremap
 kwin/effects/skeuopear_maximise

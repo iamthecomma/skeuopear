@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "Skeuopear contributors"}],
+        "Category": "Date and Time",
+        "Description": "Clock with a month calendar and the Assistente's events",
+        "Icon": "preferences-system-time",
+        "Id": "org.skeuopear.clock",
+        "License": "GPL-3.0-or-later",
+        "Name": "Clock and Calendar",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
