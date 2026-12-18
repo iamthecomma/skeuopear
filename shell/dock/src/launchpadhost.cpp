@@ -180,11 +180,15 @@ bool LaunchpadHost::load()
     // a QML Window may already have its platform window: layer-shell must be set before it exists
     const bool early = m_window->handle() != nullptr;
     if (early) m_window->destroy();
-    // full screen above everything (the menu bar and the Dock too, as the widget's window was), all keys while open
+    // full screen over the menu bar and every window, all keys while open. The TOP layer, the Dock's and the menu bar's
+    // own: KWin raises it there when it is shown (activated), and the KWin script below keeps the Dock above it.
+    // Not the overlay layer: the Dock then had to follow it there and back, and KWin places a surface's exclusive
+    // zone by the layer it had BEFORE the change, so after Launchpad closed the Dock still took the left strip from
+    // y = 0 and the menu bar was pushed 49 px right under the Dock's surface (BUGW9, L2; nested stack dumps).
     if (QScreen *s = QGuiApplication::primaryScreen()) m_window->setScreen(s);
     auto *layer = LayerShellQt::Window::get(m_window);
     layer->setScope(QStringLiteral("launchpad"));
-    layer->setLayer(LayerShellQt::Window::LayerOverlay);
+    layer->setLayer(LayerShellQt::Window::LayerTop);
     layer->setAnchors(LayerShellQt::Window::Anchors(LayerShellQt::Window::AnchorLeft | LayerShellQt::Window::AnchorRight
                                                     | LayerShellQt::Window::AnchorTop | LayerShellQt::Window::AnchorBottom));
     layer->setExclusiveZone(-1);
@@ -233,18 +237,15 @@ void LaunchpadHost::setShown(bool shown)
         if (QScreen *s = m_window->screen()) m_window->resize(s->geometry().size());
         m_window->show();
         m_window->requestActivate();
-        // the Dock stays visible above Launchpad: both are in the overlay layer then, and the KWin script
-        // (installDockAboveScript) puts the Dock on top of it within that layer
-        if (DockWindow *d = DockWindow::instance()) d->setRaised(true);
+        // the Dock stays visible above Launchpad: both are in the top layer, and the KWin script
+        // (installDockAboveScript) puts the Dock on top of it there. The Dock never changes layer (L2).
     } else {
         m_window->hide();
-        if (DockWindow *d = DockWindow::instance()) d->setRaised(false);
     }
 }
 
-// Dock above Launchpad. Both are layer-shell surfaces in the overlay layer while Launchpad is open, and KWin keeps
-// its own order inside a layer: a layer change keeps the old place, and mapping the Dock again did not move it
-// either (R1I3, nested KWin 6.8: stacking dumps). A KWin script raises the Dock whenever Launchpad (our full-screen
+// Dock above Launchpad. Both are layer-shell surfaces in the top layer (with the menu bar), and KWin keeps its own
+// order inside a layer: mapping the Dock again did not move it (R1I3, nested KWin 6.8: stacking dumps). A KWin script raises the Dock whenever Launchpad (our full-screen
 // surface) appears or is activated, inside the compositor, so there is no frame with the Dock under it.
 // Loaded once per Dock start over KWin's D-Bus scripting interface (as kdotool does); without KWin nothing happens.
 static void installDockAboveScript()
@@ -259,6 +260,8 @@ const isLaunchpad = w => ours(w) && w.output && w.frameGeometry.width >= w.outpu
                          && w.frameGeometry.height >= w.output.geometry.height;
 function lift(w) {
     if (!isLaunchpad(w)) return;
+    // Launchpad over the menu bar (same layer), then the Dock over Launchpad
+    workspace.raiseWindow(w);
     for (const d of workspace.stackingOrder)
         if (ours(d) && !isLaunchpad(d)) workspace.raiseWindow(d);
 }
@@ -273,6 +276,9 @@ function keep() {
     if (top < 0) return;
     for (let i = 0; i < top; ++i)
         if (ours(order[i]) && !isLaunchpad(order[i])) { print("macdock-dock-above: restacked, Dock lifted"); lift(order[top]); return; }
+    // the menu bar (same layer) raised over the open Launchpad
+    for (let i = top + 1; i < order.length; ++i)
+        if (!ours(order[i]) && order[i].layer === order[top].layer) { print("macdock-dock-above: Launchpad lifted over " + order[i].resourceClass); lift(order[top]); return; }
 }
 function watch(w) {
     if (ours(w) && w.stackingOrderChanged) w.stackingOrderChanged.connect(keep);

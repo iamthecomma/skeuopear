@@ -41,11 +41,6 @@ DockWindow::DockWindow(int thickness, int width, const QString &edge)
     layer->setDesiredSize(bottom ? QSize(0, width) : QSize(width, 0));
 }
 
-void DockWindow::setRaised(bool raised)
-{
-    LayerShellQt::Window::get(this)->setLayer(raised ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop);
-}
-
 int DockWindow::readMenuBarHeight()
 {
     // the menu bar is the Plasma panel on the top edge; its thickness is in plasmashellrc
