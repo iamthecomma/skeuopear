@@ -5,9 +5,9 @@
     pinch_clip.py PINCHES.replay BEFORE_RUN AFTER_RUN OUTDIR [--from S] [--to S] [--slow 1]
 A run dir holds cast.mkv (variable frame rate: KWin only sends damaged frames), pts.txt (one pts per frame, s), kwin.log
 (LPREPLAY <epoch ms> <replay ms> ... per fired event) and macdock.log (launchpad-frame <epoch ms> <progress> ...).
-Time base: replay time (ms of his recording). Video -> epoch: the first video frame that changes after the replay starts
-is the compositor frame showing the Launchpad's first drawn frame (first launchpad-frame with progress > 0 in macdock.log),
-so latency inside the Dock/script stays visible (the anchor is the Dock's own frame, not the input event).
+Time base: replay time (ms of his recording). Video pts -> replay time: the offset at which most screen changes come 0-60 ms
+after a Dock Launchpad frame (launchpad-frame lines), over the whole run; so latency inside the script/Dock stays visible (the
+anchor is the Dock's own frames, not the input events). A single-frame anchor was 0.2-0.27 s off (LPAD3).
 Each output frame (60 fps of --slow-dilated replay time) takes the newest captured frame at or before that time (what was on
 screen). A bar under each half is lit while his fingers are on the pad; the number is his finger scale.
 Encode: ffmpeg -framerate 60 -i OUTDIR/%05d.png -c:v libx264 -pix_fmt yuv420p -r 60 clip.mp4"""
@@ -36,8 +36,8 @@ for l in open(a.replay):
 def run(d):
     ev = [re.search(r"LPREPLAY (\d+) ([\d.]+) ", l) for l in open(f"{d}/kwin.log")]
     base = float(np.median([int(m[1]) / 1000 - float(m[2]) / 1000 for m in ev if m]))  # epoch of replay t=0
-    lp = [re.search(r"launchpad-frame (\d+) ([\d.]+)", l) for l in open(f"{d}/macdock.log")]
-    first = min(int(m[1]) / 1000 for m in lp if m and float(m[2]) > 0 and int(m[1]) / 1000 > base)
+    lp = [re.search(r"launchpad-frame (\d+) ", l) for l in open(f"{d}/macdock.log")]
+    dock = np.array(sorted(int(m[1]) / 1000 - base for m in lp if m))  # Dock frames, replay s
     pts = np.array([float(x) for x in open(f"{d}/pts.txt") if x.strip()])
     fdir = f"{d}/frames"
     if not os.path.isdir(fdir) or len(os.listdir(fdir)) != len(pts):
@@ -45,17 +45,31 @@ def run(d):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{d}/cast.mkv", "-fps_mode", "passthrough", f"{fdir}/%05d.png"],
                        check=True)
     files = [f"{fdir}/{i + 1:05d}.png" for i in range(len(pts))]
-    # first frame after the replay starts that differs from the one before it (video pts of replay start unknown: use the
-    # frame shown just before the Dock's first Launchpad frame as baseline -> first changed frame after it)
-    def small(p): return np.asarray(Image.open(p).convert("L").resize((128, 80)), dtype=np.float32)
-    # candidate: frames whose pts gap to the previous is long (idle) then change; scan for the first big change
-    prev = small(files[0]); anchor = None
-    for i in range(1, len(files)):
-        cur_ = small(files[i])
-        if np.abs(cur_ - prev).mean() > 1.5 and pts[i] > 0.5: anchor = i; break
-        prev = cur_
-    off = first - base - pts[anchor]  # replay s = pts + off
-    print(f"{d}: replay base {base:.3f}, Dock 1st frame at replay {first - base:.3f} s, video anchor frame {anchor} pts {pts[anchor]:.3f}")
+    def small(p): return np.asarray(Image.open(p).convert("L").resize((204, 128)), dtype=np.float32)
+    sm = [small(f) for f in files]
+    vt = pts[np.r_[False, [np.abs(sm[i] - sm[i - 1]).mean() > 0.3 for i in range(1, len(sm))]]]
+    # video pts -> replay s: the offset where most screen changes come 0-60 ms after a Dock Launchpad frame (whole run)
+    def score(off):
+        v = vt + off; j = np.searchsorted(dock, v) - 1
+        return np.mean((j >= 0) & (v - dock[np.clip(j, 0, None)] <= 0.06))
+    offs = np.arange(-6, 6, 0.005); sc = np.array([score(o) for o in offs]); off = offs[sc.argmax()]
+    print(f"{d}: {len(dock)} Dock frames, {len(vt)} screen changes, offset {off:.3f} s, {sc.max():.0%} of changes follow a Dock frame")
+    t = vt + off; ta_ = pts + off; lat, mov, last, f1, fup = [], [], [], [], []
+    for k, (b, e) in enumerate(pinches[1:], 1):   # pinch 1 = cold first open, left out
+        nxt = pinches[k + 1][0] if k + 1 < len(pinches) else e + 1.0
+        ts = t[(t >= b) & (t < nxt)]
+        if not len(ts): continue
+        lat.append(ts[0] - b); mov.append(((ts <= e)).sum()); last.append(ts[-1] - b)
+        # how far the picture already is from its start to its end state (image distance; 0 = start, 1 = end)
+        i0 = max(int(np.searchsorted(ta_, b, side="right")) - 1, 0); i1 = max(int(np.searchsorted(ta_, nxt - 0.001, side="right")) - 1, 0)
+        span = np.abs(sm[i1] - sm[i0]).mean()
+        if span < 3: continue   # no open/close in this pinch (cancelled)
+        fr = lambda i: 1 - np.abs(sm[i] - sm[i1]).mean() / span
+        f1.append(fr(int(np.searchsorted(ta_, ts[0]))))
+        fup.append(fr(max(int(np.searchsorted(ta_, e, side="right")) - 1, 0)))
+    print(f"  screen, {len(lat)} pinches (median): 1st change {np.median(lat) * 1000:.0f} ms after finger-down, "
+          f"{np.median(mov):.0f} changed frames while the fingers move, last change {np.median(last) * 1000:.0f} ms after down; "
+          f"{len(f1)} open/close: 1st changed frame already {np.median(f1):.0%} of the way, at finger-up {np.median(fup):.0%}")
     return pts + off, files
 
 
