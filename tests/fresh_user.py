@@ -131,13 +131,16 @@ else:
     if 'ConfigFile("skeuopearrc", "Shell")' not in t:
         bad.append("layout: does not write the skeuopearrc [Shell] marker")
     # top-bar battery: battery B (R3G) REVERTED (user 2026-12-18): no plasmoid, the stock battery "Always shown" in the
-    # tray with the Skeuopear battery-* icons; existing accounts get the same through a Plasma update script
-    upd = Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js")
+    # tray with the Skeuopear battery-* icons; existing accounts get the same from pre-shell-layout, run before plasmashell
+    # starts (BOOT1 2026-12-18: NOT a Plasma update script, which hung the panel at login)
+    upd = Path("/usr/libexec/skeuopear/pre-shell-layout")
     session["battery_bar"] = {
         "no_widget": "org.skeuopear.battery" not in widgets,
         "not_installed": not Path("/usr/share/plasma/plasmoids/org.skeuopear.battery").exists(),
         "stock_shown_in_tray": 'writeConfig("shownItems", ["org.kde.plasma.battery"])' in t and "hiddenItems" not in t,
-        "update_script": upd.is_file() and "org.skeuopear.battery" in upd.read_text()}
+        "pre_shell_tool": upd.is_file() and "org.skeuopear.battery" in upd.read_text(),
+        "no_plasma_update_scripts": not __import__("glob").glob(
+            "/usr/share/plasma/shells/*/contents/updates/skeuopear-*.js")}
     if not all(session["battery_bar"].values()):
         bad.append(f"layout: battery B not reverted: {session['battery_bar']}")
 lnf_defaults = (LNF / "contents/defaults").read_text() if (LNF / "contents/defaults").is_file() else ""

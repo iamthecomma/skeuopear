@@ -3,8 +3,8 @@
 # KWin (virtual output) + plasmashell. Never the live desktop (SAFETY S9). The real battery is read through UPower on the system bus (read-only).
 #   tests/battery_bar.sh ROOT OUTDIR [SCALE]     ROOT = generators/image_build.py --out ROOT (or the image's /)
 # Checks: no org.skeuopear.battery in the bar and not installed; the stock battery "Always shown" in the tray (not
-# hidden); the existing-account update script skeuopear-battery-b-undo.js is installed where plasmashell runs it and,
-# evaluated in the session, un-hides a hidden stock battery (1st run) and then changes nothing (2nd run). Shot bar.png.
+# hidden); NO Skeuopear Plasma update script is installed (BOOT1: they hang the panel at login); the repo's
+# skeuopear-battery-b-undo.js (same logic as pre-shell-layout), evaluated in the session, un-hides a hidden stock battery (1st run) and then changes nothing (2nd run). Shot bar.png.
 # Not checked: the battery icon actually drawn (CI runners have no battery). Exit 1 on a failed check.
 set -u
 ROOT=$(realpath "${1:?root}"); OUT=$(realpath -m "${2:?outdir}"); SCALE=${3:-1}
@@ -56,8 +56,14 @@ tr() { js 'var t = panels()[0].widgets("org.kde.plasma.systemtray")[0]; t.curren
 hs=$(tr); note "tray hiddenItems|shownItems: $hs"
 case "$hs" in *org.kde.plasma.battery*"|"*) note "FAIL stock battery hidden in the tray"; fail=1 ;;
   *"|"*org.kde.plasma.battery*) note "layout: stock battery always shown: ok" ;; *) note "FAIL stock battery not always shown"; fail=1 ;; esac
-UPD=$ROOT/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js
-[ -f "$UPD" ] || { note "FAIL update script not installed: $UPD"; fail=1; UPD=$HERE/../plasma/updates/skeuopear-battery-b-undo.js; }
+# BOOT1 (2026-12-18): the undo is no longer installed as a Plasma update script (one that removes a widget inside
+# plasmashell's startup leaves the panel never ready: no menu bar, no desktop icons); existing accounts get it from
+# /usr/libexec/skeuopear/pre-shell-layout before the shell starts. Running the repo's JS here, in an already LOADED
+# shell, is safe and still proves the JS logic (the same steps as the tool).
+for x in "$ROOT"/usr/share/plasma/shells/*/contents/updates/skeuopear-*.js; do
+  [ -e "$x" ] && { note "FAIL Skeuopear Plasma update script installed (hangs the panel at login): $x"; fail=1; }
+done
+UPD=$HERE/../plasma/updates/skeuopear-battery-b-undo.js
 # an existing account as R3G left it: stock battery hidden in the tray (the B widget itself is no longer installed)
 js 'var t = panels()[0].widgets("org.kde.plasma.systemtray")[0]; t.currentConfigGroup = ["General"];
 t.writeConfig("hiddenItems", ["org.kde.plasma.battery"]); t.writeConfig("shownItems", []); t.reloadConfig();' >/dev/null

@@ -1,3 +1,5 @@
+// NOT INSTALLED since BOOT1 (2026-12-18): as a Plasma update script its widget remove() hangs the panel at login;
+// existing accounts get this from /usr/libexec/skeuopear/pre-shell-layout (before plasmashell starts). Reference logic only.
 // Skeuopear: battery B reverted (user 2026-12-18, comment c261218035254b295). Plasma runs this update script once per
 // account: removes the top-bar battery widget org.skeuopear.battery (no longer shipped) and shows Plasma's own Power and
 // Battery applet in the tray again ("Always shown"). Same JS as plasma/battery-b-undo.sh; a 2nd run changes nothing.
