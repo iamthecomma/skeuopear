@@ -1,23 +1,40 @@
 #!/usr/bin/python3
 """Skeuopear's session pieces (Dock, desktop icons, Spotlight): when they run, and the switch an install command calls.
-    skeuopear-shell status            JSON: global theme, marker, which pieces run
-    skeuopear-shell active [--wait S] exit 0 when the pieces belong in this session (units' ExecCondition); with --wait,
+    skeuopear-shell status            JSON: global theme, marker, which pieces run, the desktop containments' plugins
+    skeuopear-shell active [--desktop] [--wait S]
+                                      exit 0 when the pieces belong in this session (units' ExecCondition); with --wait,
                                       keeps looking up to S seconds (the first login: plasmashell writes the marker
-                                      while it builds the new user's layout, a moment after our units are queued)
+                                      while it builds the new user's layout, a moment after our units are queued);
+                                      --desktop (the desktop icons unit) also needs no Folder View desktop (below)
     skeuopear-shell on | off          mark / unmark this user's layout as Skeuopear's and start / stop the pieces
 The pieces run only when BOTH hold: the global theme in use (kdeglobals [KDE] LookAndFeelPackage, the user's own value
 or the image default) is Skeuopear, and ~/.config/skeuopearrc [Shell] Layout=skeuopear. The marker is written by the
 Skeuopear layout script (look-and-feel contents/layouts), which Plasma runs only for a user with no desktop layout yet
 (a NEW user), or by `on`. So an existing user who rebases onto the image keeps their panels and gets no Dock over them.
-Never: edits a user's Plasma panels. Switching an existing user's panels (record, replace, revert) belongs to the
-install/revert command (R2T), which calls `on` / `off` after it has changed the layout.
+Desktop icons (BUGS P2-4): a new user's desktop is the plain Desktop containment (org.kde.desktopcontainment, LnF
+defaults), which draws no icons; skeuopear-desktop draws them. An existing user's desktop is usually Folder View
+(org.kde.plasma.folder, Fedora's default), which draws them too, and applying the global theme's layout keeps it (Plasma
+scripting cannot change a containment's type). So:
+  - `on` switches every desktop containment that is Folder View to Desktop (plasma-org.kde.plasma.desktop-appletsrc
+    [Containments][N] plugin, via kwriteconfig6) and records which in skeuopearrc [Shell] FolderViewDesktops; `off`
+    switches those back. The running plasmashell still shows Folder View until the user logs out and back in (it reads
+    the plugin only at start; its own saves do not write the unchanged key back), so `on` says so and leaves the
+    desktop icons unit off for this session.
+  - the desktop icons unit starts only while no desktop containment is Folder View (`active --desktop`): icons are
+    drawn once, by whichever side owns them, even if the switch was undone (the GUI's Layout: Folder View).
+Never: edits a user's panels (only the desktop containments' plugin key above). Switching an existing user's panels
+(record, replace, revert) belongs to the install/revert command (R2T), which calls `on` / `off` after it has changed
+the layout.
 """
-import json, os, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 from pathlib import Path
 
 THEME = "Skeuopear"
-UNITS = ["skeuopear-dock.service", "skeuopear-desktop.service", "skeuopear-search.service"]
+DESKTOP_UNIT = "skeuopear-desktop.service"
+UNITS = ["skeuopear-dock.service", DESKTOP_UNIT, "skeuopear-search.service"]
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+APPLETSRC = "plasma-org.kde.plasma.desktop-appletsrc"
+FOLDER, PLAIN = "org.kde.plasma.folder", "org.kde.desktopcontainment"
 
 
 def read(file, group, key):
@@ -27,6 +44,12 @@ def read(file, group, key):
         return r.stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return ""
+
+
+def write(file, groups, key, value=None):
+    g = [a for grp in groups for a in ("--group", grp)]
+    subprocess.run(["kwriteconfig6", "--file", file, *g, "--key", key,
+                    *([value] if value is not None else ["--delete"])], check=True)
 
 
 def theme():
@@ -41,6 +64,27 @@ def active():
     return theme() == THEME and marked()
 
 
+def containments():
+    """Top-level containments of the user's Plasma layout: {id: plugin}. Applets inside them ([Containments][N]
+    [Applets][M], e.g. a Folder View widget on a panel) are not containments and are never touched."""
+    out, cur = {}, None
+    try:
+        text = (CONFIG / APPLETSRC).read_text(errors="replace")
+    except OSError:
+        return out
+    for line in text.splitlines():
+        if line.startswith("["):
+            m = re.fullmatch(r"\[Containments\]\[(\d+)\]", line.strip())
+            cur = m.group(1) if m else None
+        elif cur is not None and line.split("=", 1)[0].strip() == "plugin":
+            out[cur] = line.split("=", 1)[1].strip()
+    return out
+
+
+def folder_desktops():
+    return sorted((i for i, p in containments().items() if p == FOLDER), key=int)
+
+
 def systemctl(*a):
     return subprocess.run(["systemctl", "--user", *a], capture_output=True, text=True)
 
@@ -52,20 +96,49 @@ def main(argv):
         end = time.monotonic() + wait
         while True:
             if active():
+                if "--desktop" in argv and folder_desktops():
+                    print(f"Folder View desktop ({', '.join(folder_desktops())}) draws the icons; "
+                          "`skeuopear-shell on`, then log out and back in", file=sys.stderr)
+                    return 1
                 return 0
             if time.monotonic() >= end or theme() != THEME:
                 return 1
             time.sleep(0.5)
-    if cmd in ("on", "off"):
-        subprocess.run(["kwriteconfig6", "--file", "skeuopearrc", "--group", "Shell", "--key", "Layout",
-                        *(["skeuopear"] if cmd == "on" else ["--delete"])], check=True)
-        r = systemctl("start" if cmd == "on" else "stop", *UNITS)
+    if cmd == "on":
+        switched = folder_desktops()
+        for i in switched:
+            write(APPLETSRC, ["Containments", i], "plugin", PLAIN)
+        if switched:
+            before = [x for x in read("skeuopearrc", "Shell", "FolderViewDesktops").split(",") if x]
+            write("skeuopearrc", ["Shell"], "FolderViewDesktops", ",".join(sorted(set(before + switched), key=int)))
+            print(f"Desktop layout Folder View -> Desktop (containment {', '.join(switched)}): Skeuopear draws the "
+                  "desktop icons. Log out and back in to see them (until then Plasma still shows Folder View).")
+        write("skeuopearrc", ["Shell"], "Layout", "skeuopear")
+        r = systemctl("start", *[u for u in UNITS if not (switched and u == DESKTOP_UNIT)])
+        if r.returncode:
+            print(r.stderr.strip(), file=sys.stderr)
+        return r.returncode
+    if cmd == "off":
+        back = [i for i in read("skeuopearrc", "Shell", "FolderViewDesktops").split(",") if i]
+        now = containments()
+        for i in back:
+            if now.get(i) == PLAIN:
+                write(APPLETSRC, ["Containments", i], "plugin", FOLDER)
+        if back:
+            write("skeuopearrc", ["Shell"], "FolderViewDesktops")
+            print("Desktop layout back to Folder View: log out and back in to see it.")
+        write("skeuopearrc", ["Shell"], "Layout")
+        r = systemctl("stop", *UNITS)
         if r.returncode:
             print(r.stderr.strip(), file=sys.stderr)
         return r.returncode
     if cmd == "status":
         units = {u: systemctl("is-active", u).stdout.strip() for u in UNITS}
-        print(json.dumps({"theme": theme(), "marker": marked(), "active": active(), "units": units}, indent=1))
+        desks = {i: p for i, p in containments().items() if p in (FOLDER, PLAIN)}
+        icons = ("Folder View (Plasma) draws them: skeuopear-desktop stays off; `skeuopear-shell on`, then log out "
+                 "and back in" if folder_desktops() else "skeuopear-desktop")
+        print(json.dumps({"theme": theme(), "marker": marked(), "active": active(), "units": units,
+                          "desktop_containments": desks, "desktop_icons": icons}, indent=1))
         return 0
     print(__doc__, file=sys.stderr)
     return 2

@@ -188,6 +188,7 @@ def icons(ctx, out: Path):
     dirs |= approved_drafts(ctx, out)
     from .. import sidebar      # Finder sidebar symbolic names (R2I, review 2 R2-9); style/tools/sidebar_places.py points the places at them
     dirs.add(sidebar.write(out))
+    dirs |= set(sidebar.write_small(out, ctx.T("color.text.label")))   # Dolphin's Trash row: fixed names, PNG (R4T, R4Tc)
     from .. import toolbar_glyphs   # pixel-hinted 22 px toolbar glyphs (R3D, Dolphin pins 1 and 3); drawn 1:1 by the style
     dirs |= set(toolbar_glyphs.write(out))
     used = sorted(dirs)
