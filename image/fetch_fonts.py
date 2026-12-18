@@ -18,15 +18,30 @@ def entries():
             yield sha, rel, url.strip()
 
 
+# CTAN's redirector (mirrors.ctan.org) timed out in CI 50376442703: the same path on fixed CTAN mirrors is tried next
+# (bytes are sha256-checked against the lock, so any mirror is as good as the first)
+CTAN_MIRRORS = ("https://mirrors.mit.edu/CTAN/", "https://ftp.fau.de/ctan/", "https://ctan.math.illinois.edu/")
+
+
+def candidates(url):
+    yield url
+    head = "https://mirrors.ctan.org/"
+    if url.startswith(head):
+        for m in CTAN_MIRRORS:
+            yield m + url[len(head):]
+
+
 def fetch(url):
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(url, timeout=60) as r:
-                return r.read()
-        except Exception as e:  # network blip: retry, then fail the build
-            if attempt == 3:
-                raise SystemExit(f"fetch_fonts: {url}: {e}")
-            time.sleep(5 * (attempt + 1))
+    errors = []
+    for u in candidates(url):
+        for attempt in range(2):
+            try:
+                with urllib.request.urlopen(u, timeout=45) as r:
+                    return r.read()
+            except Exception as e:  # network blip: retry, next mirror, then fail the build
+                errors.append(f"{u}: {e}")
+                time.sleep(3 * (attempt + 1))
+    raise SystemExit("fetch_fonts: " + "; ".join(errors))
 
 
 def main():
