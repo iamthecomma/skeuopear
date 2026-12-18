@@ -12,3 +12,4 @@ shell/clock
 shell/delete-helper
 shell/keyremap
 kwin/effects/skeuopear_maximise
+kwin/effects/skeuopear_spaces

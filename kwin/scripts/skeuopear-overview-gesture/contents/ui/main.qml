@@ -15,6 +15,14 @@
     Overview). Skeuopear's new-user default is one row (kwin/data/xdg/kwinrc [Desktops] Rows=1).
     Switch: skeuopearrc [Gestures] ThreeFingerOverview=true|false (~/.config wins over /etc/xdg; read at every swipe,
     so it is live). Off -> nothing here reacts. Log lines start "skeuopear-overview-gesture:".
+
+    Launchpad pinch (SPACES2 2026-12-18), as on the Mac: thumb + 3 fingers pinched together = open Launchpad, spread =
+    close it. Through the Dock's D-Bus toggle (org.skeuopear.macdock /Launchpad), on release, with the Dock's own fly-out
+    animation (it does not follow the fingers yet: that needs a progress API in the Dock's Launchpad).
+    Guard (TP1-FINDINGS): libinput read 8 of 18 four-finger swipes UP on the 2015 as an EXPANDING pinch, scale 1.01-1.08.
+    So open = CONTRACTING only, past 35 % (scale <= 0.93; a deliberate pinch goes well past); close = expanding past 50 %
+    (scale >= 1.10, above every misread seen) and only while Launchpad is up; pinch-in while it is up does nothing.
+    Switch: skeuopearrc [Gestures] PinchLaunchpad=true|false (same cascade, read at every pinch).
 */
 import QtQuick
 import QtCore
@@ -30,12 +38,13 @@ Item {
     function log(s) { console.info("skeuopear-overview-gesture: " + s); }
 
     // skeuopearrc cascade like KConfig: the first config dir (user first, then XDG_CONFIG_DIRS) holding the key wins
-    function enabled() {
+    function enabled(key) {
+        key = key || "ThreeFingerOverview";
         const dirs = StandardPaths.standardLocations(StandardPaths.GenericConfigLocation);
         for (let i = 0; i < dirs.length; i++) {
             cfg.location = dirs[i].toString().replace(/\/$/, "") + "/skeuopearrc";
             cfg.sync();
-            const v = cfg.value("ThreeFingerOverview", undefined);
+            const v = cfg.value(key, undefined);
             if (v !== undefined && v !== null && String(v) !== "")
                 return String(v).toLowerCase() !== "false";
         }
@@ -97,5 +106,44 @@ Item {
         onCancelled: { const s = root.downSeen; root.downSeen = 0; root.down(s); }
     }
 
+    // ---- Launchpad pinch ----
+    readonly property real pinchOpen: 0.35
+    readonly property real pinchClose: 0.50
+    property real inSeen: 0
+    property real outSeen: 0
+    // the Dock's Launchpad: its own full-screen layer surface (the same test as the Dock's dock-above script)
+    function launchpadUp() {
+        return Workspace.stackingOrder.some(w => w.resourceClass === "macdock" && w.output
+            && w.frameGeometry.width >= w.output.geometry.width && w.frameGeometry.height >= w.output.geometry.height);
+    }
+    function pinch(dir, seen) {
+        const need = dir === "in" ? pinchOpen : pinchClose;
+        if (seen < need) { log("pinch " + dir + " ignored: progress " + seen.toFixed(3) + " < " + need); return; }
+        if (!enabled("PinchLaunchpad")) { log("pinch " + dir + " ignored: skeuopearrc [Gestures] PinchLaunchpad=false"); return; }
+        const up = launchpadUp();
+        if ((dir === "in") === up) { log("pinch " + dir + " ignored: Launchpad " + (up ? "already up" : "not up")); return; }
+        launchpad.call();
+        log("pinch " + dir + " -> Launchpad toggle (progress " + seen.toFixed(3) + ")");
+    }
+    DBusCall {
+        id: launchpad
+        service: "org.skeuopear.macdock"; path: "/Launchpad"
+        dbusInterface: "org.skeuopear.macdock.Launchpad"; method: "toggle"
+        onFailed: root.log("Launchpad toggle failed (Dock not running?)")
+    }
+    PinchGestureHandler {
+        id: pinchInHandler
+        direction: PinchGestureHandler.Contracting; fingerCount: 4
+        onProgressChanged: root.inSeen = Math.max(root.inSeen, progress)
+        onActivated: { const s = Math.max(root.inSeen, 1); root.inSeen = 0; root.pinch("in", s); }
+        onCancelled: { const s = root.inSeen; root.inSeen = 0; root.pinch("in", s); }
+    }
+    PinchGestureHandler {
+        id: pinchOutHandler
+        direction: PinchGestureHandler.Expanding; fingerCount: 4
+        onProgressChanged: root.outSeen = Math.max(root.outSeen, progress)
+        onActivated: { const s = Math.max(root.outSeen, 1); root.outSeen = 0; root.pinch("out", s); }
+        onCancelled: { const s = root.outSeen; root.outSeen = 0; root.pinch("out", s); }
+    }
     Component.onCompleted: log("loaded; rows=" + Workspace.desktopGridHeight + " enabled=" + enabled())
 }

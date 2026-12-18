@@ -7,3 +7,8 @@ WheelNeedsFocus=true
 # (kwin/scripts/skeuopear-overview-gesture, read at every swipe). false = only KWin's own 4-finger up.
 [Gestures]
 ThreeFingerOverview=true
+# SPACES2 (2026-12-18): swiping past the first/last Space stretches it and springs back (kwin/effects/skeuopear_spaces).
+SpacesRubberBand=true
+# SPACES2: pinch with thumb + 3 fingers opens Launchpad, following the fingers; spread closes it
+# (kwin/scripts/skeuopear-overview-gesture). false = only the Dock's Launchpad and Meta+F4.
+PinchLaunchpad=true

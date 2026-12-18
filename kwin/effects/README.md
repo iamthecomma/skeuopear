@@ -12,7 +12,7 @@ Ladder: 0 stock setting · 1 data read by a stock engine · 2 our plugin on a pu
 | Full screen / tile (and maximise without the C++ effect) | `skeuopear_zoom` (2): frame moves, title bar nine-sliced, body at scale 1 (cut and reveal), app background where the app has not drawn yet; maximise = new layout fades in (B'); full screen slides the other windows away (ease in-out, InOutSine, like Genie; maximise/tile start fast, OutCubic); the own Space itself = script `skeuopear-fullscreen` | 200/176/336 ms; kwinrc `[Effect-skeuopear_zoom] MaximiseFadeIn` |
 | Desktop switch | stock `slide` + dark gap (1) | `[Effect-slide]` HorizontalGap 56, SlideBackground |
 | Lift + Sheet, Fold | `skeuopear_lift`, `skeuopear_fold` (2) — experiments, off (user R2-10) | — |
-| Spaces gestures | `skeuopear_spaces` (2, QML) — off until proven on a real trackpad | — |
+| Spaces rubber band | `skeuopear_spaces` (2, C++ like skeuopear_maximise) — past the first/last Space; KWin's own swipe does the switch | — |
 
 All durations go through `animationTime()`, so the global speed (System Settings → animation speed,
 `kdeglobals [KDE] AnimationDurationFactor`) scales every one of them.

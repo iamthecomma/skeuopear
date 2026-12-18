@@ -10,7 +10,7 @@
 # rival in System Settings keeps it (this runs once). Then KWin is told: the removed rivals are unloaded, reconfigure
 # loads ours. Never fails the login: every error is ignored.
 RIVALS="magiclamp squash maximize fullscreen fade glide fadedesktop mac-genie mac-glide"
-OURS="skeuopear_genie skeuopear_zoom skeuopear_maximise scale slide"
+OURS="skeuopear_genie skeuopear_zoom skeuopear_maximise skeuopear_spaces scale slide"
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc"
 [ -f "$cfg" ] || exit 0
 tmp="$cfg.skeuopear-motion.$$"

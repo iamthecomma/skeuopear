@@ -2,7 +2,7 @@
     "KPackageStructure": "KWin/Script",
     "KPlugin": {
         "Authors": [{ "Name": "Skeuopear" }],
-        "Description": "Overview (Mission Control) on a 3-finger touchpad swipe up, back on a 3-finger swipe down; KWin's 4-finger up stays",
+        "Description": "Overview (Mission Control) on a 3-finger touchpad swipe up, back on a 3-finger swipe down; KWin's 4-finger up stays; thumb + 3 pinch = Launchpad (spread closes it)",
         "EnabledByDefault": true,
         "Icon": "preferences-system-windows-script-test",
         "Id": "skeuopear-overview-gesture",
