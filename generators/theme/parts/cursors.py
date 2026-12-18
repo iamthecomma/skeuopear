@@ -1,6 +1,7 @@
-"""Pointers (Xcursor theme "<id>-cursors"): the approved SK2 'a' Alumínio set, drawn by tools/theme/cursor_art.py, for the
-18 pointers SK2 drew; the 6 SK2 did not draw (help, context-menu, cell, grab, grabbing, vertical-text) come from the
-user's approved Theme Drafts pick, cut out of its preview strip. Every X name of a part (drafts manifest "names") is
+"""Pointers (Xcursor theme "<id>-cursors"): the approved SK2 'a' Alumínio set, drawn by theme/cursor_art.py: the 18
+pointers SK2 drew and, since ART1 (2026-12-18, SK2 sozinho.4 "follow path a"), the 6 it did not (help, context-menu, cell,
+grab, grabbing, vertical-text), which until then were cut out of the Theme Drafts preview strip (draft_frames, kept for
+any cursor part not in SK2). Every X name of a part (drafts manifest "names") is
 written: the part's own name as a file, the others as links to it.
 Owner: round SKEUOPEAR. Holds: the X name -> drawing map below. Never: Apple pointer art.
 Xcursor format: libXcursor's file layout (header 'Xcur', table of contents, one image chunk per size and frame,
@@ -11,12 +12,15 @@ from PIL import Image
 from ._paint import magick
 
 ORDER = 40
-PURPOSE = "pointers (SK2 Alumínio, 18 drawn in code + 6 approved drafts)"
+PURPOSE = "pointers (SK2 Alumínio, 24 drawn in code)"
 SIZES = (24, 32, 48, 64)          # nominal sizes: 1x default 24, HiDPI 48; 32/64 for "large pointer" settings
 SK2 = {"default": "arrow", "pointer": "link", "text": "text", "wait": "wait", "progress": "progress",
        "ns-resize": "ns", "ew-resize": "ew", "nwse-resize": "nwse", "nesw-resize": "nesw", "col-resize": "col",
        "row-resize": "row", "move": "move", "crosshair": "crosshair", "not-allowed": "not-allowed", "copy": "copy",
-       "alias": "alias", "zoom-in": "zoom-in", "zoom-out": "zoom-out"}
+       "alias": "alias", "zoom-in": "zoom-in", "zoom-out": "zoom-out",
+       # ART1 2026-12-18: the 6 SK2 did not draw, now drawn in the a set too (were cut from the drafts strip: flat, no shadow)
+       "help": "help", "context-menu": "context-menu", "cell": "cell", "grab": "grab", "grabbing": "grabbing",
+       "vertical-text": "vertical-text"}
 ANIMATED = {"wait", "progress"}
 # hotspots of the draft glyphs, in their 24-unit box (the strip draws each glyph at translate(14 8) scale(2))
 DRAFT_HOT = {"help": (5, 4), "context-menu": (5, 4), "cell": (12, 12), "grab": (12, 12), "grabbing": (12, 12),

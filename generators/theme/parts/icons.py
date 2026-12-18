@@ -84,6 +84,26 @@ def _label(name: str, default: str, kde: bool = False) -> str:
     return default if tail in ("generic", "") else tail.upper()[:4]
 
 
+# Keyline pass (pack D5 "decided alone" 3, OK 2026-12-15; ART1 2026-12-18): our own drawings that R1L2's rule-G study found out of
+# measure (status/RUN1/R1L2.md l.65) are fitted into the safe area: longest visible side (alpha > 96) = 0.86 of the box,
+# visible box centred. part -> (scale, centre x, centre y) measured on the 256 viewBox (QSvgRenderer, ART1). desktop-sharing
+# measured 0.85 x 0.51 centred: already in the safe area, nothing to do. The Dock/Launchpad still apply rule G at run time.
+KEYLINE = {"system-monitor": (1.085, 136, 122), "set-desktop-multimedia": (0.974, 128, 142),
+           "set-desktop-filetype-association": (0.906, 132, 140)}
+
+
+def keyline(svg: str, part: str) -> str:
+    if part not in KEYLINE:
+        return svg
+    import re
+    s, cx, cy = KEYLINE[part]
+    m = re.search(r"<svg\b[^>]*>", svg)
+    vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', m.group(0))
+    half = int(vb.group(1)) / 2 if vb else 128
+    g = f'<g transform="translate({half} {half}) scale({s}) translate({-cx} {-cy})">'
+    return svg[:m.end()] + g + svg[m.end():].replace("</svg>", "</g></svg>")
+
+
 def approved_drafts(ctx, out: Path) -> set[str]:
     """Icons the user approved in Atelier › Theme Drafts (selection/review.json): the picked option (a drawing made for the
     part, or one the user added from elsewhere: ctx.picks), under every name it covers. Document drawings get each type's own
@@ -121,7 +141,7 @@ def approved_drafts(ctx, out: Path) -> set[str]:
             f = ctx.picks.options(p).get(pick)
             if f is None:
                 raise PickError(f"{p['part']}: one-meaning design {pick!r} has no file")
-        src = f.read_text()
+        src = keyline(f.read_text(), p["part"])
         cdir = DRAFT_CTX.get(p["group"], "status" if p["part"].startswith("dialog-") else "actions")
         if p["part"] == "emblems":
             cdir = "emblems"     # Dolphin's file badges live in the emblems context
@@ -191,6 +211,12 @@ def icons(ctx, out: Path):
     dirs |= set(sidebar.write_small(out, ctx.T("color.text.label")))   # Dolphin's Trash row: fixed names, PNG (R4T, R4Tc)
     from .. import toolbar_glyphs   # pixel-hinted 22 px toolbar glyphs (R3D, Dolphin pins 1 and 3); drawn 1:1 by the style
     dirs |= set(toolbar_glyphs.write(out))
+    # ART1 (2026-12-18): Kickoff's leave/tab/search buttons and Dolphin's menu actions, new drawings: each module writes
+    # nothing until the user's pick is set in it (pack ART1). Menus after the launcher: at 16 px the pixel-hinted
+    # menu "configure" wins over the launcher's 24-grid gear.
+    from .. import launcher_glyphs, menu_glyphs
+    dirs |= set(launcher_glyphs.write(out, label=ctx.T("color.text.label")))
+    dirs |= set(menu_glyphs.write(out))
     used = sorted(dirs)
     lines = ["[Icon Theme]", f"Name={ctx.name}", f"Comment={ctx.desc}", "Inherits=breeze-dark,hicolor", "Example=folder",
              "FollowsColorScheme=true", "Directories=" + ",".join(used), ""]
