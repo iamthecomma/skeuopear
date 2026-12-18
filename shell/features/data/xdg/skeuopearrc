@@ -1,0 +1,12 @@
+# FEAT1 (2026-12-18): the user's choices live in ONE file, ~/.config/skeuopearrc (KinoTime backs up ~/.config), shown and
+# switched live by Mac Features (shell/features). These are Skeuopear's defaults; the user's file wins.
+# Dock side: left or right only (user 2026-12-18: never bottom). Was macdockrc [General] edge (migrated once by
+# kconf_update skeuopear-settings).
+[Dock]
+Position=left
+
+# Experiments (pack R2-10 "experimentos": off, switchable). Mirrored into kwinrc [Plugins] skeuopear_foldEnabled /
+# skeuopear_liftEnabled by /usr/libexec/skeuopear/experiments-sync (skeuopear-motion.path, live).
+[Experiments]
+FoldClose=false
+SheetDialogs=false
