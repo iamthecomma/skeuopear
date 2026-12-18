@@ -146,6 +146,6 @@ if b is not None:
     raw = [(float(m.group(1)) - 8, float(m.group(2)), float(m.group(3))) for l in lines[b:e] for m in [re.search(r"TRACE slide ms=([\d.]+) x=([-\d.]+) width=(\d+)", l)] if m]
     if raw:
         x0 = raw[0][1]
-        plot("sw5", [(t, (x - x0) / w) for t, x, w in raw], "Desktop swipe slow scrub right/back/right")
+        plot("sw5", [(t, (x - x0) / w) for t, x, w in raw], "Desktop swipe slow scrub left/back/left (desktop 1 -> 2)")
 open(f"{pre}.txt", "w").write("\n".join(out) + "\n")
 print("\n".join(out))

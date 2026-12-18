@@ -23,7 +23,7 @@ sleep 1; echo "M- desktops: $(g /VirtualDesktopManager org.freedesktop.DBus.Prop
 # warm: first Overview load (QML compile) by shortcut, open + close
 for i in 1 2; do gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep 2; done
 # each case: "C <name> begin" ... decision lines ... "C <name> end"; judged by tests/missioncontrol/scrub_report.py
-run() { local ms; ms=$(awk 'END{print int($1)}' "$CASES/$1.replay"); echo "C $1 begin"; echo "M-replay $1: $(mc replay "$CASES/$1.replay")"
+run() { local ms; [ "$1" = sw5 ] && { $KW js "workspace.currentDesktop = workspace.desktops[0]" >/dev/null 2>&1; sleep 1; }; ms=$(awk 'END{print int($1)}' "$CASES/$1.replay"); echo "C $1 begin"; echo "M-replay $1: $(mc replay "$CASES/$1.replay")"
         sleep $(( ms / 1000 + 2 )); echo "C $1 end overview=$(ov)"; desk; sleep 0.3; }
 if [ -n "${VIDEO:-}" ]; then   # clip pass only (captures force repaints: never in the measuring pass)
   for name in $VIDEO; do ms=$(awk 'END{print int($1)}' "$CASES/$name.replay")

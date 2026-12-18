@@ -46,7 +46,7 @@ swipe("sw1", "1", "slow-left-0.2-rest(stay)", 3, "x", U, [(0.2, 600)])
 swipe("sw2", "2", "fast-left-flick-0.15-in-50ms(KWin-alone-stays)", 3, "x", U, [(0.15, 50)], rest=0)
 swipe("sw3", "2", "slow-left-0.5-then-fast-back-to-0.3-in-50ms(KWin-alone-switches)", 3, "x", U, [(0.5, 1000), (0.3, 50)], rest=0)
 swipe("sw4", "3", "slow-left-0.35-rest(switch)", 3, "x", U, [(0.35, 900)])
-swipe("sw5", "2", "slow-right-scrub-0.6-back-0.1-to-0.5-rest", 3, "x", Dn, [(0.6, 1000), (0.1, 800), (0.5, 700)])
+swipe("sw5", "2", "from-desktop-1-slow-left-scrub-0.6-back-0.1-to-0.5-rest", 3, "x", U, [(0.6, 1000), (0.1, 800), (0.5, 700)])
 # Launchpad pinch (4 fingers, contracting = open); expected call on release
 pinch("pnA", "Cancel", "slow-in-to-0.8-rest(shown-0.4)", [(0.8, 600)])
 pinch("pnB", "Commit", "fast-in-to-0.85-in-70ms", [(0.85, 70)], rest=0)
