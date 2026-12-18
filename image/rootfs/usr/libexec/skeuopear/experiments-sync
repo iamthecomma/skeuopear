@@ -74,7 +74,7 @@ def dbus(method, effect):
 
 def main():
     # the one-time move of older keys into skeuopearrc (kconf_update runs it too; whichever comes first at login)
-    subprocess.run(["/usr/libexec/skeuopear/settings-migrate"] + (["--dry-run"] if DRY else []),
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings-migrate")] + (["--dry-run"] if DRY else []),
                    env=dict(os.environ, PATH=os.environ.get("PATH", "/usr/bin")))
     for key, effect in EXPERIMENTS.items():
         on = read("skeuopearrc", "Experiments", key, "false") in TRUE

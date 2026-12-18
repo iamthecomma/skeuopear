@@ -61,10 +61,13 @@ void DockWindow::setEdge(const QString &edge)
 
 QString DockWindow::configuredEdge()
 {
-    const KConfigGroup dock = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"))->group(QStringLiteral("Dock"));
-    QString e = dock.readEntry("Position", QString());
-    // not migrated yet (kconf_update skeuopear-settings runs at the next login): the old key, read once more
-    if (e.isEmpty()) e = KConfig(QStringLiteral("macdockrc")).group(QStringLiteral("General")).readEntry("edge", QString());
+    KSharedConfig::Ptr rc = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"));
+    QString e;
+    // not migrated yet (settings-migrate marks [Migration] Settings=1 at the next login): the old key, read once more
+    // (it comes first: /etc/xdg's Position=left would hide it otherwise)
+    if (rc->group(QStringLiteral("Migration")).readEntry("Settings", 0) != 1)
+        e = KConfig(QStringLiteral("macdockrc")).group(QStringLiteral("General")).readEntry("edge", QString());
+    if (e.isEmpty()) e = rc->group(QStringLiteral("Dock")).readEntry("Position", QString());
     return e == QLatin1String("right") ? e : QStringLiteral("left");
 }
 
