@@ -1,6 +1,6 @@
 # KEEP1: "Keep in Dock" wherever an app is right-clicked + a Launchpad tile dragged onto the Dock (a copy).
 # Sourced by run.sh (nested KWin, fresh config). Part 1: Launchpad (real pointer drag; right-click menu).
-# KEEP1_PART=plasma adds Kickoff (plasmashell nested, top bar = Kickoff + the bridge) and Dolphin (the plugin).
+# NESTED_PART=plasma (go.sh passes it on) adds Kickoff (plasmashell nested, top bar = Kickoff + the bridge) and Dolphin (the plugin).
 pos() { grep "macdock-pos $1 " "$OUT/macdock.log" | tail -1 | awk '{print $4, $5}'; }
 indock() { python3 "$HERE/db.py" org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.isInDock "$1" 2>&1 | tail -1; }
 FD="python3 $REPO/tests/tools/fakedrag.py"; FC="python3 $REPO/tests/tools/fakeclick.py"; FT="python3 $REPO/tests/tools/faketype.py"
@@ -15,7 +15,7 @@ for a in org.kde.kcharselect org.kde.filelight org.kde.kfind; do cp /usr/share/a
 bg
 dock --edge left --skin skeuopear; sleep 3
 shot 01-dock
-if [ "${KEEP1_PART:-launchpad}" = launchpad ]; then
+if [ "${NESTED_PART:-launchpad}" = launchpad ]; then
 # ---- 4. drag a Launchpad tile onto the Dock (real pointer): kept there, Launchpad's grid unchanged
 lp; sleep 5; shot 02-lp-before
 before=$(grep -a "launchpad-order" "$OUT/macdock.log" | tail -1 | sed 's/.*launchpad-order //')
@@ -66,11 +66,11 @@ sleep 25; shot 15-apps-running
 kjs 'for (const w of workspace.stackingOrder) if (w.normalWindow) print("APPWIN " + w.resourceClass + " " + w.desktopFileName)'
 sleep 0.5; grep -a "APPWIN " "$OUT/kwin.log" | sort -u >> "$OUT/steps.log"
 n0=$(grep -c "macdock-pos" "$OUT/macdock.log"); undock; dock --edge left --skin skeuopear; sleep 3; shot 16-dock-apps
-tail -n +$((n0 + 1)) "$OUT/macdock.log" | grep -a "macdock-pos" | awk '{print $2}' > "$OUT/places.txt"
+tail -n +$((n0 + 1)) "$OUT/macdock.log" | grep -a "macdock-pos" | awk '{print $3}' > "$OUT/places.txt"
 for a in org.mozilla.firefox org.kde.kwrite org.kde.ark; do echo "PLACES $a $(grep -cx "$a" "$OUT/places.txt")" >> "$OUT/steps.log"; done
 echo "PLACES window:* $(grep -c '^window:' "$OUT/places.txt")  all: $(tr '\n' ' ' < "$OUT/places.txt")" >> "$OUT/steps.log"
 fi
-if [ "${KEEP1_PART:-launchpad}" = plasma ]; then
+if [ "${NESTED_PART:-launchpad}" = plasma ]; then
 # ---- 1. Kickoff: plasmashell with our catalog's language, a top bar = Kickoff + the bridge (+ spacer)
 LANGUAGE=en_US@skeuopear:en_US plasmashell --no-respawn >> "$OUT/plasma.log" 2>&1 & PS=$!; NPIDS="$NPIDS $PS"
 RC=$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc

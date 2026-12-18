@@ -31,4 +31,4 @@ never ready (no menu bar, no desktop icons).
 **Limits.** Kicker shows no item at all when `hasLauncher` is true, so Kickoff can't offer "Remove from Dock" (the
 Dock's own menu, Launchpad and Dolphin can). The item is "Keep in Dock" in English sessions only.
 
-**Test.** `KEEP1_PART=plasma shell/tests/nested/go.sh shell/tests/nested/steps/keep1.sh OUT` (nested KWin + plasmashell).
+**Test.** `NESTED_PART=plasma shell/tests/nested/go.sh shell/tests/nested/steps/keep1.sh OUT` (nested KWin + plasmashell).
