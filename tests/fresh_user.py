@@ -290,6 +290,27 @@ else:
     ours = [n for n, f in found.items() if n in have and not f.startswith(str(ICONS) + "/")]
     if ours:
         bad.append(f"icons: KIconLoader (new user) does not take these from Skeuopear: { {n: found[n] for n in ours} }")
+    # Dolphin's Trash row (BUGS P3-4, R4Tc): DolphinPlacesModel asks QIcon::fromTheme("user-trash"[-full]) at sidebar
+    # size; KIconLoader tries .png in every size folder before any .svg, so the small symbolic bins ship as PNG. Ask
+    # the real loader (KDE platform theme, as the new user) and count coloured pixels: the line bin is grey.
+    probe = ("import sys\nfrom PySide6.QtWidgets import QApplication\nfrom PySide6.QtGui import QIcon\n"
+             "a = QApplication(sys.argv)\nfor n in ('user-trash', 'user-trash-full'):\n"
+             " for s in (16, 22, 24):\n  im = QIcon.fromTheme(n).pixmap(s, s).toImage()\n"
+             "  px = [im.pixelColor(x, y) for x in range(im.width()) for y in range(im.height())]\n"
+             "  ink = [c for c in px if c.alpha() > 128]\n"
+             "  sat = [c for c in ink if max(c.red(), c.green(), c.blue()) - min(c.red(), c.green(), c.blue()) > 40]\n"
+             "  print(n, s, len(ink), len(sat))\n")
+    r = as_user("env", "QT_QPA_PLATFORM=offscreen", "QT_QPA_PLATFORMTHEME=kde", "python3", "-c", probe)
+    trash_small = {}
+    for ln in r.stdout.split("\n"):
+        f = ln.split()
+        if len(f) == 4:
+            trash_small[f"{f[0]}@{f[1]}"] = {"ink": int(f[2]), "coloured": int(f[3])}
+    if len(trash_small) != 6:
+        bad.append(f"icons: user-trash probe gave no answer (rc {r.returncode}): {r.stderr.strip()[-300:]}")
+    elif any(v["ink"] == 0 or v["coloured"] > 0 for v in trash_small.values()):
+        bad.append(f"icons: Dolphin's Trash row at 16-24 px is not the grey line bin (colour basket?): {trash_small}")
+    found["trash_small_qicon"] = trash_small
     breeze = sorted(f.stem for f in Path("/usr/share/icons/breeze-dark/actions/22").glob("*.svg"))
     other = next((n for n in breeze if n not in have and not n.endswith("-symbolic")), None)
     if other:

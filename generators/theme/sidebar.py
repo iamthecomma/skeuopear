@@ -45,10 +45,14 @@ EXTRA = [("user-trash-symbolic-full", "trash-full", "approved-glyph")]
 # returns QIcon::fromTheme("user-trash" / "user-trash-full") for trash:/ and never reads the xbel name above, so the
 # mapping alone left the colour basket there (BUGS P3-4, R4T 2026-12-17; Open/Save dialogs do read the xbel). The theme
 # therefore ships the APPROVED symbolic bin (parts icons:user-trash[-full]-symbolic, as written by icons.approved_drafts)
-# under the colour names in the small fixed folders only (16-24 px, 1x and @2x: sidebar / menu sizes, as the own glyphs);
-# KIconLoader picks a fixed folder of the asked size first, so the Dock and the desktop (32 px and up) keep the basket,
-# and icon_raster leaves a fixed folder that already holds the name alone. A Places panel set to 32 px or more in
-# Dolphin's settings shows the basket again (not wired: that would change every large user-trash).
+# under the colour names in the small fixed folders only (16-24 px, 1x and @2x: sidebar / menu sizes, as the own glyphs).
+# They ship as PNG, not SVG (R4Tc 2026-12-18, proven with a KF 6.32 probe): KIconLoader looks for <name>.png in EVERY
+# size folder before it looks for any .svg, so the 32 px raster basket beat an SVG in places/16 (CI 50126903002 still
+# drew the basket). A PNG of the asked size wins; the Dock and the desktop (32 px and up) keep the basket, icon_raster
+# leaves a folder that already holds the name alone. The PNG cannot follow the colour scheme as an SVG does: it is
+# drawn in the scheme's label colour (color.text.label, what KIconLoader paints the other places in). A Places panel set
+# to 32 px or more in Dolphin's settings shows the basket again (not wired: that would change every large user-trash).
+# Not KDE-Extensions=.svg,.png in index.theme: that flips every size to SVG first and undoes the raster pass.
 SMALL = [("user-trash", "user-trash-symbolic"), ("user-trash-full", "user-trash-full-symbolic")]
 SMALL_SIZES = (16, 22, 24)
 # Devices for reference (Solid names → approved symbolic parts); not wired, see module doc
@@ -88,20 +92,33 @@ def write(out: Path, include_new: bool = False, color: str = NEUTRAL, also_appro
     return "places/symbolic"
 
 
-def write_small(out: Path) -> list[str]:
-    """Copy the approved symbolic bins written in <out>/status/symbolic to places/<N>[@2x]/user-trash[-full].svg (SMALL);
-    returns the folders. A missing approved file stops the build (no silent colour basket)."""
+def write_small(out: Path, color: str = NEUTRAL) -> list[str]:
+    """Render the approved symbolic bins written in <out>/status/symbolic to places/<N>[@2x]/user-trash[-full].png
+    (SMALL; N px, @2x 2N px) in color; returns the folders. A missing approved file stops the build (no silent colour
+    basket)."""
+    from .parts._paint import magick
+    import tempfile
     dirs = []
     for name, sym in SMALL:
         src = out / "status" / "symbolic" / f"{sym}.svg"
         if not src.is_file():
             raise FileNotFoundError(f"{src}: approved part icons:{sym} not built, Dolphin's Trash row would fall back to colour")
-        for n in SMALL_SIZES:
-            for x in ("", "@2x"):
-                d = out / "places" / f"{n}{x}"
-                d.mkdir(parents=True, exist_ok=True)
-                (d / f"{name}.svg").write_text(src.read_text())
-                dirs.append(f"places/{n}{x}")
+        text = src.read_text()
+        if "{color:#dedede}" not in text:
+            raise ValueError(f"{src}: no ColorScheme-Text rule {{color:#dedede}} to colour the PNG with")
+        with tempfile.TemporaryDirectory() as t:
+            tinted = Path(t) / f"{sym}.svg"
+            tinted.write_text(text.replace("{color:#dedede}", "{color:%s}" % color))
+            for n in SMALL_SIZES:
+                for x in ("", "@2x"):
+                    d = out / "places" / f"{n}{x}"
+                    d.mkdir(parents=True, exist_ok=True)
+                    px = n * 2 if x else n
+                    (d / f"{name}.svg").unlink(missing_ok=True)
+                    magick("-background", "none", "-density", max(96, round(96 * px * 4 / 24)), f"svg:{tinted}",
+                           "-filter", "Lanczos", "-resize", f"{px}x{px}", "-gravity", "center", "-extent", f"{px}x{px}",
+                           out=f"png32:{d / (name + '.png')}")
+                    dirs.append(f"places/{n}{x}")
     return sorted(set(dirs))
 
 
