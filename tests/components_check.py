@@ -22,6 +22,9 @@ need = {
     "delete-helper": "/usr/bin/skeuopear-delete", "keyremap": "/usr/bin/skeuopear-keys",
     "frame recipe": "/usr/share/skeuopear/frame/recipes/skeuopear.json",
     "environment.d": "/usr/lib/environment.d/60-skeuopear.conf",
+    "clock plugin": "/usr/lib64/qt6/qml/org/skeuopear/clock/private/libskeuopearclockplugin.so",
+    "clock applet": "/usr/share/plasma/plasmoids/org.skeuopear.clock/metadata.json",
+    "clock update script": "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js",
     "gtk4 assets unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-gtk4-assets.path",
 }
 for what, path in need.items():
@@ -50,7 +53,8 @@ elif QtWidgets.QStyleFactory.create("Skeuopear") is None:
     bad.append("QStyleFactory.create('Skeuopear') returned None")
 eng = QtQml.QQmlEngine()
 for name, src in {"scroll module": b"import QtQuick\nimport org.kde.skeuopear.scroll as Sk\nItem {}\n",
-                  "ScrollView via style": b"import QtQuick\nimport QtQuick.Controls\nScrollView {}\n"}.items():
+                  "ScrollView via style": b"import QtQuick\nimport QtQuick.Controls\nScrollView {}\n",
+                  "clock agenda client": b"import QtQuick\nimport org.skeuopear.clock.private as C\nC.AgendaClient {}\n"}.items():
     c = QtQml.QQmlComponent(eng)
     c.setData(src, QtCore.QUrl("file:///check.qml"))
     o = c.create()

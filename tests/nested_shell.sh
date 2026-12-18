@@ -65,6 +65,9 @@ locs = [p["location"] for p in L["panels"]]
 print(f"layout: panels at locations {locs} (3 = top, 4 = bottom); desktops {[d['plugin'] for d in L['desktops']]}")
 print("layout ok" if locs == ["3"] and all(d["plugin"] == "org.kde.desktopcontainment" for d in L["desktops"]) and L["desktops"]
       else "FAIL layout: want one top panel and the plain desktop containment")
+bar = [a for p in L["panels"] for a in p["applets"]]
+print("top-bar clock: org.skeuopear.clock" if "org.skeuopear.clock" in bar and "org.kde.plasma.digitalclock" not in bar
+      else f"FAIL layout: top-bar clock is not ours (CAL1): {bar}")
 PY
 grep -q "^FAIL layout" "$OUT/shell-checks.txt" && fail=1
 m=$(kreadconfig6 --file skeuopearrc --group Shell --key Layout)
