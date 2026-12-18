@@ -100,7 +100,7 @@ done
 $FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2; $FT kfind; sleep 2; $FT DOWN; sleep 0.6; $FT MENU; sleep 1.2; shot 13-kickoff-menu-after
 $FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
 fi
-# NESTED_PART="dolphin [X Y]": Dolphin alone; X Y = a menu item to click (read off shot 17 of a run without them)
+# NESTED_PART="dolphin [DX DY]": Dolphin alone; DX DY = the menu item to click, from the right-click point (shot 17)
 if [ "${NESTED_PART%% *}" = plasma ] || [ "${NESTED_PART%% *}" = dolphin ]; then
 read -r _ MX MY <<<"${NESTED_PART:-}"
 # ---- 3. Dolphin: the Applications folder (3 copied app entries), the plugin from our build
@@ -115,10 +115,10 @@ cx=$((dx + 343)); cy=$((dy + 111))
 echo "DOLPHIN in dock before: kcharselect $(indock org.kde.kcharselect); right-click $cx $cy" >> "$OUT/steps.log"
 $FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 2; shot 17-dolphin-menu
 if [ -n "${MX:-}" ]; then
-  $FC "$MX" "$MY" >> "$OUT/steps.log" 2>&1; sleep 2
+  $FC $((cx + MX)) $((cy + MY)) >> "$OUT/steps.log" 2>&1; sleep 2
   echo "DOLPHIN after click: kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
   $FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 2; shot 18-dolphin-menu-kept
-  $FC "$MX" "$MY" >> "$OUT/steps.log" 2>&1; sleep 2
+  $FC $((cx + MX)) $((cy + MY)) >> "$OUT/steps.log" 2>&1; sleep 2
   echo "DOLPHIN after 2nd click (Remove): kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
 fi
 $FT ESC >> "$OUT/steps.log" 2>&1; sleep 1
