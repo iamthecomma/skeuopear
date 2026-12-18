@@ -15,6 +15,12 @@
     It never switches desktops itself, so it cannot fight KWin's decision. Docks (menu bar, Dock) and windows on all
     desktops stay put, as in Slide.
 
+    Fast flick (MC2 2026-12-18, the user's video-scrub rule, common/skeuopear_flick.h): KWin's own release switches
+    only past 25 % of the way, whatever the speed. Slow = that stays (the picture follows the fingers both ways and
+    where they leave it decides). Fast (>= 1.5 swipe-lengths/s over the last 80 ms) = the way the fingers moved: a
+    flick toward a desktop switches even when short, a flick back stays even past 25 %. Done by an input spy that sees
+    the fingers lift BEFORE KWin's gesture recogniser does and, only when KWin would decide the other way, feeds one
+    extra swipe step that puts KWin's offset just across 25 % (0.26 / 0.24); KWin's own Slide release then plays.
     Switch: skeuopearrc [Gestures] SpacesRubberBand=true|false (read at every swipe start; ~/.config wins over
     /etc/xdg). Test seam (nested KWin has no touchpad): SKEUOPEAR_SPACES_TEST=1 exports /SkeuopearSpaces on KWin's
     D-Bus connection with testProgress(fingersLeft, progress) / testRelease(), which call the same two functions the
@@ -25,6 +31,12 @@
 #include <effect/effectwindow.h>
 
 #include <core/output.h>
+#include <input.h>
+#include <input_event.h>
+#include <input_event_spy.h>
+#include <pointer_input.h>
+
+#include "skeuopear_flick.h"
 
 #include <KConfigGroup>
 #include <KSharedConfig>
@@ -36,12 +48,29 @@
 #include <QLoggingCategory>
 
 #include <chrono>
+#include <memory>
 #include <cmath>
 
 Q_LOGGING_CATEGORY(SKS, "skeuopear.spaces", QtInfoMsg)
 
 namespace KWin
 {
+
+class SpacesEffect;
+
+// the fingers lift: seen here before KWin's gesture recogniser (spies run before filters), so the flick can still
+// change what KWin's release decides
+class SpacesSpy : public InputEventSpy
+{
+public:
+    explicit SpacesSpy(SpacesEffect *effect) : m_effect(effect) {}
+    void swipeGestureBegin(PointerSwipeGestureBeginEvent *e) override;
+    void swipeGestureUpdate(PointerSwipeGestureUpdateEvent *e) override;
+    void swipeGestureEnd(PointerSwipeGestureEndEvent *e) override;
+
+private:
+    SpacesEffect *m_effect;
+};
 
 class SpacesEffect : public Effect
 {
@@ -50,6 +79,12 @@ class SpacesEffect : public Effect
 
 public:
     SpacesEffect();
+    ~SpacesEffect() override
+    {
+        if (input()) {
+            input()->uninstallInputEventSpy(m_spy.get());
+        }
+    }
     static bool supported();
 
     void prePaintScreen(ScreenPrePaintData &data) override;
@@ -78,6 +113,19 @@ public Q_SLOTS:
         return QStringLiteral("pull=%1 springing=%2 gesture=%3").arg(m_pull, 0, 'f', 4).arg(m_springing).arg(int(m_gesture));
     }
 
+    void spyBegin()
+    {
+        m_switch = false;
+        m_flick.clear();
+        if (m_test) { // test: 3 s of "TRACE slide" lines (where KWin's Slide draws the window titled "one")
+            m_traceStart = std::chrono::steady_clock::now();
+            m_traceUntil = m_traceStart + std::chrono::seconds(3);
+            effects->addRepaintFull();
+        }
+    }
+    void spyUpdate(std::chrono::microseconds t) { m_eventTime = t.count() / 1e6; }
+    void spyEnd(std::chrono::microseconds t);
+
 private:
     enum class Gesture { None, Over, Ignored };
     void onProgress(bool fingersLeft, qreal progress);
@@ -92,7 +140,51 @@ private:
     std::chrono::steady_clock::time_point m_springStart;
     std::chrono::milliseconds m_springDuration{0};
     QAction *m_releaseAction = nullptr;
+    // flick (MC2): this swipe goes to a desktop KWin can switch to; progress toward it (KWin's offset, signed)
+    std::unique_ptr<SpacesSpy> m_spy;
+    bool m_switch = false;
+    bool m_switchLeft = false;
+    bool m_injecting = false;
+    double m_eventTime = 0;
+    Skeuopear::Flick::Tracker m_flick;
+    bool m_test = false;
+    bool m_traced = false;
+    std::chrono::steady_clock::time_point m_traceStart, m_traceUntil;
 };
+
+void SpacesSpy::swipeGestureBegin(PointerSwipeGestureBeginEvent *) { m_effect->spyBegin(); }
+void SpacesSpy::swipeGestureUpdate(PointerSwipeGestureUpdateEvent *e) { m_effect->spyUpdate(e->time); }
+void SpacesSpy::swipeGestureEnd(PointerSwipeGestureEndEvent *e) { m_effect->spyEnd(e->time); }
+
+void SpacesEffect::spyEnd(std::chrono::microseconds t)
+{
+    if (!m_switch || m_injecting || m_flick.empty()) {
+        return;
+    }
+    m_switch = false;
+    m_eventTime = t.count() / 1e6;
+    constexpr double kwinAt = 0.25; // virtualdesktops.cpp GESTURE_SWITCH_THRESHOLD
+    const double q = m_flick.last();
+    const double speed = m_flick.speed(m_eventTime);
+    m_flick.clear();
+    if (q < 0) {
+        return; // fingers back past where they started: KWin's other-direction swipe, already "back"
+    }
+    const bool kwin = q >= kwinAt;
+    const bool ours = Skeuopear::Flick::commit(q, speed, kwinAt);
+    qCInfo(SKS).nospace() << "skeuopear_spaces: release toward desktop progress=" << q << " speed=" << speed << "/s "
+                          << (Skeuopear::Flick::isFlick(speed) ? "fast" : "slow") << " -> " << (ours ? "switch" : "stay")
+                          << (ours == kwin ? "" : " (flick: KWin alone would not)");
+    if (ours == kwin) {
+        return;
+    }
+    // one extra swipe step to just across KWin's threshold, in KWin's units (200 = one desktop); fingers left = -x
+    const double target = ours ? kwinAt + 0.01 : kwinAt - 0.01;
+    const double dx = (target - q) * 200.0 * (m_switchLeft ? -1.0 : 1.0);
+    m_injecting = true;
+    input()->pointer()->processSwipeGestureUpdate(QPointF(dx, 0), t);
+    m_injecting = false;
+}
 
 SpacesEffect::SpacesEffect()
 {
@@ -103,6 +195,9 @@ SpacesEffect::SpacesEffect()
         effects->registerTouchpadSwipeShortcut(SwipeDirection::Left, fingers, m_releaseAction, [this](qreal p) { onProgress(true, p); });
         effects->registerTouchpadSwipeShortcut(SwipeDirection::Right, fingers, m_releaseAction, [this](qreal p) { onProgress(false, p); });
     }
+    m_test = qEnvironmentVariableIntValue("SKEUOPEAR_SPACES_TEST") == 1;
+    m_spy = std::make_unique<SpacesSpy>(this);
+    input()->installInputEventSpy(m_spy.get());
     if (qEnvironmentVariableIntValue("SKEUOPEAR_SPACES_TEST") == 1) {
         const bool ok = QDBusConnection::sessionBus().registerObject(QStringLiteral("/SkeuopearSpaces"), this, QDBusConnection::ExportScriptableSlots);
         qCInfo(SKS) << "skeuopear_spaces: test seam /SkeuopearSpaces" << (ok ? "exported" : "NOT exported");
@@ -148,9 +243,15 @@ void SpacesEffect::onProgress(bool fingersLeft, qreal progress)
         const bool otherEffect = fs && fs != effects->findEffect(QStringLiteral("slide")) && fs != this;
         const bool ours = on && !otherEffect && !effects->isScreenLocked() && edgeToward(fingersLeft);
         m_gesture = ours ? Gesture::Over : Gesture::Ignored;
+        // KWin's own switch toward a desktop: the flick rule watches it (independent of the rubber-band switch)
+        m_switch = !m_injecting && !otherEffect && !effects->isScreenLocked() && effects->desktopGridWidth() > 1 && !edgeToward(fingersLeft);
+        m_switchLeft = fingersLeft;
         qCInfo(SKS).nospace() << "skeuopear_spaces: swipe start fingers=" << (fingersLeft ? "left" : "right")
                               << " desktop=" << effects->desktopGridCoords(effects->currentDesktop()).x() + 1 << "/" << effects->desktopGridWidth()
                               << " -> " << (ours ? "rubber band" : on ? (otherEffect ? "ignored (other full-screen effect)" : "KWin's switch") : "ignored (SpacesRubberBand=false)");
+    }
+    if (m_switch && !m_injecting) {
+        m_flick.add(m_eventTime, fingersLeft == m_switchLeft ? progress : -progress);
     }
     if (m_gesture != Gesture::Over) {
         return;
@@ -182,6 +283,7 @@ void SpacesEffect::onRelease()
 
 void SpacesEffect::prePaintScreen(ScreenPrePaintData &data)
 {
+    m_traced = false;
     if (m_springing) {
         const auto elapsed = std::chrono::duration<qreal, std::milli>(std::chrono::steady_clock::now() - m_springStart).count();
         const qreal t = std::min<qreal>(1, elapsed / m_springDuration.count());
@@ -220,6 +322,11 @@ void SpacesEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePa
 bool SpacesEffect::paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask,
                                const Region &deviceRegion, WindowPaintData &data)
 {
+    if (m_test && !m_traced && w->caption() == QLatin1String("one") && std::chrono::steady_clock::now() < m_traceUntil) {
+        m_traced = true;
+        qCInfo(SKS).nospace() << "skeuopear_spaces: TRACE slide ms=" << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_traceStart).count()
+                              << " x=" << w->x() + data.xTranslation() << " width=" << effects->virtualScreenSize().width();
+    }
     if (m_pull != 0 && moves(w)) {
         const auto *out = w->screen();
         const qreal width = out ? out->geometry().width() : effects->virtualScreenSize().width();
@@ -238,7 +345,7 @@ void SpacesEffect::postPaintScreen()
 
 bool SpacesEffect::isActive() const
 {
-    return m_pull != 0 || m_springing;
+    return m_pull != 0 || m_springing || (m_test && std::chrono::steady_clock::now() < m_traceUntil);
 }
 
 } // namespace KWin

@@ -19,9 +19,10 @@
       down in the Overview       -> Overview -> desktop, 1:1
       down on the desktop        -> nothing (the Mac's App Exposé is off by default; KWin's 4-finger down = Grid stays)
     Fingers back past where they started: the picture goes back to where it was (KWin then reports the other direction).
-    Release: decided by position AND speed, as on the Mac: the picture goes on to the end when
-      progress + speed x 0.15 s >= 0.5   (progress 0..1 toward the end; speed over the last 80 ms, 0 if the fingers rested)
-    else it springs back. The settle itself is the Overview's own animation (its QML, OutCubic over its animationDuration)
+    Release (MC2, the user's video-scrub rule, common/skeuopear_flick.h, shared with Spaces and the pinch): a FAST move
+    (>= 1.5 swipe-lengths/s over the last 80 ms) goes the way the fingers moved (on to the end, or back when flicked
+    back); a SLOW one is decided by where the fingers left it (>= 0.5 goes on, else springs back). MC1 had
+    progress + speed x 0.15 s >= 0.5. The settle itself is the Overview's own animation (its QML, OutCubic over its animationDuration)
     from wherever the fingers left it.
     Steps aside: skeuopearrc [Gestures] MissionControlFingers != 3 (common/skeuopear_gestures.h), desktops in more than
     one row (KWin's own 3-finger up/down then switch rows), another full-screen effect, a locked screen, Overview effect
@@ -42,6 +43,7 @@
 #include <input_event_spy.h>
 #include <pointer_input.h>
 
+#include "skeuopear_flick.h"
 #include "skeuopear_gestures.h"
 
 #include <QAction>
@@ -90,18 +92,36 @@ public:
     static bool supported();
     // event times (libinput's own clock; the replay stamps the recorded times): speed = finger speed, even when KWin
     // handles a burst of late events at once
-    void gestureBegin(std::chrono::microseconds t) { m_eventTime = seconds(t); finish(QStringLiteral("a new swipe began")); }
-    void gestureUpdate(std::chrono::microseconds t) { m_eventTime = seconds(t); }
+    void gestureBegin(std::chrono::microseconds t)
+    {
+        m_eventTime = seconds(t);
+        m_sawUpdate = false;
+        finish(QStringLiteral("a new swipe began"));
+    }
+    void gestureUpdate(std::chrono::microseconds t)
+    {
+        m_eventTime = seconds(t);
+        if (m_test && !m_sawUpdate) {
+            // test: first libinput swipe-update of this swipe -> the frame trace starts here (MC2 start latency)
+            m_sawUpdate = true;
+            m_firstUpdate = std::chrono::steady_clock::now();
+            m_traceUntil = m_firstUpdate + std::chrono::seconds(3);
+            m_frames = 0;
+            m_overviewSeen = false;
+            effects->addRepaintFull();
+            qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: TRACE first-update";
+        }
+    }
     void gestureEnd(std::chrono::microseconds t, bool cancelled)
     {
         m_eventTime = seconds(t);
         finish(cancelled ? QStringLiteral("cancelled") : QStringLiteral("fingers lifted"));
     }
-    bool isActive() const override { return false; } // never paints: the Overview effect does
+    // never paints (the Overview effect does); test only: in the chain for 3 s after a swipe's first update to log frames
+    bool isActive() const override { return m_test && std::chrono::steady_clock::now() < m_traceUntil; }
+    void postPaintScreen() override;
 
-    static constexpr qreal s_commitAt = 0.5;
-    static constexpr qreal s_lookAhead = 0.15;      // seconds of finger speed added to the position on release
-    static constexpr qreal s_speedWindow = 0.080;   // seconds of samples the release speed is measured over
+    static constexpr qreal s_commitAt = 0.5;        // slow release: past half way goes on (fast: skeuopear_flick.h)
 
 public Q_SLOTS:
     Q_SCRIPTABLE QString replay(const QString &file);
@@ -118,12 +138,18 @@ private:
     bool m_up = true;                 // direction of the swipe that decided the mode
     bool m_lastUp = true;             // direction of the latest progress (KWin reports reversals as the other gesture)
     QPointer<EffectTogglableState> m_state;
-    std::deque<std::pair<double, qreal>> m_samples; // (seconds, progress toward the end 0..1)
+    Skeuopear::Flick::Tracker m_samples; // (seconds, progress toward the end 0..1)
     QAction *m_upAction = nullptr;     // KWin wants an action per gesture; the spy decides the end, so they do nothing
     QAction *m_downAction = nullptr;
     std::unique_ptr<MissionControlSpy> m_spy;
     double m_timescale = 1;
     double m_eventTime = 0;
+    // test-only frame trace (SKEUOPEAR_MC_TEST=1): "TRACE frame" lines, ms since the swipe's first update
+    bool m_test = false;
+    bool m_sawUpdate = false;
+    bool m_overviewSeen = false;
+    int m_frames = 0;
+    std::chrono::steady_clock::time_point m_firstUpdate, m_lastFrame, m_traceUntil;
 };
 
 MissionControlEffect::MissionControlEffect()
@@ -133,6 +159,7 @@ MissionControlEffect::MissionControlEffect()
     m_spy = std::make_unique<MissionControlSpy>(this);
     input()->installInputEventSpy(m_spy.get());
     const bool test = qEnvironmentVariableIntValue("SKEUOPEAR_MC_TEST") == 1;
+    m_test = test;
     // test only: SKEUOPEAR_MC_TEST_PASSIVE=1 keeps just the replay seam (the "before" recording: old script alone)
     if (!(test && qEnvironmentVariableIntValue("SKEUOPEAR_MC_TEST_PASSIVE") == 1)) {
         effects->registerTouchpadSwipeShortcut(SwipeDirection::Up, 3, m_upAction, [this](qreal p) { onProgress(true, p); });
@@ -241,13 +268,18 @@ void MissionControlEffect::onProgress(bool up, qreal progress)
     // progress toward the end; fingers back past the start (the other direction) = 0
     const qreal q = std::clamp<qreal>(up == m_up ? progress : 0, 0, 1);
     const double t = m_eventTime;
-    m_samples.emplace_back(t, q);
-    while (m_samples.size() > 2 && m_samples[1].first < t - 0.25) {
-        m_samples.pop_front();
-    }
+    m_samples.add(t, q);
+    const auto before = std::chrono::steady_clock::now();
     m_state->setStatus(m_mode == Mode::Activate ? EffectTogglableState::Status::Activating : EffectTogglableState::Status::Deactivating);
     m_state->setInProgress(true);
     m_state->setPartialActivationFactor(m_mode == Mode::Activate ? q : 1.0 - q);
+    if (m_test) {
+        // the first setStatus(Activating) builds the Overview's QML scene synchronously: its cost is start latency
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - before).count();
+        if (ms > 2) {
+            qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: TRACE drive-blocked ms=" << ms;
+        }
+    }
     qCDebug(SKMC).nospace() << "skeuopear_missioncontrol: t=" << t << " q=" << q;
 }
 
@@ -262,30 +294,9 @@ void MissionControlEffect::finish(const QString &why)
     }
     // speed over the last 80 ms (0 if the fingers rested longer before lifting: libinput sends no update when still)
     const double t = m_eventTime;
-    const qreal q = m_samples.empty() ? 0 : m_samples.back().second;
-    qreal speed = 0;
-    if (!m_samples.empty() && m_samples.back().first >= t - s_speedWindow) {
-        auto first = m_samples.front();
-        for (const auto &s : m_samples) {
-            if (s.first >= m_samples.back().first - s_speedWindow) {
-                first = s;
-                break;
-            }
-        }
-        // anchor one sample earlier when there is one, so a single fast step still has a time base
-        for (auto it = m_samples.rbegin(); it != m_samples.rend(); ++it) {
-            if (it->first < first.first) {
-                first = *it;
-                break;
-            }
-        }
-        const double dt = m_samples.back().first - first.first;
-        if (dt > 0.004) {
-            speed = (m_samples.back().second - first.second) / dt;
-        }
-    }
-    const qreal projected = q + speed * s_lookAhead;
-    const bool commit = projected >= s_commitAt;
+    const qreal q = m_samples.last();
+    const qreal speed = m_samples.speed(t);
+    const bool commit = Skeuopear::Flick::commit(q, speed, s_commitAt);
     m_samples.clear();
     const bool activate = (mode == Mode::Activate) == commit;
     if (activate) {
@@ -295,8 +306,29 @@ void MissionControlEffect::finish(const QString &why)
         state->deactivate();
         Q_EMIT state->deactivated();
     }
-    qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: release (" << qPrintable(why) << ") progress=" << q << " speed=" << speed << "/s projected="
-                           << projected << " -> " << (commit ? "goes on" : "springs back") << " (" << (activate ? "active" : "inactive") << ")";
+    qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: release (" << qPrintable(why) << ") progress=" << q << " speed=" << speed << "/s "
+                           << (Skeuopear::Flick::isFlick(speed) ? "fast" : "slow") << " -> " << (commit ? "goes on" : "springs back") << " (" << (activate ? "active" : "inactive") << ")";
+}
+
+void MissionControlEffect::postPaintScreen()
+{
+    effects->postPaintScreen();
+    if (!m_test || !m_sawUpdate) {
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    const bool ov = effects->activeFullScreenEffect() && effects->activeFullScreenEffect() == effects->findEffect(QStringLiteral("overview"));
+    const double ms = std::chrono::duration<double, std::milli>(now - m_firstUpdate).count();
+    const double gap = m_frames ? std::chrono::duration<double, std::milli>(now - m_lastFrame).count() : 0;
+    m_lastFrame = now;
+    m_frames++;
+    const auto st = states();
+    qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: TRACE frame ms=" << ms << " gap=" << gap << " overview=" << ov
+                           << " f=" << (st.isEmpty() ? -1 : st[0]->partialActivationFactor());
+    if (ov && !m_overviewSeen) {
+        m_overviewSeen = true;
+        qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: TRACE first-overview-frame ms=" << ms;
+    }
 }
 
 QString MissionControlEffect::state() const
