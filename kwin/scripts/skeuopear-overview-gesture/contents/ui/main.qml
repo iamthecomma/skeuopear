@@ -12,6 +12,7 @@
     follow the finger (Overview's partial state is private to its C++ plugin); the 300 ms Overview animation runs on release.
     MC1 2026-12-18: the C++ effect kwin/effects/skeuopear_missioncontrol now drives the Overview WHILE the fingers move;
     these two handlers step aside whenever that effect is loaded (checked at each release) and stay only as the fallback.
+    (The effect's 3-finger up while the Overview is open does nothing, as on the Mac; this fallback still cycles to Grid.)
     Conflict: KWin's virtual desktops also take 3-finger up/down, but only when there is more than one row. With more
     than one row this script steps aside (the user chose a grid: 3-finger up/down = desktop above/below, 4-finger up =
     Overview). Skeuopear's new-user default is one row (kwin/data/xdg/kwinrc [Desktops] Rows=1).

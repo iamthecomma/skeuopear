@@ -12,8 +12,10 @@
     factor. Those state objects are public libkwin API (KWIN_EXPORT, effect/effecttogglablestate.h) and children of the
     Overview effect, so this effect registers 3-finger touchpad swipes up/down and drives the SAME states: no patch to KWin.
       up   on the desktop        -> desktop -> Overview, 1:1 with the fingers (KWin's 200-unit swipe = fully open)
-      up   in the Overview       -> Overview -> Grid (what KWin's 4-finger up does there)
-      down in the Grid           -> Grid -> Overview
+      up   in the Overview       -> nothing, as on the Mac (MC1: TP2 went on to KWin's Grid; in his recorded STEP 3 one
+                                    short flick then left every later up/down pair bouncing Grid <-> Overview, never
+                                    back to the desktop). KWin's 4-finger up still goes on to the Grid.
+      down in the Grid           -> Grid -> Overview (Grid opened by KWin's gesture or Meta+G)
       down in the Overview       -> Overview -> desktop, 1:1
       down on the desktop        -> nothing (the Mac's App Exposé is off by default; KWin's 4-finger down = Grid stays)
     Fingers back past where they started: the picture goes back to where it was (KWin then reports the other direction).
@@ -28,13 +30,16 @@
     Test seam (SKEUOPEAR_MC_TEST=1): /SkeuopearMissionControl on KWin's D-Bus connection: replay(file) feeds a recorded
     libinput gesture stream (tests/missioncontrol/replay.py) into input()->pointer()->processSwipe/PinchGesture...: the
     path a real touchpad takes after libinput (input filters, KWin's gesture recogniser, every registered gesture).
-    SKEUOPEAR_MC_TIMESCALE=k plays it k times slower and divides measured speeds by k (time-dilated recording).
+    SKEUOPEAR_MC_TIMESCALE=k plays it k times slower and divides measured speeds by k (time-dilated recording);
+    SKEUOPEAR_MC_TEST_PASSIVE=1 registers no gesture (seam only: records the old on-release script as "before").
 */
 #include <effect/effect.h>
 #include <effect/effecthandler.h>
 #include <effect/effecttogglablestate.h>
 
 #include <input.h>
+#include <input_event.h>
+#include <input_event_spy.h>
 #include <pointer_input.h>
 
 #include "skeuopear_gestures.h"
@@ -49,11 +54,30 @@
 
 #include <chrono>
 #include <deque>
+#include <memory>
 
 Q_LOGGING_CATEGORY(SKMC, "skeuopear.missioncontrol", QtInfoMsg)
 
 namespace KWin
 {
+
+class MissionControlEffect;
+
+// Swipe boundaries straight from KWin's input stream, in order. The gesture shortcut's own "released" signal is a
+// QUEUED QAction trigger, one per direction: after a stall (the nested KWin loading the Overview the first time: 0.8 s)
+// it can run after the NEXT swipe already began, and then ended the wrong swipe (MC1 nested f1: left half open).
+class MissionControlSpy : public InputEventSpy
+{
+public:
+    explicit MissionControlSpy(MissionControlEffect *effect) : m_effect(effect) {}
+    void swipeGestureBegin(PointerSwipeGestureBeginEvent *) override;
+    void swipeGestureUpdate(PointerSwipeGestureUpdateEvent *) override;
+    void swipeGestureEnd(PointerSwipeGestureEndEvent *) override;
+    void swipeGestureCancelled(PointerSwipeGestureCancelEvent *) override;
+
+private:
+    MissionControlEffect *m_effect;
+};
 
 class MissionControlEffect : public Effect
 {
@@ -62,7 +86,17 @@ class MissionControlEffect : public Effect
 
 public:
     MissionControlEffect();
+    ~MissionControlEffect() override;
     static bool supported();
+    // event times (libinput's own clock; the replay stamps the recorded times): speed = finger speed, even when KWin
+    // handles a burst of late events at once
+    void gestureBegin(std::chrono::microseconds t) { m_eventTime = seconds(t); finish(QStringLiteral("a new swipe began")); }
+    void gestureUpdate(std::chrono::microseconds t) { m_eventTime = seconds(t); }
+    void gestureEnd(std::chrono::microseconds t, bool cancelled)
+    {
+        m_eventTime = seconds(t);
+        finish(cancelled ? QStringLiteral("cancelled") : QStringLiteral("fingers lifted"));
+    }
     bool isActive() const override { return false; } // never paints: the Overview effect does
 
     static constexpr qreal s_commitAt = 0.5;
@@ -76,8 +110,8 @@ public Q_SLOTS:
 private:
     enum class Mode { None, Ignored, Activate, Deactivate };
     void onProgress(bool up, qreal progress);
-    void onRelease(bool up);
-    double now() const;
+    void finish(const QString &why);
+    double seconds(std::chrono::microseconds t) const { return t.count() / 1e6 / m_timescale; }
     QList<EffectTogglableState *> states() const;
 
     Mode m_mode = Mode::None;
@@ -85,21 +119,26 @@ private:
     bool m_lastUp = true;             // direction of the latest progress (KWin reports reversals as the other gesture)
     QPointer<EffectTogglableState> m_state;
     std::deque<std::pair<double, qreal>> m_samples; // (seconds, progress toward the end 0..1)
-    QAction *m_upAction = nullptr;
+    QAction *m_upAction = nullptr;     // KWin wants an action per gesture; the spy decides the end, so they do nothing
     QAction *m_downAction = nullptr;
+    std::unique_ptr<MissionControlSpy> m_spy;
     double m_timescale = 1;
-    std::chrono::steady_clock::time_point m_t0 = std::chrono::steady_clock::now();
+    double m_eventTime = 0;
 };
 
 MissionControlEffect::MissionControlEffect()
 {
     m_upAction = new QAction(this);
     m_downAction = new QAction(this);
-    connect(m_upAction, &QAction::triggered, this, [this]() { onRelease(true); });
-    connect(m_downAction, &QAction::triggered, this, [this]() { onRelease(false); });
-    effects->registerTouchpadSwipeShortcut(SwipeDirection::Up, 3, m_upAction, [this](qreal p) { onProgress(true, p); });
-    effects->registerTouchpadSwipeShortcut(SwipeDirection::Down, 3, m_downAction, [this](qreal p) { onProgress(false, p); });
-    if (qEnvironmentVariableIntValue("SKEUOPEAR_MC_TEST") == 1) {
+    m_spy = std::make_unique<MissionControlSpy>(this);
+    input()->installInputEventSpy(m_spy.get());
+    const bool test = qEnvironmentVariableIntValue("SKEUOPEAR_MC_TEST") == 1;
+    // test only: SKEUOPEAR_MC_TEST_PASSIVE=1 keeps just the replay seam (the "before" recording: old script alone)
+    if (!(test && qEnvironmentVariableIntValue("SKEUOPEAR_MC_TEST_PASSIVE") == 1)) {
+        effects->registerTouchpadSwipeShortcut(SwipeDirection::Up, 3, m_upAction, [this](qreal p) { onProgress(true, p); });
+        effects->registerTouchpadSwipeShortcut(SwipeDirection::Down, 3, m_downAction, [this](qreal p) { onProgress(false, p); });
+    }
+    if (test) {
         bool okScale = false;
         const double k = qEnvironmentVariable("SKEUOPEAR_MC_TIMESCALE").toDouble(&okScale);
         m_timescale = okScale && k > 0 ? k : 1;
@@ -108,6 +147,18 @@ MissionControlEffect::MissionControlEffect()
     }
     qCInfo(SKMC) << "skeuopear_missioncontrol: loaded in KWin" << QCoreApplication::applicationVersion();
 }
+
+MissionControlEffect::~MissionControlEffect()
+{
+    if (input()) {
+        input()->uninstallInputEventSpy(m_spy.get());
+    }
+}
+
+void MissionControlSpy::swipeGestureBegin(PointerSwipeGestureBeginEvent *e) { m_effect->gestureBegin(e->time); }
+void MissionControlSpy::swipeGestureUpdate(PointerSwipeGestureUpdateEvent *e) { m_effect->gestureUpdate(e->time); }
+void MissionControlSpy::swipeGestureEnd(PointerSwipeGestureEndEvent *e) { m_effect->gestureEnd(e->time, false); }
+void MissionControlSpy::swipeGestureCancelled(PointerSwipeGestureCancelEvent *e) { m_effect->gestureEnd(e->time, true); }
 
 bool MissionControlEffect::supported()
 {
@@ -118,11 +169,6 @@ bool MissionControlEffect::supported()
         return false;
     }
     return true;
-}
-
-double MissionControlEffect::now() const
-{
-    return std::chrono::duration<double>(std::chrono::steady_clock::now() - m_t0).count() / m_timescale;
 }
 
 // Overview's states in construction order (overvieweffect.cpp): desktop->Overview, Overview->Grid, desktop->Grid
@@ -175,8 +221,6 @@ void MissionControlEffect::onProgress(bool up, qreal progress)
             using S = EffectTogglableState::Status;
             if (up && (ov->status() == S::Inactive || ov->status() == S::Activating)) {
                 m_state = ov; m_mode = Mode::Activate;                 // desktop -> Overview
-            } else if (up && ov->status() == S::Active && tr->status() == S::Inactive) {
-                m_state = tr; m_mode = Mode::Activate;                 // Overview -> Grid
             } else if (!up && (tr->status() == S::Active || tr->status() == S::Deactivating)) {
                 m_state = tr; m_mode = Mode::Deactivate;               // Grid -> Overview
             } else if (!up && (ov->status() == S::Active || ov->status() == S::Deactivating)) {
@@ -187,7 +231,7 @@ void MissionControlEffect::onProgress(bool up, qreal progress)
         }
         m_samples.clear();
         qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: swipe " << (up ? "up" : "down") << " -> "
-                               << (m_mode == Mode::Activate ? (m_state == st.value(0) ? "open Overview" : "Overview to Grid")
+                               << (m_mode == Mode::Activate ? "open Overview"
                                    : m_mode == Mode::Deactivate ? (m_state == st.value(1) ? "Grid to Overview" : "close Overview")
                                                                 : qPrintable(QStringLiteral("ignored: ") + why));
     }
@@ -196,7 +240,7 @@ void MissionControlEffect::onProgress(bool up, qreal progress)
     }
     // progress toward the end; fingers back past the start (the other direction) = 0
     const qreal q = std::clamp<qreal>(up == m_up ? progress : 0, 0, 1);
-    const double t = now();
+    const double t = m_eventTime;
     m_samples.emplace_back(t, q);
     while (m_samples.size() > 2 && m_samples[1].first < t - 0.25) {
         m_samples.pop_front();
@@ -207,11 +251,8 @@ void MissionControlEffect::onProgress(bool up, qreal progress)
     qCDebug(SKMC).nospace() << "skeuopear_missioncontrol: t=" << t << " q=" << q;
 }
 
-void MissionControlEffect::onRelease(bool up)
+void MissionControlEffect::finish(const QString &why)
 {
-    if (up != m_lastUp && m_mode != Mode::None) {
-        return; // KWin cancelled this direction because the fingers reversed; the other direction carries on
-    }
     const Mode mode = m_mode;
     QPointer<EffectTogglableState> state = m_state;
     m_mode = Mode::None;
@@ -220,7 +261,7 @@ void MissionControlEffect::onRelease(bool up)
         return;
     }
     // speed over the last 80 ms (0 if the fingers rested longer before lifting: libinput sends no update when still)
-    const double t = now();
+    const double t = m_eventTime;
     const qreal q = m_samples.empty() ? 0 : m_samples.back().second;
     qreal speed = 0;
     if (!m_samples.empty() && m_samples.back().first >= t - s_speedWindow) {
@@ -254,7 +295,7 @@ void MissionControlEffect::onRelease(bool up)
         state->deactivate();
         Q_EMIT state->deactivated();
     }
-    qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: release progress=" << q << " speed=" << speed << "/s projected="
+    qCInfo(SKMC).nospace() << "skeuopear_missioncontrol: release (" << qPrintable(why) << ") progress=" << q << " speed=" << speed << "/s projected="
                            << projected << " -> " << (commit ? "goes on" : "springs back") << " (" << (activate ? "active" : "inactive") << ")";
 }
 
@@ -281,6 +322,7 @@ QString MissionControlEffect::replay(const QString &file)
     }
     int n = 0;
     double lastMs = 0;
+    const auto base = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
     while (!f.atEnd()) {
         const QString line = QString::fromUtf8(f.readLine()).trimmed();
         if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
@@ -296,8 +338,7 @@ QString MissionControlEffect::replay(const QString &file)
         const QPointF d(p[3].toDouble(), p[4].toDouble());
         lastMs = ms;
         n++;
-        QTimer::singleShot(int(ms * m_timescale), this, [kind, fingers, d]() {
-            const auto t = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
+        QTimer::singleShot(std::chrono::milliseconds(qRound64(ms * m_timescale)), Qt::PreciseTimer, this, [kind, fingers, d, t = base + std::chrono::microseconds(qRound64(ms * m_timescale * 1000))]() {
             auto *ptr = input()->pointer();
             if (kind == QLatin1String("SB")) ptr->processSwipeGestureBegin(fingers, t);
             else if (kind == QLatin1String("SU")) ptr->processSwipeGestureUpdate(d, t);
