@@ -26,6 +26,8 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlProperty>
+#include <QQuickItem>
 #include <QQuickWindow>
 #include <QScreen>
 #include <algorithm>
@@ -259,7 +261,61 @@ void LaunchpadHost::setShown(bool shown)
         // (installDockAboveScript) puts the Dock on top of it there. The Dock never changes layer (L2).
     } else {
         m_window->hide();
+        finishAnimations(m_window);
     }
+}
+
+static bool inherits(const QObject *o, const char *cls)
+{
+    for (const QMetaObject *m = o->metaObject(); m; m = m->superClass())
+        if (qstrcmp(m->className(), cls) == 0) return true;
+    return false;
+}
+
+// A hidden window never finishes an animation that is still running when it hides (DOCK2, 2026-12-18): an Animator
+// (Opacity/Scale/X/Y…) is ticked by the window's render thread, which stops drawing once the window is hidden, and
+// its GUI-thread proxy keeps the app's animation driver running until it ends — so the visible Dock re-rendered
+// every frame forever after the first Launchpad close (nested: 60 frames/s, ~1 ms GPU per frame, until quit). The
+// close ends when the zoom's ScaleAnimator stops, but other Animators (a tile's hover scale under a still pointer,
+// fades) can start or still run at that moment. DOCK1's `enabled: window.visible` guard only covers Animators
+// started while hidden. So: right after hiding, every animation still running in this window is taken to its end
+// value and stopped — ONE place, whatever started it. Behaviors: their animation instance is private, but a disabled
+// Behavior (all are `enabled: window.visible && …`, false now) stops it when its property is written, so the
+// property gets its target value written; other animations: complete().
+void LaunchpadHost::finishAnimations(QQuickWindow *window)
+{
+    QList<QObject *> todo{window}, all;
+    QSet<QObject *> seen;
+    while (!todo.isEmpty()) {
+        QObject *o = todo.takeLast();
+        if (!o || seen.contains(o)) continue;
+        seen.insert(o);
+        all << o;
+        todo << o->children();
+        if (auto *item = qobject_cast<QQuickItem *>(o)) {
+            for (QQuickItem *c : item->childItems()) todo << c;
+        }
+        if (auto *w = qobject_cast<QQuickWindow *>(o)) todo << w->contentItem();
+    }
+    int done = 0;
+    for (QObject *o : std::as_const(all)) {
+        if (!inherits(o, "QQuickAbstractAnimation") || !o->property("running").toBool()) continue;
+        QObject *behavior = o->parent() && inherits(o->parent(), "QQuickBehavior") ? o->parent() : nullptr;
+        QString what = QString::fromLatin1(o->metaObject()->className());
+        if (behavior) {
+            const QQmlProperty target = behavior->property("targetProperty").value<QQmlProperty>();
+            what += QStringLiteral(" in Behavior on ") + target.name() + QStringLiteral(" of ")
+                + QString::fromLatin1(target.object() ? target.object()->metaObject()->className() : "?");
+            if (behavior->property("enabled").toBool()) what += QStringLiteral(" (Behavior still enabled!)");
+            if (target.isValid()) target.write(behavior->property("targetValue"));
+        } else {
+            QMetaObject::invokeMethod(o, "complete");
+        }
+        ++done;
+        qInfo().noquote() << "macdock: Launchpad hidden with an animation running, finished:" << what
+                          << (o->property("running").toBool() ? "STILL RUNNING" : "stopped");
+    }
+    if (done == 0 && qEnvironmentVariableIsSet("MACDOCK_DUMP")) qInfo() << "macdock: Launchpad hidden, no animation running";
 }
 
 // Dock above Launchpad. Both are layer-shell surfaces in the top layer (with the menu bar), and KWin keeps its own
