@@ -10,7 +10,11 @@ Two routes, both covered, because Plasma reads tray icons from either:
      name Breeze has in status/ (so every state an applet asks for), everything else falls through to Breeze dark;
   2. the Plasma style's icons/network.svg: one element per id of the stock style's icons/network.svgz (Plasma themes
      fall back to that file for a missing one, and it carries Wi-Fi/mobile states).
-Never: a colour class (ColorScheme-Text) on the glyphs: Plasma would recolour them white. Drawn here in code, no art files.
+Colour (ART2, user pack ART1 "bandeja", 2026-12-18: "everything in the taskbar should have the same colour"): every
+bar glyph is drawn in color.text.label, the colour the bar's menu text is drawn in (measured: the Skeuopear Plasma style has
+no colors file, so the panel text is the scheme's Window/Header ForegroundNormal = color.text.label #e2e2e2); was the
+dimmer color.text.dim. Hard-coded, not a colour class, because icon_raster also renders these to PNG.
+States (ART2): Wi-Fi off = dimmed arcs + a slash in full colour; Do Not Disturb = a crescent moon (not a struck bell). Drawn here in code, no art files.
 The `icons` part (approved drawings, in the image since R2N) writes the same icons/<id> after this one (ORDER 30): its
 index.theme keeps listing status/scalable, and icon_raster renders these glyphs to PNG too (grey, same drawing)."""
 import gzip, math, re
@@ -40,9 +44,13 @@ def level(name: str):
     return None
 
 
+SLASHED = re.compile(r"disconnected|offline|unavailable|-off$|-off-|no-route")
+
+
 def wifi(name: str, c: str, cx=11.0, cy=16.0) -> str:
     """SC1's wifi_glyph: arcs r 3/7/11 from 50 to 130 degrees, 1.8 px round caps, dot r 1.6. Off states and arcs above
-    the signal level at 35 % (as SC1's network popup draws weaker networks)."""
+    the signal level at 35 % (as SC1's network popup draws weaker networks); Wi-Fi off / disconnected (SLASHED) also get
+    a full-colour slash over the dimmed arcs (ART2; no mask: KSvg/QtSvg)."""
     lv, off = level(name), bool(OFF.search(name.removesuffix("-symbolic")))
     out = []
     for i, r in enumerate((3, 7, 11)):
@@ -52,30 +60,52 @@ def wifi(name: str, c: str, cx=11.0, cy=16.0) -> str:
         out.append(f'<path d="M{x1:.2f} {y1:.2f}A{r} {r} 0 0 0 {x2:.2f} {y2:.2f}" fill="none" stroke="{c}" '
                    f'stroke-width="1.8" stroke-linecap="round" opacity="{1 if on else .35}"/>')
     out.append(f'<circle cx="{cx}" cy="{cy}" r="1.6" fill="{c}" opacity="{.35 if off else 1}"/>')
+    if SLASHED.search(name.removesuffix("-symbolic")):   # arcs already at 35 %: the slash reads over them, no mask
+        out.append(f'<path d="M4.5 4.5L17.5 17.5" fill="none" stroke="{c}" stroke-width="1.8" stroke-linecap="round"/>')
     return "".join(out)
 
 
 # Tray names Breeze answers from outside status/ (devices/, actions/), so names() never saw them (ART1 census 2026-12-18 on
 # the 2015's live theme): drawn in this family too (grey, 1.8 px, no colour class), from the drafts glyph vocabulary.
 EXTRA = {"network-wireless-offline": None, "network-vpn": "vpn", "notifications": "bell",
-         "notifications-disabled": "bell-off", "notifications-symbolic": "bell", "notifications-disabled-symbolic": "bell-off",
-         "klipper-symbolic": "clipboard", "brightness-high-symbolic": "sun", "brightness-low-symbolic": "sun"}
+         "notifications-disabled": "moon", "notifications-symbolic": "bell", "notifications-disabled-symbolic": "moon",
+         "klipper-symbolic": "clipboard", "brightness-high-symbolic": "sun", "brightness-low-symbolic": "sun",
+         # ART2: Disks & Devices' own tray icon (Breeze's until now): a USB stick in the family
+         "device-notifier": "pendrive"}
+# The bar's pear (Kickoff's icon in the top bar, ART2): the logo's pear as a line glyph in this family, on a SQUARE 22
+# canvas (the splash pear.svg is cropped to 12.7 x 19.2 units: loaders that rasterise at its nominal size and scale up
+# drew it soft and thick on the Retina bar). PEAR_LOOK picks the stroke; pack ART2 item "pera" shows A / B / C.
+PEAR_NAME = "skeuopear-pear-symbolic"
+PEAR_LOOKS = {"A": (1.25, True), "B": (1.25, False), "C": (1.5, True)}   # stroke px, leaf filled
+PEAR_LOOK = "A"     # decided alone (AUTONOMOUS, ART2): thinnest, the approved symbolic weight b; he asked for thinner
+
+
+def pear(c: str, look: str = PEAR_LOOK) -> str:
+    w, leaf = PEAR_LOOKS[look]
+    g = _vocab("pear", c, w)
+    if not leaf:   # the leaf as an outline too
+        g = g.replace(f'fill="{c}"/>', f'fill="none" stroke="{c}" stroke-width="{w / (22 / 24):.3f}" stroke-linejoin="round"/>')
+    return g
+
+
 # Not here: kdeconnectindicator (our colour app drawing ships as PNG, which KIconLoader takes before any SVG of ours).
 
 
-def _vocab(glyph_name: str, c: str) -> str:
+def _vocab(glyph_name: str, c: str, width: float = 1.8) -> str:
     import sys
     gen = Path(__file__).resolve().parents[2]
     if str(gen) not in sys.path:
         sys.path.insert(0, str(gen))
     from theme import launcher_glyphs  # noqa: F401  (registers vpn, bell-off in the vocabulary)
     from drafts import glyphs as GL
-    return GL.render(glyph_name, stroke=c, width=1.8, scale=22 / 24)
+    return GL.render(glyph_name, stroke=c, width=width, scale=22 / 24)
 
 
 def glyph(name: str, c: str, bat: dict | None = None) -> str:
     """Battery names: Skeuopear's one battery drawing (_battery.py, the top-bar B's body, R3G); EXTRA: their glyph; the
     rest: Wi-Fi."""
+    if name == PEAR_NAME:
+        return pear(c)
     if name.startswith("battery"):
         return _battery.status_glyph(name, level(name), bat)
     if EXTRA.get(name):
@@ -89,12 +119,12 @@ def names() -> tuple[list[str], str]:
         for f in d.glob("*/*.svg") if d.is_dir() else []:
             if f.stem.startswith(("network-", "battery-")):
                 got.add(f.stem)
-    got |= set(EXTRA)
-    return (sorted(got), "Breeze status names + EXTRA") if len(got) > len(EXTRA) else (sorted(set(FALLBACK) | set(EXTRA)), "built-in list (no Breeze here)")
+    got |= set(EXTRA) | {PEAR_NAME}
+    return (sorted(got), "Breeze status names + EXTRA") if len(got) > len(EXTRA) + 1 else (sorted(set(FALLBACK) | set(EXTRA) | {PEAR_NAME}), "built-in list (no Breeze here)")
 
 
 def build(ctx):
-    grey = ctx.T("color.text.dim")
+    grey = ctx.T("color.text.label")    # ART2: the bar's text colour (name kept: one colour for every bar glyph)
     bat = _battery.colours(ctx.T)
     made = []
     if True:   # icon theme route

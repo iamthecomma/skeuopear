@@ -15,13 +15,32 @@ import math
 from pathlib import Path
 from .toolbar_glyphs import SIZE, SHIFT, CLS, _rect, _box
 
-APPROVED: str | None = None     # "line" | "solid" once the user answers pack ART1
+APPROVED: str | None = "line"   # pack ART1 answer "menus" (user 2026-12-18)
 LOOKS = ("line", "solid")
 FILL = 0.3                       # "solid": inside of a body
 
 
 def _line(d, w=1.0):
     return f'<path d="{d}" fill="none" stroke="currentColor" stroke-width="{w}" stroke-linecap="butt" {CLS}/>'
+
+
+def _poly(d, w=1.0):
+    """an outline on the symbolic set's rules: one path, round caps, round joins"""
+    return (f'<path d="{d}" fill="none" stroke="currentColor" stroke-width="{w}" stroke-linecap="round" '
+            f'stroke-linejoin="round" {CLS}/>')
+
+
+# ART2 shapes (22 grid). House: roof apex (11, 5), 45-degree eaves to x 5 / 17; walls x 7.5 / 14.5 rise to the roof line
+# (y 8.5) so they meet it; floor y 16.5 with a 2 px door (posts 9.5 / 12.5) in the same path as the walls.
+HOUSE_ROOF = "M5 11L11 5L17 11"
+HOUSE_WALLS = "M7.5 8.5V16.5H9.5V12.5H12.5V16.5H14.5V8.5"
+# Up: a 1 px stem on pixel column 10 and a 45-degree head from the same apex, one path (crisp stem, joined head)
+UP = "M10.5 16.5V5.5M5.5 10.5L10.5 5.5L15.5 10.5"
+# Trash = the basket's outline: an open oval rim (seen from a little above), sides tapering to a rounded base, one weave band
+BASKET_RIM = "M5 7.5C5 6.4 7.7 5.5 11 5.5S17 6.4 17 7.5 14.3 9.5 11 9.5 5 8.6 5 7.5Z"
+BASKET_BODY = "M5 7.5L6.6 15.3Q6.9 16.5 8.1 16.5H13.9Q15.1 16.5 15.4 15.3L17 7.5"
+BASKET_BAND = "M6.1 12.4Q11 14.2 15.9 12.4"
+BASKET_INSIDE = "M5.6 8.6L6.6 15.3Q6.9 16.5 8.1 16.5H13.9Q15.1 16.5 15.4 15.3L16.4 8.6Q11 10.8 5.6 8.6Z"
 
 
 def _fpath(d, op=None, rule="nonzero"):
@@ -72,9 +91,9 @@ def glyphs(look: str) -> dict[str, str]:
         # cut: scissors, two rings at the bottom, blades crossing to the top corners
         "edit-cut": (_circle(8, 14, 2.1) + _circle(14, 14, 2.1)
                      + _line("M9.3 12.3L15.25 5.25M12.7 12.3L6.75 5.25", 1.15)),
-        # delete: a bin, lid 12 px with a 4 px handle, body 10 x 10 with two slats
-        "edit-delete": (_rect(9, 5, 4, 1) + _rect(5, 6, 12, 1) + _body(6, 7, 10, 10, s)
-                        + _rect(9, 9, 1, 6) + _rect(12, 9, 1, 6)),
+        # delete: Skeuopear's wicker basket as a line glyph (ART2), not a lidded bin
+        "edit-delete": ((_fpath(BASKET_INSIDE, FILL) if s else "") + _poly(BASKET_BODY) + _poly(BASKET_RIM)
+                        + _poly(BASKET_BAND)),
         # paste: a clipboard 10 x 11 with a solid clip and two text lines
         "edit-paste": _body(6, 6, 10, 11, s) + _rect(9, 5, 4, 3) + _rect(8, 10, 6, 1) + _rect(8, 13, 6, 1),
         # rename: a text field 12 x 6 and a text caret with serifs
@@ -83,10 +102,11 @@ def glyphs(look: str) -> dict[str, str]:
         # undo: a hook arrow back to the left
         "edit-undo": (_line("M15.5 16.5V12.5A4 4 0 0 0 11.5 8.5H8", 1.25)
                       + _fpath("M5 8.5L8.75 5V12Z")),
-        # home: a roof (antialiased) over a 8 x 7 house with a 2 px door
-        "go-home": (_line("M5 11.25L11 5.6L17 11.25", 1.25) + _body(7, 10, 8, 7, s) + _rect(10, 13, 2, 4)),
-        # up: a 2 px stem and an antialiased head
-        "go-up": _rect(10, 8, 2, 9) + _line("M5.6 10.9L11 5.6L16.4 10.9", 1.4),
+        # home: the symbolic set's house (ART2): roof and walls joined, door in the wall path
+        "go-home": ((_fpath("M7.5 9.2L11 5.7L14.5 9.2V16.5H7.5Z", FILL) if s else "")
+                    + _poly(HOUSE_ROOF) + _poly(HOUSE_WALLS)),
+        # up: 1 px stem + 45-degree head, one path, round caps/joins (ART2)
+        "go-up": _poly(UP),
         # add: a 12 px plus of 2 px bars
         "list-add": _rect(10, 5, 2, 12) + _rect(5, 10, 12, 2),
         # close tab: the new-tab outline with a cross

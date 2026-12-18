@@ -19,6 +19,9 @@ Steps (each also counts as done when the account already ran the old update scri
   keep-in-dock    (KEEP1) a Skeuopear top bar holding Kickoff gets our invisible bridge applet right after it
                   (plugin org.kde.plasma.expandingiconstaskmanager, shell/dock/kickoff-bridge): Kickoff's right-click
                   menu then offers "Keep in Dock" (macdock D-Bus). New id = highest applet id + 1; AppletOrder written.
+  kickoff-pear    (ART2) a Kickoff whose icon is the old splash pear FILE (soft and thick in the bar: cropped
+                  12.7 x 19.2 units) gets the icon NAME skeuopear-pear-symbolic (square, bar colour); any other icon
+                  the user chose is left alone.
 Never fails the shell's start: errors are printed and the unit's ExecStartPre is "-" prefixed.
   pre-shell-layout [--config-dir D] [--state-dir D] [--force]   (--force: run even if plasmashell is running)
 """
@@ -176,7 +179,24 @@ def step_keep_in_dock(groups, cfgdir):
     return f"bridge added after Kickoff in {added} panel(s)"
 
 
-STEPS = [("battery-b-undo", step_battery), ("clock-calendar", step_clock), ("keep-in-dock", step_keep_in_dock)]
+OLD_PEAR = re.compile(r"/usr/share/plasma/look-and-feel/[^/]+/contents/splash/images/pear\.svg$")
+PEAR = "skeuopear-pear-symbolic"
+
+
+def step_kickoff_pear(groups, cfgdir):
+    moved = 0
+    for p, pl, _ in list(applets(groups)):
+        if pl != "org.kde.plasma.kickoff":
+            continue
+        g = group(groups, p + ("Configuration", "General"))
+        if g and OLD_PEAR.search(get(g[2], "icon") or ""):
+            put(g[2], "icon", PEAR)
+            moved += 1
+    return f"{moved} Kickoff icon(s) moved from the splash pear file to {PEAR}"
+
+
+STEPS = [("battery-b-undo", step_battery), ("clock-calendar", step_clock), ("keep-in-dock", step_keep_in_dock),
+         ("kickoff-pear", step_kickoff_pear)]
 
 
 def read(path):

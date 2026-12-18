@@ -54,6 +54,17 @@ EXTRA = [("user-trash-symbolic-full", "trash-full", "approved-glyph")]
 # to 32 px or more in Dolphin's settings shows the basket again (not wired: that would change every large user-trash).
 # Not KDE-Extensions=.svg,.png in index.theme: that flips every size to SVG first and undoes the raster pass.
 SMALL = [("user-trash", "user-trash-symbolic"), ("user-trash-full", "user-trash-full-symbolic")]
+# ART2 (user, pack ART1 "alone", 2026-12-18): USB disks and Recent Locations showed the COLOUR icons (rugged orange disk,
+# folder with compass) in the sidebar / bar: "I want proper icons that fit the aesthetic". Same route as the bin: the
+# approved symbolic drawing under the colour name, small fixed sizes only (Solid hands KIO the colour device names at
+# run time; DolphinPlacesModel and the Open/Save sidebar ask 16-24 px). 32 px and up (Dock, desktop, big views) keep
+# the colour drawings. (colour name, symbolic name, context folder)
+SMALL_MORE = [("drive-harddisk-usb", "drive-harddisk-usb-symbolic", "devices"),
+              ("drive-removable-media-usb", "drive-removable-media-usb-symbolic", "devices"),
+              ("drive-removable-media-usb-pendrive", "drive-removable-media-usb-pendrive-symbolic", "devices"),
+              ("drive-removable-media", "drive-removable-media-symbolic", "devices"),
+              ("folder-open-recent", "folder-open-recent-symbolic", "places"),
+              ("document-open-recent", "document-open-recent-symbolic", "places")]
 SMALL_SIZES = (16, 22, 24)
 # Devices for reference (Solid names → approved symbolic parts); not wired, see module doc
 DEVICES = [("hard disk", "drive-harddisk", "hdd"), ("SSD", "drive-harddisk-solidstate", "ssd"),
@@ -99,8 +110,9 @@ def write_small(out: Path, color: str = NEUTRAL) -> list[str]:
     from .parts._paint import magick
     import tempfile
     dirs = []
-    for name, sym in SMALL:
-        src = out / "status" / "symbolic" / f"{sym}.svg"
+    for name, sym, ctxd in [(n, y, "places") for n, y in SMALL] + SMALL_MORE:
+        found = sorted(out.glob(f"*/symbolic/{sym}.svg"), key=lambda f: f.parent.parent.name != "status")
+        src = found[0] if found else out / "status" / "symbolic" / f"{sym}.svg"
         if not src.is_file():
             raise FileNotFoundError(f"{src}: approved part icons:{sym} not built, Dolphin's Trash row would fall back to colour")
         text = src.read_text()
@@ -111,14 +123,14 @@ def write_small(out: Path, color: str = NEUTRAL) -> list[str]:
             tinted.write_text(text.replace("{color:#dedede}", "{color:%s}" % color))
             for n in SMALL_SIZES:
                 for x in ("", "@2x"):
-                    d = out / "places" / f"{n}{x}"
+                    d = out / ctxd / f"{n}{x}"
                     d.mkdir(parents=True, exist_ok=True)
                     px = n * 2 if x else n
                     (d / f"{name}.svg").unlink(missing_ok=True)
                     magick("-background", "none", "-density", max(96, round(96 * px * 4 / 24)), f"svg:{tinted}",
                            "-filter", "Lanczos", "-resize", f"{px}x{px}", "-gravity", "center", "-extent", f"{px}x{px}",
                            out=f"png32:{d / (name + '.png')}")
-                    dirs.append(f"places/{n}{x}")
+                    dirs.append(f"{ctxd}/{n}{x}")
     return sorted(set(dirs))
 
 
