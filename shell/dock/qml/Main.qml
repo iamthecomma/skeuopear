@@ -1,6 +1,7 @@
 // macdock — the Dock: a slab on the left edge, centred in the space under the menu bar, holding the app places,
 // an engraved divider, the Downloads stack and the Trash. Everything to the slab's right (labels, the stack's
-// popup) is drawn in the same window, which never resizes; clicks pass through wherever nothing is drawn.
+// popup) is drawn in the same window, only as wide as that needs (see `reach`); clicks pass through wherever nothing
+// is drawn.
 import QtQuick
 import QtQuick.Window
 import "launchpad"
