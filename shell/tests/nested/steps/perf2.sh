@@ -38,6 +38,10 @@ open_close() {  # name action
     inv "$2"; sleep 1.2
   done; }
 FC="python3 $REPO/tests/tools/fakeclick.py"
+# compositor cost: GPU render-engine ns (DRM fdinfo, one count per drm-client-id) + CPU ticks of the nested kwin / plasmashell
+cost() { for p in "$KWIN_PID" "$PS"; do
+    g=$(for f in /proc/$p/fdinfo/*; do awk '/^drm-client-id/{c=$2} /^drm-engine-render/{r=$2} END{if(c!="")print c, r}' "$f" 2>/dev/null; done | sort -u | awk '{s+=$2} END{print s+0}')
+    c=$(awk '{print $14+$15}' /proc/$p/stat); printf '%s gpu_ns=%s cpu_ticks=%s ' "$p" "$g" "$c"; done; }
 # click targets (logical px, 1463 wide bar, 26 high; read off 01-bar at 2560 px): Kickoff, battery, network, volume,
 # notifications, tray arrow, clock. PERF2-TRIG = button release (the applet expands on release).
 click_open() {  # name x
@@ -46,19 +50,23 @@ click_open() {  # name x
     [ "$n" = 1 ] && shot "02-$1"
     $FC "$2" 13 >/dev/null; sleep 1.2
   done; }
+echo "PERF2-COST popups-start $(date +%s%3N) $(cost)" >> "$OUT/steps.log"
 for tgt in kickoff:22 battery:1151 network:1181 volume:1208 notifications:1240 tray:1362 clock:1413; do
   click_open "${tgt%%:*}" "${tgt##*:}"
 done
+echo "PERF2-COST popups-end $(date +%s%3N) $(cost)" >> "$OUT/steps.log"
 # ---- scroll: Kickoff search results (list) after typing "e", then the same after typing "s"
 kid=$(sed -n 's/^org.kde.plasma.kickoff id=//p' "$OUT/bar.txt")
 for q in e s; do
   $FC 22 13 >/dev/null; sleep 1.5; $FT "$q" >> "$OUT/steps.log" 2>&1; sleep 1.5; shot "03-search-$q"
   g=$(grep -a "PERF2-ADD" "$KWIN_LOG" | grep -i plasmashell | tail -1 | awk '{print $(NF-3), $(NF-2), $(NF-1), $NF}')
   read -r px py pw ph <<<"$g"; sx=$((px + pw * 6 / 10)); sy=$((py + ph / 2))
+  echo "PERF2-COST scroll-$q-start $(date +%s%3N) $(cost)" >> "$OUT/steps.log"
   for r in 1 2 3 4 5; do
     $FS "$sx" "$sy" 60 12 8 | sed "s/^/SCROLL-$q-$r-down /" >> "$OUT/steps.log"; sleep 1.2
     $FS "$sx" "$sy" 60 -12 8 | sed "s/^/SCROLL-$q-$r-up /" >> "$OUT/steps.log"; sleep 1.2
   done
+  echo "PERF2-COST scroll-$q-end $(date +%s%3N) $(cost)" >> "$OUT/steps.log"
   $FT ESC >> "$OUT/steps.log" 2>&1; sleep 1
 done
 gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.freedesktop.DBus.Properties.Get org.kde.kwin.Effects loadedEffects >> "$OUT/steps.log" 2>&1

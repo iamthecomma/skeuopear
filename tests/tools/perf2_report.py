@@ -44,3 +44,13 @@ for q in sorted({k[0] for k in spans}):
         iv.sort(); p95 = iv[int(len(iv) * .95)]
         print(f"  scroll search '{q}': {len(spans)//2 if False else ''}{cnt} frames in {tot/1000:.1f} s = {cnt/(tot/1000):.1f} fps; "
               f"frame interval median {st.median(iv):.1f} p95 {p95:.1f} max {max(iv):.0f} ms; gaps >25 ms {drop}; frame cpu ms median {st.median(rend)} max {max(rend)}")
+
+cost = {}
+for l in steps:
+    m = re.match(r"PERF2-COST (\S+)-(start|end) (\d+) (\d+) gpu_ns=(\d+) cpu_ticks=(\d+) (\d+) gpu_ns=(\d+) cpu_ticks=(\d+)", l)
+    if m: cost.setdefault(m.group(1), {})[m.group(2)] = [int(m.group(i)) for i in (3, 5, 6, 8, 9)]
+for k, v in cost.items():
+    if "start" in v and "end" in v:
+        a, b = v["start"], v["end"]; secs = (b[0] - a[0]) / 1000
+        print(f"  cost {k:10s} {secs:5.1f} s: kwin GPU {(b[1]-a[1])/1e6:7.1f} ms ({(b[1]-a[1])/1e7/secs:4.1f} % busy) CPU {(b[2]-a[2])*10} ms; "
+              f"plasmashell GPU {(b[3]-a[3])/1e6:7.1f} ms CPU {(b[4]-a[4])*10} ms")
