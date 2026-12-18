@@ -29,6 +29,27 @@ js 'panels().forEach(function (p) { p.remove(); }); var bar = new Panel; bar.loc
     var keys = ["Meta+F1","","Ctrl+Alt+Shift+F2","Ctrl+Alt+Shift+F3","Ctrl+Alt+Shift+F4","Ctrl+Alt+Shift+F5","Ctrl+Alt+Shift+F6","Ctrl+Alt+Shift+F7"];
     for (var i = 0; i < k.length; i++) { var w = bar.addWidget(k[i]); if (keys[i]) w.globalShortcut = keys[i]; print(k[i] + " id=" + w.id); }' > "$OUT/bar.txt"
 cat "$OUT/bar.txt" >> "$OUT/steps.log"; sleep 6; shot 01-bar 0 0 2560 120
+# PERF3: PERF_RESTART=1 restarts plasmashell so the bar is loaded at startup like a real login. libplasma (6.8
+# appletquickitem.cpp) preloads fullRepresentation only on the containment's uiReadyChanged, i.e. for applets that exist
+# at startup; widgets added by script afterwards (above) are never preloaded, so without a restart "cold" = no preload.
+# PERF_POLICY sets PLASMA_PRELOAD_POLICY (none|aggressive; unset = libplasma default Adaptive). PERF_SETTLE s to wait
+# after the bar maps (preload delays are 1-5 s at weight 50, 0 s for Kickoff). RSS = VmRSS of plasmashell.
+rss() { awk '/^VmRSS/{print $2}' /proc/$PS/status 2>/dev/null; }
+echo "PERF3-RSS script-bar $(rss)" >> "$OUT/steps.log"
+if [ -n "${PERF_RESTART:-}" ]; then
+  for i in $(seq 40); do grep -q "org.kde.plasma.networkmanagement" "$RC" && grep -q "org.skeuopear.clock" "$RC" && break; sleep 0.5; done
+  kill "$PS"; for i in $(seq 100); do kill -0 "$PS" 2>/dev/null || break; sleep 0.1; done
+  echo "PERF3-RC $(grep -c '^plugin=' "$RC") plugins" >> "$OUT/steps.log"; sleep 1
+  t0=$(date +%s%3N); echo "PERF3-START $t0 policy=${PERF_POLICY:-default}" >> "$OUT/steps.log"
+  if [ -n "${PERF_POLICY:-}" ]; then export PLASMA_PRELOAD_POLICY=$PERF_POLICY; fi
+  QT_LOGGING_RULES="qt.scenegraph.time.renderloop.debug=true;js.debug=true;kf.plasma.quick.debug=true" QT_MESSAGE_PATTERN='%{time hh:mm:ss.zzz} %{category} %{message}' \
+    plasmashell --no-respawn >> "$OUT/plasma.log" 2>&1 & PS=$!; NPIDS="$NPIDS $PS"
+  unset PLASMA_PRELOAD_POLICY
+  for i in $(seq 300); do a=$(grep -a "PERF2-ADD" "$KWIN_LOG" | grep -i plasmashell | awk -v t="$t0" '$2>=t && $(NF-1)>1000 && $NF<60 {print $2; exit}'); [ -n "$a" ] && break; sleep 0.1; done
+  echo "PERF3-BAR-MAPPED $((${a:-0} - t0)) ms after start" >> "$OUT/steps.log"
+  for s in 2 4 6 8 10 15; do sleep $(( s == 2 ? 2 : (s == 15 ? 5 : 2) )); echo "PERF3-RSS t+${s}s $(rss)" >> "$OUT/steps.log"; done
+  sleep "${PERF_SETTLE:-0}"; shot 01b-bar-restarted 0 0 2560 120
+fi
 gdbus call --session --dest org.kde.kglobalaccel --object-path /component/plasmashell --method org.kde.kglobalaccel.Component.shortcutNames > "$OUT/shortcuts.txt" 2>&1
 inv() { gdbus call --session --dest org.kde.kglobalaccel --object-path /component/plasmashell --method org.kde.kglobalaccel.Component.invokeShortcut "$1" >/dev/null 2>&1; }
 open_close() {  # name action
@@ -55,6 +76,8 @@ for tgt in kickoff:22 battery:1151 network:1181 volume:1208 notifications:1240 t
   click_open "${tgt%%:*}" "${tgt##*:}"
 done
 echo "PERF2-COST popups-end $(date +%s%3N) $(cost)" >> "$OUT/steps.log"
+echo "PERF3-RSS after-popups $(rss)" >> "$OUT/steps.log"
+[ -n "${PERF_NOSCROLL:-}" ] && return 0
 # ---- scroll: Kickoff search results (list) after typing "e", then the same after typing "s"
 kid=$(sed -n 's/^org.kde.plasma.kickoff id=//p' "$OUT/bar.txt")
 for q in e s; do
