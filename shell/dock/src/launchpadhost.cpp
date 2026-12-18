@@ -201,6 +201,31 @@ void LaunchpadHost::toggle()
     Q_EMIT toggleRequested();
 }
 
+// a launcher's app (id, .desktop name, path or file URL) → the Dock's id (the .desktop file's name without .desktop)
+static QString dockIdFor(const QString &app)
+{
+    QString id = app.trimmed();
+    if (id.startsWith(QLatin1String("file://"))) id = QUrl(id).toLocalFile();
+    if (id.startsWith(QLatin1String("applications:"))) id = id.mid(13);
+    if (id.contains(QLatin1Char('/'))) id = QFileInfo(id).fileName();
+    if (id.endsWith(QLatin1String(".desktop"))) id.chop(8);
+    return id;
+}
+
+bool LaunchpadHost::keepInDock(const QString &app, bool keep)
+{
+    const QString id = dockIdFor(app);
+    if (id.isEmpty()) return false;
+    if (keep && !m_dock->isPinned(id)) m_dock->addApps({id + QStringLiteral(".desktop")}, m_dock->count());
+    else if (!keep) m_dock->setPinnedId(id, false);
+    return m_dock->isPinned(id);
+}
+
+bool LaunchpadHost::isInDock(const QString &app)
+{
+    return m_dock->isPinned(dockIdFor(app));
+}
+
 void LaunchpadHost::setShown(bool shown)
 {
     if (!m_window) return;
@@ -237,8 +262,24 @@ function lift(w) {
     for (const d of workspace.stackingOrder)
         if (ours(d) && !isLaunchpad(d)) workspace.raiseWindow(d);
 }
-workspace.windowAdded.connect(lift);
+// any other raise of Launchpad (a click inside it raises the window KWin already has active, which sends no
+// windowActivated: clicking its search field hid the Dock, C4 2026-12-18): put the Dock back on top. KWin 6.8 has
+// no workspace.stackingOrderChanged for scripts (calling it stopped this whole script): each window's own signal.
+function keep() {
+    const order = workspace.stackingOrder;
+    let top = -1;
+    for (let i = 0; i < order.length; ++i)
+        if (isLaunchpad(order[i])) top = i;
+    if (top < 0) return;
+    for (let i = 0; i < top; ++i)
+        if (ours(order[i]) && !isLaunchpad(order[i])) { print("macdock-dock-above: restacked, Dock lifted"); lift(order[top]); return; }
+}
+function watch(w) {
+    if (ours(w) && w.stackingOrderChanged) w.stackingOrderChanged.connect(keep);
+}
+workspace.windowAdded.connect(w => { watch(w); lift(w); });
 workspace.windowActivated.connect(lift);
+for (const w of workspace.stackingOrder) watch(w);
 )JS");
     f.close();
     QDBusInterface scripting(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"));

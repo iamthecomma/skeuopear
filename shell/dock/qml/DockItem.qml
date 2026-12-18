@@ -131,9 +131,32 @@ Item {
     DropArea {
         id: drop
         anchors.fill: parent
-        onEntered: drag => { drag.accepted = drag.hasUrls && dockModel.canDrop(item.index); }
+        // files dropped on the icon open with this app; an app dragged in (its .desktop file, from Kickoff, KRunner,
+        // Spotlight, Dolphin) is kept in the Dock at the gap where it is let go instead (C6, user 2026-12-18).
+        // On Wayland the URLs often arrive only with the drop (Qt: "Failed retrieving files, falling back to uris"),
+        // so which of the two it is gets decided in onDropped; the gap marker shows when they are known earlier.
+        property bool apps: false
+        function gap(y) { return item.dock.gapAt(mapToItem(item.dock, 0, y).y); }
+        onEntered: drag => {
+            const urls = drag.urls.map(u => u.toString());
+            if (dumpPositions) console.info("macdock-dropenter", item.appId, JSON.stringify(urls));
+            apps = urls.length > 0 && dockModel.isApps(urls);
+            drag.accepted = drag.hasUrls && (apps || urls.length === 0 || dockModel.canDrop(item.index));
+            item.dock.dropGap = apps ? gap(drag.y) : -1;
+        }
+        onPositionChanged: drag => { if (apps) item.dock.dropGap = gap(drag.y); }
+        onExited: item.dock.dropGap = -1
         onDropped: drop => {
-            dockModel.launch(item.index, drop.urls.map(u => u.toString()));
+            const urls = drop.urls.map(u => u.toString());
+            item.dock.dropGap = -1;
+            if (dumpPositions) console.info("macdock-drop", item.appId, JSON.stringify(urls));
+            if (dockModel.isApps(urls)) {
+                dockModel.addApps(urls, gap(drop.y));
+            } else if (dockModel.canDrop(item.index)) {
+                dockModel.launch(item.index, urls);
+            } else {
+                return;
+            }
             drop.acceptProposedAction();
         }
     }

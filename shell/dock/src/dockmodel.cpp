@@ -608,6 +608,59 @@ void DockModel::keepInDock(int row, bool keep)
     if (DockEntry *e = m_entries.value(row)) setPinned(e, keep);
 }
 
+// the Dock id of a dragged app: Kickoff and KRunner/Milou drag file:///…/org.kde.dolphin.desktop, older menus
+// applications:org.kde.dolphin.desktop; anything that is not an app's .desktop entry is a file (opened by the icon under it)
+static QString appIdForUrl(const QString &url)
+{
+    const QString u = url.trimmed();
+    if (!u.endsWith(QLatin1String(".desktop")) && !u.startsWith(QLatin1String("applications:"))) return {};
+    const KService::Ptr s = AppResolver::serviceFor(u);
+    if (!s || !s->isApplication()) return {};
+    QString id = s->storageId();         // org.kde.dolphin.desktop, or the full path of a .desktop file outside the menu
+    if (id.isEmpty()) id = s->entryPath();
+    if (!id.startsWith(QLatin1Char('/')) && id.endsWith(QLatin1String(".desktop"))) id.chop(8);
+    return id;
+}
+
+bool DockModel::isApps(const QStringList &urls) const
+{
+    if (urls.isEmpty()) return false;
+    for (const QString &u : urls)
+        if (appIdForUrl(u).isEmpty()) return false;
+    return true;
+}
+
+bool DockModel::addApps(const QStringList &urls, int row)
+{
+    bool any = false;
+    for (const QString &u : urls) {
+        const QString id = appIdForUrl(u);
+        if (id.isEmpty()) continue;
+        // where the pinned places end (they stay together, before the running ones)
+        int pinnedEnd = 0;
+        for (int i = 0; i < m_entries.size(); ++i)
+            if (m_entries[i]->pinned) pinnedEnd = i + 1;
+        DockEntry *e = m_entries.value(rowOf(id));
+        if (!e) {
+            // a new place, made right where it was let go (it grows open there)
+            e = makeEntry(id, AppResolver::serviceFor(id));
+            e->pinned = true;
+            insertEntry(e, qBound(0, row, pinnedEnd));
+            saveLaunchers();
+        } else {
+            setPinned(e, true);              // a running app's place joins the pinned ones…
+            const int from = rowOf(e);
+            int to = qBound(0, row, int(m_entries.size()) - 1);
+            if (to > from) --to;              // `row` is a gap between places; its own place leaves one
+            move(from, to);                   // …then goes where it was let go
+        }
+        row = rowOf(e) + 1;                  // several apps: one after the other
+        any = true;
+    }
+    if (any) qInfo().noquote() << "macdock: kept in the Dock from a drop:" << urls.join(QLatin1Char(' '));
+    return any;
+}
+
 bool DockModel::canDrop(int row) const
 {
     const DockEntry *e = m_entries.value(row);

@@ -3,6 +3,7 @@
 // popup) is drawn in the same window, which never resizes; clicks pass through wherever nothing is drawn.
 import QtQuick
 import QtQuick.Window
+import "launchpad"
 
 Item {
     id: root
@@ -129,10 +130,59 @@ Item {
     }
 
     // ---- the places ------------------------------------------------------------------------------------------
+    // ---- apps dragged in from elsewhere (Kickoff, KRunner, Spotlight, Dolphin): kept where they are let go ----
+    // (C6, user 2026-12-18). Under the places: a file dragged onto an app's icon still goes to that app.
+    property int dropGap: -1          // the gap between places the app would land in, -1 = no app over the Dock
+    function gapAt(y) {
+        return Math.max(0, Math.min(dockModel.count, Math.round((y - colY) / place)));
+    }
+    DropArea {
+        id: appDrop
+        x: 0
+        y: root.slabY - root.pad
+        width: root.thickness
+        height: root.slabLen + 2 * root.pad
+        property bool apps: false
+        onEntered: drag => {
+            const urls = drag.urls.map(u => u.toString());
+            apps = urls.length > 0 && dockModel.isApps(urls);
+            drag.accepted = drag.hasUrls && (apps || urls.length === 0);   // Wayland: URLs may come only with the drop
+            root.dropGap = apps ? root.gapAt(drag.y + y) : -1;
+        }
+        onPositionChanged: drag => { if (apps) root.dropGap = root.gapAt(drag.y + y); }
+        onExited: root.dropGap = -1
+        onDropped: drop => {
+            const row = root.gapAt(drop.y + y);
+            root.dropGap = -1;
+            if (dumpPositions) console.info("macdock-drop slab", JSON.stringify(drop.urls.map(u => u.toString())));
+            if (dockModel.addApps(drop.urls.map(u => u.toString()), row)) {
+                drop.acceptProposedAction();
+            }
+        }
+    }
+    // where it will land: a short bright bar in the gap, like the insertion line of a list
+    Rectangle {
+        visible: root.dropGap >= 0
+        x: Math.round(root.iconX - root.iconSize / 2)
+        width: root.iconSize
+        height: 2
+        radius: 1
+        y: Math.round(root.colY + root.dropGap * root.place) - 1
+        color: Qt.rgba(1, 1, 1, 0.85)
+    }
+
     Column {
         id: col
         x: 0
         y: root.colY
+        // L11 (user 2026-12-18 "icons move too abruptly when reordering"): the other icons slide out of the way
+        // (render-thread animator, the shared sweep: 240 ms OutCubic) — only while dragging, so places that open and
+        // close keep their own continuous motion
+        move: root.dragId !== "" ? shift : null
+        Transition {
+            id: shift
+            YAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing }
+        }
         Repeater {
             model: dockModel
             delegate: DockItem { dock: root }
