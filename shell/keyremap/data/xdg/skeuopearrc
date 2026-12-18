@@ -1,0 +1,5 @@
+# KEYS1 (user 2026-12-12/18): "Mac keys" in Mac Features — ONE switch for both halves: ⌘ does what Ctrl does (terminals:
+# ⌘C/⌘V copy/paste, Ctrl stays Control) AND menus show ⌘ ⌥ ⌃ ⇧. Read live by skeuopear-keys; the menus follow the keys
+# (they show symbols only while the remap really runs). false = stock keys (⌘ = Meta) and stock Ctrl/Alt menu text.
+[Keys]
+MacKeys=true

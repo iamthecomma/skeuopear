@@ -13,6 +13,7 @@
 #include <linux/input-event-codes.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <set>
 #include <sstream>
@@ -294,6 +295,32 @@ int main()
         eng.setFocus("org.kde.konsole");
         const skk::Combo c = eng.lookup(skk::Super | skk::Shift, KEY_T);
         report("lookup: Konsole ⌘⇧T = Ctrl+Shift+T", c == skk::Combo{skk::Ctrl | skk::Shift, KEY_T}, "  wrong combo\n");
+    }
+
+    {
+        // KEYS1: the label file the widget style reads (menus show what is pressed, per app).
+        const std::string l = skk::labelRules(*rules);
+        if (const char* out = std::getenv("SKK_LABELS_OUT")) {  // fixture for style/tests/mackeys
+            if (FILE* f = std::fopen(out, "w")) {
+                std::fputs((l + "P\t1\n").c_str(), f);
+                std::fclose(f);
+            }
+        }
+        auto has = [&](const std::string& line) { return l.find(line + "\n") != std::string::npos; };
+        report("labels: default block first, cmdAs Ctrl", l.find("\nA\t*\tCtrl\n") != std::string::npos
+               && l.find("\nA\t*\t") < l.find("\nA\torg.kde.konsole"), "  got:\n" + l);
+        report("labels: Configure (Ctrl+Shift+,) is ⌘,", has("M\tCtrl+Shift+,\tMeta+,"), "  got:\n" + l);
+        report("labels: Konsole block is Ctrl+Shift, Alt+1 is ⌘1",
+               l.find("org.kde.konsole") != std::string::npos && l.find("\tCtrl+Shift\nM\t") != std::string::npos
+                   && has("M\tAlt+1\tMeta+1"), "  got:\n" + l);
+        report("labels: Dolphin Delete is ⌘⌫", has("M\tDel\tMeta+Backspace"), "  got:\n" + l);
+        report("labels: raw apps say raw, no map", l.find("steam_app_*") != std::string::npos
+               && l.find("\traw\n") != std::string::npos, "  got:\n" + l);
+        report("labels: ⌘⌃Q lock = Meta+L ← Ctrl+Meta+Q", has("M\tMeta+L\tCtrl+Meta+Q"), "  got:\n" + l);
+        report("qtKeyName covers every letter row", skk::qtKeyName(KEY_Q) == "Q" && skk::qtKeyName(KEY_P) == "P"
+               && skk::qtKeyName(KEY_A) == "A" && skk::qtKeyName(KEY_L) == "L" && skk::qtKeyName(KEY_Z) == "Z"
+               && skk::qtKeyName(KEY_M) == "M" && skk::qtKeyName(KEY_0) == "0" && skk::qtKeyName(KEY_F12) == "F12",
+               "  a letter/digit maps wrong\n");
     }
 
     propertyNoStuckKeys(*rules);

@@ -11,7 +11,7 @@ bootc `Containerfile` FROM Fedora Kinoite 45; everything ships as system default
 What a fresh user gets: Skeuopear frame (Mac button order), widget style + SkeuopearDark colours, Qt Quick style
 (`environment.d`), Konsole profile, Dolphin settings/toolbar, the RUN 1 motion set (Genie, zoom, scale 90 %, slide
 gap), GTK theme Breeze dark with our title-bar images for GTK 3 and GTK 4 (`skeuopear-gtk4-assets` user units).
-Installed but off: tiler (R2-7t), keyremap service (keys list with the first install), lab effects fold/lift/spaces.
+Installed but off: tiler (R2-7t), lab effects fold/lift/spaces.
 Built but not started: Dock, desktop, Spotlight (need the Plasma layout change, part `lnf`, not yet).
 
 Build locally: `podman build -f image/Containerfile -t localhost/skeuopear:dev .` then `tests/run.sh localhost/skeuopear:dev`.

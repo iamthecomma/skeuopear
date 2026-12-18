@@ -16,6 +16,7 @@
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QSocketNotifier>
 #include <QStandardPaths>
@@ -31,6 +32,7 @@
 #include <fcntl.h>
 #include <linux/input.h>
 #include <map>
+#include <optional>
 #include <set>
 #include <sys/signalfd.h>
 #include <unistd.h>
@@ -65,14 +67,33 @@ struct Config {
     QString rules;    // rules.json path; empty = the shipped one
 };
 
+// THE switch ("Mac keys" in Mac Features, KEYS1): skeuopearrc [Keys] MacKeys, user file first, then /etc/xdg. The style
+// does not read it: it follows the label file we write only while remapping, so menus never promise a ⌘ that does nothing.
+const QString kSwitchRel = QStringLiteral("skeuopearrc");
+std::optional<bool> macKeysSwitch()
+{
+    for (const QString& path : QStandardPaths::locateAll(QStandardPaths::GenericConfigLocation, kSwitchRel)) {
+        QSettings s(path, QSettings::IniFormat);
+        const QVariant v = s.value(QStringLiteral("Keys/MacKeys"));
+        if (v.isValid()) return v.toString().trimmed().compare(u"false", Qt::CaseInsensitive) != 0
+                                && v.toString().trimmed() != u"0";
+    }
+    return std::nullopt;
+}
+
 // ~/.config/skeuopear/keys.conf wins over /etc/xdg/skeuopear/keys.conf. A fresh QSettings each time = read live.
+// Its `enabled` is the old switch: honoured only while skeuopearrc has no [Keys] MacKeys.
 Config readConfig()
 {
     Config c;
+    const std::optional<bool> sw = macKeysSwitch();
     const QString path = QStandardPaths::locate(QStandardPaths::GenericConfigLocation, kConfigRel);
-    if (path.isEmpty()) return c;
+    if (path.isEmpty()) {
+        c.enabled = sw.value_or(true);
+        return c;
+    }
     QSettings s(path, QSettings::IniFormat);
-    c.enabled = s.value(QStringLiteral("enabled"), true).toBool();
+    c.enabled = sw ? *sw : s.value(QStringLiteral("enabled"), true).toBool();
     const QVariant dev = s.value(QStringLiteral("devices"));  // unquoted commas make QSettings return a list
     c.devices = dev.typeId() == QMetaType::QStringList ? dev.toStringList().join(u',') : dev.toString();
     c.rules = s.value(QStringLiteral("rules")).toString();
@@ -154,6 +175,7 @@ public:
         if (stopped_) return;
         stopped_ = true;
         closeAll();
+        QFile::remove(labelsPath());
         unloadKWinScript();
         delete ledNotifier_;
         ledNotifier_ = nullptr;
@@ -183,6 +205,7 @@ public Q_SLOTS:
             scan();
         }
         watchConfig();
+        publishLabels();
     }
 
     Q_SCRIPTABLE bool isEnabled() const { return engine_.enabled(); }
@@ -195,6 +218,31 @@ public Q_SLOTS:
     }
 
 private:
+    // $XDG_RUNTIME_DIR/skeuopear-keys/labels exists only while ⌘ is really remapped (switch on, rules loaded, at least one
+    // keyboard grabbed). The widget style draws ⌘ ⌥ ⌃ ⇧ only then, per app (labels v1, rules.h). P = our pid, so a
+    // file left by a crash is ignored once we are gone (ExecStopPost also removes it).
+    static QString labelsPath()
+    {
+        return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/skeuopear-keys/labels");
+    }
+
+    void publishLabels()
+    {
+        if (stopped_) return;
+        const QString path = labelsPath();
+        if (!(engine_.enabled() && rulesOk_ && !devices_.empty())) {
+            if (QFile::exists(path)) QFile::remove(path);
+            labelsText_.clear();
+            return;
+        }
+        const QByteArray text = QByteArray::fromStdString(labels_) + "P\t" + QByteArray::number(qint64(::getpid())) + '\n';
+        if (text == labelsText_ && QFile::exists(path)) return;
+        QDir().mkpath(QFileInfo(path).path());
+        QSaveFile f(path);
+        if (f.open(QIODevice::WriteOnly) && f.write(text) == text.size() && f.commit()) labelsText_ = text;
+        else qWarning("cannot write %s", qPrintable(path));
+    }
+
     void configTouched()
     {
         // Editors replace files (watch is lost) and write in steps: settle, then reload and re-watch.
@@ -208,6 +256,14 @@ private:
         QDir().mkpath(userDir);
         QStringList want{userDir};
         want += QStandardPaths::locateAll(QStandardPaths::GenericConfigLocation, kConfigRel);
+        // The switch file: watched itself (KConfig replaces it: the watch is re-added on each reload); while the user has
+        // none yet, ~/.config is watched instead so the first save of a Mac Features switch is seen too.
+        const QString userRc =
+            QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u'/' + kSwitchRel;
+        want += QStandardPaths::locateAll(QStandardPaths::GenericConfigLocation, kSwitchRel);
+        const QString configHome = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        if (!QFileInfo::exists(userRc)) want << configHome;
+        else if (configWatcher_.directories().contains(configHome)) configWatcher_.removePath(configHome);
         if (!rulesPath_.isEmpty()) want << rulesPath_;
         for (const QString& p : want)
             if (QFileInfo::exists(p) && !configWatcher_.files().contains(p) && !configWatcher_.directories().contains(p))
@@ -228,6 +284,7 @@ private:
                      rulesOk_ ? "keeping the previous rules" : "passing every key through");
             return;
         }
+        labels_ = skk::labelRules(*rs);
         engine_.setRules(std::move(*rs));
         rulesOk_ = true;
         rulesPath_ = path;
@@ -339,6 +396,7 @@ private:
         connect(d.notifier, &QSocketNotifier::activated, this, [this, node] { readDevice(node); });
         devices_.emplace(node, d);
         qInfo("grabbed %s (%s)", qPrintable(node), qPrintable(name));
+        publishLabels();
     }
 
     void readDevice(const QString& node)
@@ -381,6 +439,7 @@ private:
         libevdev_free(d.dev);
         ::close(d.fd);
         devices_.erase(it);
+        publishLabels();
     }
 
     void closeAll()
@@ -428,6 +487,8 @@ private:
     Config config_;
     bool rulesOk_ = false;
     bool stopped_ = false;
+    std::string labels_;     // labelRules() of the loaded rule set
+    QByteArray labelsText_;  // what the label file holds now ("" = none)
     bool warnedAccess_ = false;
     QString rulesPath_;
     libevdev_uinput* uinput_ = nullptr;

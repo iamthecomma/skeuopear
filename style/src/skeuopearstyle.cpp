@@ -21,6 +21,7 @@
 #include "skeuopearsplitterproxy.h"
 #include "skeuopearscroll.h"
 #include "skeuopearwheelfocus.h"
+#include "skeuopearmackeys.h"
 #include "skeuopearstyleconfigdata.h"
 #include "skeuopeartoolsareamanager.h"
 #include "skeuopearwidgetexplorer.h"
@@ -6387,55 +6388,12 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
 }
 
 //___________________________________________________________________________________
-// Skeuopear: menu shortcuts as Mac symbols in Mac order (⌃⌥⇧⌘ + key), e.g. "Ctrl+Shift+Z" → "⇧⌘Z" (pack D1).
-// Parsed with QKeySequence (NativeText), so translated modifier names work too; unknown text is left untouched.
+// Skeuopear: menu shortcuts as the Mac keys the user presses (⌃⌥⇧⌘ + key, e.g. Kate "Ctrl+Shift+Z" → "⇧⌘Z", Konsole
+// "Ctrl+Shift+C" → "⌘C"), only while skeuopear-keys really remaps ⌘ (pack D1 + KEYS1: one switch, skeuopearrc
+// [Keys] MacKeys, labels never promise a ⌘ that does nothing). Logic: skeuopearmackeys.cpp.
 QString Style::macShortcutText(const QString &text)
 {
-    if (!StyleConfigData::macMenuSymbols()) {
-        return text;
-    }
-    const QKeySequence seq = QKeySequence::fromString(text, QKeySequence::NativeText);
-    if (seq.isEmpty()) {
-        return text;
-    }
-    QStringList parts;
-    for (int i = 0; i < seq.count(); ++i) {
-        const QKeyCombination combo = seq[i];
-        const Qt::KeyboardModifiers m = combo.keyboardModifiers();
-        QString out;
-        if (m & Qt::MetaModifier) {
-            out += QChar(0x2303); // ⌃ (the physical Ctrl key once keys are swapped)
-        }
-        if (m & Qt::AltModifier) {
-            out += QChar(0x2325); // ⌥
-        }
-        if (m & Qt::ShiftModifier) {
-            out += QChar(0x21E7); // ⇧
-        }
-        if (m & Qt::ControlModifier) {
-            out += QChar(0x2318); // ⌘
-        }
-        QString key = QKeySequence(combo.key()).toString(QKeySequence::NativeText);
-        switch (combo.key()) {
-        case Qt::Key_Backspace: key = QString(QChar(0x232B)); break;
-        case Qt::Key_Delete: key = QString(QChar(0x2326)); break;
-        case Qt::Key_Return: case Qt::Key_Enter: key = QString(QChar(0x21A9)); break;
-        case Qt::Key_Escape: key = QString(QChar(0x238B)); break;
-        case Qt::Key_Tab: key = QString(QChar(0x21E5)); break;
-        case Qt::Key_Left: key = QString(QChar(0x2190)); break;
-        case Qt::Key_Right: key = QString(QChar(0x2192)); break;
-        case Qt::Key_Up: key = QString(QChar(0x2191)); break;
-        case Qt::Key_Down: key = QString(QChar(0x2193)); break;
-        case Qt::Key_PageUp: key = QString(QChar(0x21DE)); break;
-        case Qt::Key_PageDown: key = QString(QChar(0x21DF)); break;
-        case Qt::Key_Home: key = QString(QChar(0x2196)); break;
-        case Qt::Key_End: key = QString(QChar(0x2198)); break;
-        case Qt::Key_Space: key = QStringLiteral("Space"); break;
-        default: break;
-        }
-        parts << out + key;
-    }
-    return parts.join(QLatin1Char(' '));
+    return MacKeys::shortcutLabel(text);
 }
 
 //___________________________________________________________________________________

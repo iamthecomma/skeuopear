@@ -51,6 +51,7 @@ RUN set -e; export LC_ALL=C; mkdir -p /out; \
         cmake -S /src/$c -B /build/$c -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
               -DBUILD_TESTING=OFF -DKDE_INSTALL_USE_QT_SYS_PATHS=ON; \
         cmake --build /build/$c; DESTDIR=/out cmake --install /build/$c; \
+        if [ "$c" = shell/keyremap ]; then /build/$c/test_rules > /build/keyremap-tests.log || { cat /build/keyremap-tests.log; exit 1; }; tail -1 /build/keyremap-tests.log; fi; \
       done; \
       mkdir -p /out/usr/share/skeuopear; \
       rpm -q --qf '%{NAME} %{EVR}\n' qt6-qtbase qt6-qtdeclarative kf6-kcoreaddons kdecoration kwin plasma-workspace \

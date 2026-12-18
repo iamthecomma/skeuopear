@@ -184,10 +184,4 @@
 
   </group>
 
-  <group name="Skeuopear">
-    <!-- menus show shortcut symbols (⌘ ⌥ ⇧ ⌃) instead of Ctrl/Alt; follows the key-swap switch -->
-    <entry name="MacMenuSymbols" type="Bool">
-      <default>true</default>
-    </entry>
-  </group>
 </kcfg>

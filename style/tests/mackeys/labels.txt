@@ -1,0 +1,37 @@
+# skeuopear-keys labels v1 (see rules.h labelRules)
+A	*	Ctrl
+M	Alt+Tab	Meta+Tab
+M	Meta+PgDown	Meta+H
+M	Alt+`	Meta+`
+M	Meta+PgDown	Meta+M
+M	Ctrl+Shift+,	Meta+,
+M	Meta+Space	Meta+Space
+M	Ctrl+Home	Meta+Up
+M	Home	Meta+Left
+M	End	Meta+Right
+M	Ctrl+End	Meta+Down
+M	Meta+L	Ctrl+Meta+Q
+M	Meta+.	Ctrl+Meta+Space
+M	Shift+Print	Shift+Meta+3
+M	Shift+Meta+Print	Shift+Meta+4
+A	org.kde.konsole org.kde.yakuake kitty alacritty org.wezfurlong.wezterm com.mitchellh.ghostty foot org.codeberg.dnkl.foot org.gnome.ptyxis org.gnome.console org.gnome.terminal xterm io.elementary.terminal terminator tilix com.gexperts.tilix	Ctrl+Shift
+M	Alt+1	Meta+1
+M	Alt+2	Meta+2
+M	Alt+3	Meta+3
+M	Alt+4	Meta+4
+M	Alt+5	Meta+5
+M	Alt+6	Meta+6
+M	Alt+7	Meta+7
+M	Alt+8	Meta+8
+M	Alt+9	Meta+9
+M	Ctrl+-	Meta+-
+M	Ctrl+=	Meta+=
+M	Ctrl+U	Meta+Backspace
+A	org.kde.dolphin	Ctrl
+M	Del	Meta+Backspace
+M	Alt+Return	Meta+I
+M	Alt+Up	Meta+Up
+M	Return	Meta+Down
+M	Alt+.	Shift+Meta+.
+A	steam_app_* org.virt_manager.virt-manager virt-manager org.gnome.boxes org.kde.krdc org.remmina.remmina com.moonlight_stream.moonlight virtualbox vmware	raw
+P	1
