@@ -60,7 +60,8 @@ int main(int argc, char **argv)
     // 49 px: the Plasma Dock's own thickness (plasmashellrc), so windows keep their places when it is replaced
     constexpr int Thickness = 49;
     // room to the Dock's right for the name labels, notices and the Downloads stack, inside the same surface so
-    // they animate in the same frames as the Dock (the surface never resizes; clicks pass where nothing is drawn)
+    // they animate in the same frames as the Dock (clicks pass where nothing is drawn). The most it may take: Main.qml
+    // keeps it as narrow as the widest label and widens it only for the stack popup or a drag (DOCK3, GPU per frame)
     constexpr int Width = Thickness + 560;
 
     WindowTracker tracker;

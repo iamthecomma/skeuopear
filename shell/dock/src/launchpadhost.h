@@ -95,6 +95,7 @@ private:
     QQmlEngine *m_engine;
     DockModel *m_dock;
     SkinOverlay m_skin;
+    static void finishAnimations(QQuickWindow *window);
     QPointer<QQuickWindow> m_window;
     QPointer<QMenu> m_menu;
     QVariantList m_apps;
