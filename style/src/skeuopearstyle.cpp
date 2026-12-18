@@ -37,6 +37,8 @@
 #include <QBitmap>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QPainterPath>
+#include <QScreen>
 #include <QDial>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -2141,7 +2143,35 @@ bool Style::eventFilterScrollArea(QWidget *widget, QEvent *event)
 //_________________________________________________________
 bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
 {
-    if (event->type() == QEvent::Paint) {
+    if (event->type() == QEvent::Show) {
+        // STYLE1 (SC1/decidido.3): a pop-up button's list (SH_ComboBox_Popup) is as wide as its longest item, and its
+        // item text starts where the button's text starts (Qt sizes it to the button, which clipped "Date Modified").
+        auto combo = qobject_cast<QComboBox *>(widget->parentWidget());
+        if (combo && combo->view() && styleHint(SH_ComboBox_Popup, nullptr, combo)) {
+            auto view = combo->view();
+            QRect geometry = widget->geometry();
+            const int chrome = geometry.width() - view->viewport()->width();
+            const int needed = view->sizeHintForColumn(0) + chrome;
+            if (needed > geometry.width()) {
+                geometry.setWidth(needed);
+            }
+            QStyleOptionComboBox comboOption;
+            comboOption.initFrom(combo);
+            comboOption.editable = false;
+            const QRect field = subControlRect(CC_ComboBox, &comboOption, SC_ComboBoxEditField, combo);
+            const int labelX = combo->mapToGlobal(field.topLeft()).x();
+            const int itemTextX = geometry.left() + view->viewport()->mapTo(widget, QPoint(0, 0)).x() + Metrics::MenuItem_MarginWidth
+                + Metrics::MenuItem_TextLeftMargin + Metrics::CheckBox_Size + Metrics::MenuItem_TextLeftMargin + Metrics::MenuItem_ExtraLeftMargin;
+            geometry.moveLeft(geometry.left() - (itemTextX - labelX));
+            if (auto screen = combo->screen()) {
+                const QRect area = screen->availableGeometry();
+                geometry.moveLeft(qBound(area.left(), geometry.left(), qMax(area.left(), area.right() - geometry.width() + 1)));
+            }
+            if (geometry != widget->geometry()) {
+                widget->setGeometry(geometry);
+            }
+        }
+    } else if (event->type() == QEvent::Paint) {
         QPainter painter(widget);
         auto paintEvent = static_cast<QPaintEvent *>(event);
         painter.setClipRegion(paintEvent->region());
@@ -6537,7 +6567,22 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
     }
 
     // render checkbox indicator
-    if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
+    if (qobject_cast<const QComboBox *>(widget)) {
+        // STYLE1: a pop-up button's list (SH_ComboBox_Popup) marks only the current item, with a plain check (10.8)
+        if (menuItemOption->checked) {
+            const QRectF box = visualRect(option, checkBoxRect);
+            QPainterPath tick;
+            tick.moveTo(box.left() + 0.18 * box.width(), box.top() + 0.52 * box.height());
+            tick.lineTo(box.left() + 0.42 * box.width(), box.top() + 0.76 * box.height());
+            tick.lineTo(box.left() + 0.84 * box.width(), box.top() + 0.24 * box.height());
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            painter->setBrush(Qt::NoBrush);
+            painter->setPen(QPen(palette.color(selected ? QPalette::HighlightedText : QPalette::WindowText), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter->drawPath(tick);
+            painter->restore();
+        }
+    } else if (menuItemOption->checkType == QStyleOptionMenuItem::NonExclusive) {
         checkBoxRect = visualRect(option, checkBoxRect);
 
         // checkbox state
@@ -6876,7 +6921,9 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
         color.setAlphaF(color.alphaF() * (0.7 + Metrics::Blend_Value * grooveAnimationOpacity));
     }
 
-    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
+    // STYLE1 (SC1/decidido.4): the thumb widens as soon as the pointer is over the bar (Mac), not only over the thumb
+    const bool sunken(state & State_Sunken && handleActive);
+    _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window), enabled && (widgetMouseOver || sunken));
     return true;
 }
 
