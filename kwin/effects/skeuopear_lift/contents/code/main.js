@@ -21,7 +21,9 @@ class Lift {
     get outT() { return animationTime(170); }
     get sheetT() { return animationTime(300); }
 
-    eligible(w) { return (w.normalWindow || w.dialog) && w.visible && !w.skipsCloseAnimation; }
+    // Reduce Motion (MOTION1, kwinrc [Effect-skeuopear_lift] ReduceMotion via motion-sync): no lift, no sheet; stock
+    // scale's open/close (a 150 ms fade under Reduce Motion) is all that plays
+    eligible(w) { return (w.normalWindow || w.dialog) && w.visible && !w.skipsCloseAnimation && effect.readConfig("ReduceMotion", false) !== true; }
     isSheet(w) { return w.modal && w.transientFor; }
 
     added(w) {

@@ -17,6 +17,9 @@ class Fold {
     closed(w) {
         if (effects.hasActiveFullScreenEffect || !(w.normalWindow) || !w.visible || w.skipsCloseAnimation) return;
         if (effect.isGrabbed(w, Effect.WindowClosedGrabRole)) return;
+        // Reduce Motion (MOTION1, kwinrc [Effect-skeuopear_fold] ReduceMotion via motion-sync): no fold; stock scale's
+        // close (a 150 ms fade under Reduce Motion) is all that plays
+        if (effect.readConfig("ReduceMotion", false) === true) return;
         const s = this.pool.find(p => p.window === null);
         if (!s) return;
         s.window = w;

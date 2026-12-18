@@ -16,6 +16,12 @@ class Zoom {
     get duration() { return animationTime(200); }
     get shrinkDuration() { return animationTime(176); }
     get fsDuration() { return animationTime(336); }
+    // Reduce Motion (D4/alone.4, MOTION1): skeuopearrc [Motion] ReduceMotion, mirrored into kwinrc [Effect-skeuopear_zoom]
+    // by /usr/libexec/skeuopear/motion-sync (KWin's reconfigureEffect makes it live); read at every start. On: the frame
+    // is at its new size at once and the new layout fades in over the app's background (contents at scale 1), 150 ms;
+    // full screen: the other windows fade, they do not slide.
+    get reduce() { return effect.readConfig("ReduceMotion", false) === true; }
+    get fadeDuration() { return animationTime(150); }
 
     constructor() {
         // RUN 1 FINAL (user 2026-12-15), speed x0.8: maximise B 250/220 ms -> 200/176; full screen A 420 -> 336 ms
@@ -76,7 +82,9 @@ class Zoom {
 
     slideOthers(w, on) {
         // full screen A: the rest of the desktop slides 35 % away and darkens while the window grows (own Space)
-        const X = -0.35 * effects.virtualScreenGeometry.width;
+        const reduce = this.reduce;
+        const X = reduce ? 0 : -0.35 * effects.virtualScreenGeometry.width;
+        const dur = reduce ? this.fadeDuration : this.fsDuration;
         let n = 0;
         for (const o of effects.stackingOrder) {
             const info = o.caption + " vis=" + o.visible + " min=" + o.minimized + " cur=" + o.onCurrentDesktop + "/" + this.onCurrent(o)
@@ -84,12 +92,12 @@ class Zoom {
             if (o === w || o.minimized || o.desktopWindow || o.dock || !this.onCurrent(o)) { console.log("skeuopear_zoom: fs skip " + info); continue; }
             if (!o.normalWindow && !o.dialog && !o.utility) { console.log("skeuopear_zoom: fs skip " + info); continue; }
             if (o.zoomFsAnim) cancel(o.zoomFsAnim);
-            o.zoomFsAnim = animate({ window: o, duration: this.fsDuration, keepAlive: false, animations: [
+            o.zoomFsAnim = animate({ window: o, duration: dur, keepAlive: false, animations: [
                 { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.InOutSine },
                 { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
             console.log("skeuopear_zoom: fs slide " + info + " anim=" + o.zoomFsAnim); n++;
         }
-        console.log("skeuopear_zoom: fullscreen " + on + " slid " + n);
+        console.log("skeuopear_zoom: fullscreen " + on + (reduce ? " faded " : " slid ") + n);
     }
 
     slot(w) {
@@ -113,6 +121,8 @@ class Zoom {
             from = { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e, width: f.width + (t.width - f.width) * e, height: f.height + (t.height - f.height) * e };
             cancel(w.zoomAnim); delete w.zoomAnim;
         }
+        const reduce = this.reduce;
+        if (reduce) from = { x: N.x, y: N.y, width: N.width, height: N.height }; // Reduce Motion: no frame travel
         const s = this.slot(w);
         if (!s) return;
         const E = w.expandedGeometry, cr = w.contentsRect; // 6.8.4 EffectWindow: no clientGeometry/bufferGeometry
@@ -137,7 +147,8 @@ class Zoom {
         const fsNow = w.fullScreen || (!w.hasDecoration && N.width >= vs.width - 2 && N.height >= vs.height - 2);
         const wasFs = w.zoomLastFs === true; w.zoomLastFs = fsNow;
         setUniform(s.id, "quad", quad);
-        setUniform(s.id, "fadeIn", (this.maxB && !fsNow && !wasFs) ? 1.0 : 0.0);
+        const fadeIn = reduce || (this.maxB && !fsNow && !wasFs);
+        setUniform(s.id, "fadeIn", fadeIn ? 1.0 : 0.0);
         setUniform(s.id, "src", [E.x, E.y, E.width, E.height]);
         setUniform(s.id, "flipY", 1.0); // KWin 6.8 nested: texcoord y up (measured R1G2 run 2)
         setUniform(s.id, "oldR", [from.x, from.y, from.width, from.height]);
@@ -152,11 +163,11 @@ class Zoom {
             + " shader=" + s.id);
         const fsMove = fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0);
         // curves (D4/alone.5, SPACES1): full screen eases in and out like Genie (InOutSine); maximise/tile start fast (OutCubic)
-        const curve = fsMove ? QEasingCurve.InOutSine : QEasingCurve.OutCubic;
-        const dur = fsMove ? this.fsDuration
+        const curve = (fsMove || reduce) ? QEasingCurve.InOutSine : QEasingCurve.OutCubic;
+        const dur = reduce ? this.fadeDuration : fsMove ? this.fsDuration
             : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
         if (this.slideOnMax && !fsNow && !wasFs) this.slideOthers(w, N.width * N.height > from.width * from.height);
-        console.log("skeuopear_zoom: dur " + dur + " curve=" + (curve === QEasingCurve.InOutSine ? "InOutSine" : "OutCubic") + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + (this.maxB && !fsNow && !wasFs));
+        console.log("skeuopear_zoom: dur " + dur + " curve=" + (curve === QEasingCurve.InOutSine ? "InOutSine" : "OutCubic") + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + fadeIn + " reduce=" + reduce);
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
             window: w,

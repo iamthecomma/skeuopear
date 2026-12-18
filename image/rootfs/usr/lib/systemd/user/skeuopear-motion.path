@@ -1,0 +1,10 @@
+[Unit]
+Description=Skeuopear: Reduce Motion follows skeuopearrc [Motion] ReduceMotion live (MOTION1)
+
+[Path]
+# KConfig saves by renaming a new file over the old one: PathChanged sees that too
+PathChanged=%h/.config/skeuopearrc
+Unit=skeuopear-motion.service
+
+[Install]
+WantedBy=default.target
