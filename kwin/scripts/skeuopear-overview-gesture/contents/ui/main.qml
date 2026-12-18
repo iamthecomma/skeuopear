@@ -17,8 +17,11 @@
     so it is live). Off -> nothing here reacts. Log lines start "skeuopear-overview-gesture:".
 
     Launchpad pinch (SPACES2 2026-12-18), as on the Mac: thumb + 3 fingers pinched together = open Launchpad, spread =
-    close it. Through the Dock's D-Bus toggle (org.skeuopear.macdock /Launchpad), on release, with the Dock's own opening
-    animation (it does not follow the fingers yet: that needs a progress API in the Dock's Launchpad).
+    close it. Launchpad FOLLOWS the fingers (LPAD1 2026-12-18): every pinch step goes to the Dock's D-Bus
+    org.skeuopear.macdock /Launchpad SetProgress(0..1) (how far towards opening, or closing when it is up); on release
+    Commit() when it went far enough, else Cancel() (back to where it was); the Dock plays the rest of its animation.
+    The first step of a pinch decides what it does (open, close or nothing) and the end is judged on the LAST progress,
+    the picture on screen, not the furthest one.
     Guard (TP1-FINDINGS): libinput read 8 of 18 four-finger swipes UP on the 2015 as an EXPANDING pinch, scale 1.01-1.08.
     So open = CONTRACTING only, past 35 % (scale <= 0.93; a deliberate pinch goes well past); close = expanding past 50 %
     (scale >= 1.10, above every misread seen) and only while Launchpad is up; pinch-in while it is up does nothing.
@@ -109,41 +112,64 @@ Item {
     // ---- Launchpad pinch ----
     readonly property real pinchOpen: 0.35
     readonly property real pinchClose: 0.50
-    property real inSeen: 0
-    property real outSeen: 0
+    // this pinch: which handler ("in"/"out") and what it does ("open", "close" or "none"); "" between pinches
+    property string pinchDir: ""
+    property string pinchMode: ""
+    property real pinchLast: 0
     // the Dock's Launchpad: its own full-screen layer surface (the same test as the Dock's dock-above script)
     function launchpadUp() {
         return Workspace.stackingOrder.some(w => w.resourceClass === "macdock" && w.output
             && w.frameGeometry.width >= w.output.geometry.width && w.frameGeometry.height >= w.output.geometry.height);
     }
-    function pinch(dir, seen) {
-        const need = dir === "in" ? pinchOpen : pinchClose;
-        if (seen < need) { log("pinch " + dir + " ignored: progress " + seen.toFixed(3) + " < " + need); return; }
-        if (!enabled("PinchLaunchpad")) { log("pinch " + dir + " ignored: skeuopearrc [Gestures] PinchLaunchpad=false"); return; }
-        const up = launchpadUp();
-        if ((dir === "in") === up) { log("pinch " + dir + " ignored: Launchpad " + (up ? "already up" : "not up")); return; }
+    function pinchMove(dir, progress) {
+        if (pinchDir !== "" && pinchDir !== dir) return;    // the other handler, cancelled by KWin
+        if (pinchDir === "") {
+            pinchDir = dir;
+            if (!enabled("PinchLaunchpad")) { pinchMode = "none"; log("pinch " + dir + " ignored: skeuopearrc [Gestures] PinchLaunchpad=false"); }
+            else {
+                const up = launchpadUp();
+                pinchMode = dir === "in" ? (up ? "none" : "open") : (up ? "close" : "none");
+                log("pinch " + dir + " starts: " + pinchMode + " (Launchpad " + (up ? "up" : "not up") + ")");
+            }
+        }
+        if (pinchMode === "none") return;
+        pinchLast = Math.min(1, Math.max(0, progress));
+        call("SetProgress", [pinchLast]);
+    }
+    function pinchEnd(dir, full) {
+        if (pinchDir !== dir) return;                        // a handler KWin dropped when the pinch chose a direction
+        const mode = pinchMode, seen = full ? 1 : pinchLast;
+        pinchDir = ""; pinchMode = ""; pinchLast = 0;
+        if (mode === "none" || mode === "") return;
+        const need = mode === "open" ? pinchOpen : pinchClose;
+        const commit = seen >= need;
+        call(commit ? "Commit" : "Cancel", []);
+        log("pinch " + dir + " " + mode + " -> " + (commit ? "Commit" : "Cancel") + " (progress " + seen.toFixed(3) + (commit ? " >= " : " < ") + need + ")");
+    }
+    function call(method, args) {
+        launchpad.method = method;
+        launchpad.arguments = args;
         launchpad.call();
-        log("pinch " + dir + " -> Launchpad toggle (progress " + seen.toFixed(3) + ")");
     }
     DBusCall {
         id: launchpad
         service: "org.skeuopear.macdock"; path: "/Launchpad"
-        dbusInterface: "org.skeuopear.macdock.Launchpad"; method: "toggle"
-        onFailed: root.log("Launchpad toggle failed (Dock not running?)")
+        dbusInterface: "org.skeuopear.macdock.Launchpad"; method: "SetProgress"
+        onFailed: root.log("Launchpad " + method + " failed (Dock not running?)")
     }
     PinchGestureHandler {
         id: pinchInHandler
         direction: PinchGestureHandler.Contracting; fingerCount: 4
-        onProgressChanged: root.inSeen = Math.max(root.inSeen, progress)
-        onActivated: { const s = Math.max(root.inSeen, 1); root.inSeen = 0; root.pinch("in", s); }
-        onCancelled: { const s = root.inSeen; root.inSeen = 0; root.pinch("in", s); }
+        onProgressChanged: root.pinchMove("in", progress)
+        onActivated: root.pinchEnd("in", true)
+        onCancelled: root.pinchEnd("in", false)
     }
     PinchGestureHandler {
         id: pinchOutHandler
         direction: PinchGestureHandler.Expanding; fingerCount: 4
-        onProgressChanged: root.outSeen = Math.max(root.outSeen, progress)
-        onActivated: { const s = Math.max(root.outSeen, 1); root.outSeen = 0; root.pinch("out", s); }
-        onCancelled: { const s = root.outSeen; root.outSeen = 0; root.pinch("out", s); }
+        onProgressChanged: root.pinchMove("out", progress)
+        onActivated: root.pinchEnd("out", true)
+        onCancelled: root.pinchEnd("out", false)
     }
     Component.onCompleted: log("loaded; rows=" + Workspace.desktopGridHeight + " enabled=" + enabled())
 }

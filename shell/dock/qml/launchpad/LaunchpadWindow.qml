@@ -67,6 +67,15 @@ Window {
     Connections {
         target: host
         function onToggleRequested(): void { window.launchpad.toggle(); }
+        // the pinch (LPAD1, KWin script skeuopear-overview-gesture): follows the fingers, settles on release
+        function onProgressRequested(amount: real): void {
+            if (!window.following && !window.visible) {
+                window.launchpad.takeAddRequests();
+                window.launchpad.refreshPages();
+            }
+            window.follow(amount);
+        }
+        function onGestureEnded(commit: bool): void { window.endFollow(commit); }
     }
 
     // keys: the search field has the focus (or a folder's name field while it is renamed); Escape backs out
@@ -177,6 +186,10 @@ Window {
     }
 
     function open(): void {
+        if (following) {           // the shortcut/Dock/toggle during a pinch: finish it open
+            finishFollow(1);
+            return;
+        }
         if (!visible) reduceMotion = readReduceMotion();
         if (dumpPositions) console.info("launchpad-dump open visible", visible, "apps", launchpad.apps.length, "reduceMotion", reduceMotion);
         closeTimer.stop();          // reopened while still closing: keep it open
@@ -197,6 +210,7 @@ Window {
                 startZoom();
             }
         } else {
+            shownAt = Date.now();
             stage.shown = true;     // reopened while closing: zoom back from where it is
         }
         searchFocus();
@@ -224,9 +238,13 @@ Window {
         primed = true;
         stage.still = false;
         showTimer.stop();
+        shownAt = Date.now();
         stage.shown = true;
     }
     onFrameSwapped: {
+        if (following) {
+            primed = true;          // a pinch's first frame drew everything (at its own opacity)
+        }
         if (zoomPending) {
             startZoom();
         }
@@ -239,6 +257,10 @@ Window {
     // one frame after the window is up, or the zoom has nothing to animate from
 
     function dismiss(): void {
+        if (following) {           // a click, Escape or the toggle during a pinch: finish it closed
+            finishFollow(0);
+            return;
+        }
         if (!visible || closing) {
             return;
         }
@@ -268,6 +290,131 @@ Window {
             cancelDrag();
         }
         editing = false;
+    }
+
+    // ---- following a pinch (LPAD1) ----
+    // The thumb-and-three-finger pinch (KWin script skeuopear-overview-gesture) drives Launchpad through the Dock's D-Bus
+    // SetProgress(0..1) / Commit() / Cancel() (src/launchpadhost.h). While it runs, `following` is true: the six animated
+    // properties (backdrop, mid blur, sharp picture, dim, content opacity and scale) are bound to `progress` instead of
+    // running their timed Animators, and each one has the value its timed animation has at time progress x the whole
+    // opening (270 ms; or, for a spread that closes Launchpad, the closing's 250 ms played from its end): the same
+    // curves, so a pinch that stops half way shows the timed opening's middle frame. On release the rest plays as one
+    // linear run of `progress` over the remaining share of that time (so the curves are kept), to 1 (open) or 0 (closed).
+    // `progress` is how open Launchpad is (0 closed .. 1 open), whichever way the pinch goes.
+    property bool following: false
+    property bool followClosing: false      // the pinch started with Launchpad open: the closing's curves
+    property real progress: 0
+    // a pinch that arrived while the last one was still settling (or during a timed close) is ignored to its end:
+    // its Commit/Cancel must not turn the settling one round (KWin starts a new pinch when the fingers cross scale 1)
+    property bool gestureIgnored: false
+    property real shownAt: 0                // when the last timed opening started: its Animators must end before a spread
+    readonly property int openTotal: 270    // the longest opening part (dim layer); content 250 (Reduce Motion 150)
+    readonly property int closeTotal: 250   // the longest closing part (content scale)
+
+    function inQuad(t: real): real { return t * t; }
+    function outQuad(t: real): real { return 1 - (1 - t) * (1 - t); }
+    function inOutQuad(t: real): real { return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); }
+    function inCubic(t: real): real { return t * t * t; }
+    function outCubic(t: real): real { return 1 - (1 - t) * (1 - t) * (1 - t); }
+    // share (0..1) of a part lasting `ms` that has run at this progress; all parts start together, as the Animators do
+    function openPart(ms: real): real { return Math.max(0, Math.min(1, progress * openTotal / ms)); }
+    function closePart(ms: real): real { return Math.max(0, Math.min(1, (1 - progress) * closeTotal / ms)); }
+    // the six values, as the timed Animators below draw them (durations and easings copied from there)
+    readonly property real fBackdrop: followClosing ? 1 - inQuad(closePart(190)) : inOutQuad(openPart(200))
+    readonly property real fMidBlur: followClosing ? outQuad(closePart(150)) : 1 - inQuad(openPart(260))
+    readonly property real fSharp: followClosing ? inQuad(closePart(200)) : 1 - inOutQuad(openPart(150))
+    readonly property real fDim: 0.25 * (followClosing ? 1 - inOutQuad(closePart(230)) : inOutQuad(openPart(270)))
+    readonly property real fContentOpacity: followClosing ? 1 - inQuad(closePart(190)) : outCubic(openPart(content.fadeDuration))
+    readonly property real fContentScale: followClosing
+        ? 1 + (content.fadeFrom - 1) * inCubic(closePart(content.fadeDuration))
+        : content.fadeFrom + (1 - content.fadeFrom) * outCubic(openPart(content.fadeDuration))
+
+    // a pinch moved: `amount` = how far it went towards its goal (0..1)
+    function follow(amount: real): void {
+        amount = Math.max(0, Math.min(1, amount));
+        if (followFinish.running) {
+            gestureIgnored = true;  // the last pinch is still settling: this one waits for the next
+            return;
+        }
+        gestureIgnored = false;
+        if (!following) {
+            if (!visible) {
+                // opening: open()'s reset, without its timed zoom
+                reduceMotion = readReduceMotion();
+                closeTimer.stop();
+                closing = false;
+                editing = false;
+                openFolder = "";
+                folderShown = false;
+                searchInput.text = "";
+                currentPage = Math.min(currentPage, Math.max(0, launchpad.pages.length - 1));
+                updateWallpaper();
+                followClosing = false;
+                progress = 0;
+                following = true;   // before stage.shown and the show: the Behaviors are already off
+                zoomPending = false;
+                stage.still = false;
+                stage.shown = true;
+                toggle();
+                searchFocus();
+            } else if (!closing && stage.shown && Date.now() - shownAt > openTotal + 30) {
+                // closing it with a spread
+                finishEditing();
+                followClosing = true;
+                progress = 1;
+                following = true;
+            } else {
+                gestureIgnored = true;  // in the middle of a timed opening or close: let it end
+                return;
+            }
+        }
+        progress = followClosing ? 1 - amount : amount;
+        if (dumpPositions) console.info("launchpad-dump follow amount", amount.toFixed(3), "progress", progress.toFixed(3),
+                                        "closing", followClosing, "content", fContentOpacity.toFixed(3), fContentScale.toFixed(3),
+                                        "backdrop", fBackdrop.toFixed(3), "dim", fDim.toFixed(3));
+    }
+
+    // the pinch was released: `commit` = it went far enough (open it, or close it), else back to where it started
+    function endFollow(commit: bool): void {
+        if (gestureIgnored || !following) {
+            gestureIgnored = false;
+            return;
+        }
+        finishFollow(followClosing === commit ? 0 : 1);
+    }
+
+    function finishFollow(target: real): void {
+        followFinish.stop();
+        followFinish.to = target;
+        followFinish.duration = Math.max(1, Math.round(Math.abs(target - progress) * (followClosing ? closeTotal : openTotal)));
+        closing = target === 0;
+        if (dumpPositions) console.info("launchpad-dump finishFollow from", progress.toFixed(3), "to", target, "ms", followFinish.duration);
+        followFinish.start();
+    }
+
+    function followFinished(): void {
+        // stop() of a run that is being restarted (finishFollow) also lands here: only a run that reached its end counts
+        if (!following || followFinish.running || Math.abs(progress - followFinish.to) > 1e-6) {
+            return;
+        }
+        const open = progress >= 1;
+        // the timed state that has the same values, then the bindings leave `progress` (nothing changes on screen)
+        stage.shown = open;
+        following = false;
+        followClosing = false;
+        closing = false;
+        if (dumpPositions) console.info("launchpad-dump followFinished open", open);
+        if (!open && visible) {
+            host.setShown(false);
+        }
+    }
+
+    NumberAnimation {
+        id: followFinish
+        target: window
+        property: "progress"
+        easing.type: Easing.Linear
+        onStopped: window.followFinished()
     }
 
     function escapePressed(): void {
@@ -867,14 +1014,14 @@ Window {
         Item {
             id: backdrop
             anchors.fill: parent
-            opacity: stage.shown ? 1 : window.idleOpacity
+            opacity: window.following ? window.fBackdrop : stage.shown ? 1 : window.idleOpacity
             // Opening and closing run ~270 ms, as on the Mac. Everything is an Animator (render
             // thread: GUI-thread work cannot make a frame late). Nothing starts or ends with a jump:
             // the curves are gentle at both ends (no OutCubic: its first frame already moves a sixth of
             // the way), and the three layers follow each other: sharp -> half blurred -> blurred.
             // Closed = the desktop exactly as it was: the first frame of opening and the last of closing.
             Behavior on opacity {
-                enabled: window.visible && (!stage.still)
+                enabled: window.visible && !stage.still && !window.following
                 OpacityAnimator { duration: stage.shown ? 200 : 190; easing.type: stage.shown ? Easing.InOutQuad : Easing.InQuad }
             }
 
@@ -900,8 +1047,8 @@ Window {
             MultiEffect {
                 id: midBlur
                 anchors.fill: parent
-                opacity: stage.shown ? 0 : 1
-                Behavior on opacity { enabled: window.visible;
+                opacity: window.following ? window.fMidBlur : stage.shown ? 0 : 1
+                Behavior on opacity { enabled: window.visible && !window.following;
                     OpacityAnimator { duration: stage.shown ? 260 : 150; easing.type: stage.shown ? Easing.InQuad : Easing.OutQuad }
                 }
                 source: wallpaperImage
@@ -928,8 +1075,8 @@ Window {
             Image {
                 id: sharpImage
                 anchors.fill: parent
-                opacity: stage.shown ? 0 : 1
-                Behavior on opacity { enabled: window.visible;
+                opacity: window.following ? window.fSharp : stage.shown ? 0 : 1
+                Behavior on opacity { enabled: window.visible && !window.following;
                     OpacityAnimator { duration: stage.shown ? 150 : 200; easing.type: stage.shown ? Easing.InOutQuad : Easing.InQuad }
                 }
                 source: wallpaperImage.source
@@ -941,8 +1088,8 @@ Window {
                 id: dimLayer
                 anchors.fill: parent
                 color: "#000000"
-                opacity: stage.shown ? 0.25 : 0
-                Behavior on opacity { enabled: window.visible;
+                opacity: window.following ? window.fDim : stage.shown ? 0.25 : 0
+                Behavior on opacity { enabled: window.visible && !window.following;
                     OpacityAnimator { duration: stage.shown ? 270 : 230; easing.type: Easing.InOutQuad }
                 }
                 visible: wallpaperImage.status === Image.Ready
@@ -1005,21 +1152,21 @@ Window {
             id: content
             width: parent.width
             height: parent.height
-            opacity: stage.shown ? 1 : window.idleOpacity
+            opacity: window.following ? window.fContentOpacity : stage.shown ? 1 : window.idleOpacity
             // pack D4 A, the fade he picked (user 2026-12-18 04:54, overrides D4 B "fly out of the Dock icon"): the
             // icons fade in while settling from slightly larger, as on the Mac (Atelier mac-launchpad: 115 % -> 100 %,
             // 250 ms OutCubic); closing plays it back. Scale about the centre: no move, so only two render-thread
             // Animators (opacity, scale) on the same duration.
             readonly property real fadeFrom: window.reduceMotion ? 1.0 : 1.15   // not "flyScale": that id is the drop animation
-            scale: stage.shown ? 1 : content.fadeFrom
+            scale: window.following ? window.fContentScale : stage.shown ? 1 : content.fadeFrom
             readonly property int fadeDuration: window.reduceMotion ? 150 : 250
             readonly property int fadeEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
-                enabled: window.visible && (!stage.still)
+                enabled: window.visible && !stage.still && !window.following
                 // closing: the icons fade out with the backdrop (190 ms InQuad), so they never hang over a sharp desktop
                 OpacityAnimator { duration: stage.shown ? content.fadeDuration : 190; easing.type: stage.shown ? Easing.OutCubic : Easing.InQuad }
             }
-            Behavior on scale { enabled: window.visible;
+            Behavior on scale { enabled: window.visible && !window.following;
                 ScaleAnimator {
                     duration: content.fadeDuration
                     easing.type: content.fadeEasing

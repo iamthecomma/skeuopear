@@ -28,6 +28,8 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QScreen>
+#include <algorithm>
+#include <cmath>
 #include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
@@ -203,6 +205,22 @@ bool LaunchpadHost::load()
 void LaunchpadHost::toggle()
 {
     Q_EMIT toggleRequested();
+}
+
+void LaunchpadHost::SetProgress(double progress)
+{
+    if (!std::isfinite(progress)) return;
+    Q_EMIT progressRequested(std::clamp(progress, 0.0, 1.0));
+}
+
+void LaunchpadHost::Commit()
+{
+    Q_EMIT gestureEnded(true);
+}
+
+void LaunchpadHost::Cancel()
+{
+    Q_EMIT gestureEnded(false);
 }
 
 // a launcher's app (id, .desktop name, path or file URL) → the Dock's id (the .desktop file's name without .desktop)
