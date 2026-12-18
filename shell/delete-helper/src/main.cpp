@@ -2,20 +2,29 @@
 // skeuopear-delete: background Trash/Delete for Plasma.
 //   --daemon            own org.skeuopear.Delete on the session bus and run the queue
 //   --trash FILE...     hand FILEs to the daemon (D-Bus activation starts it), exit at once
-//   --delete FILE...    same, but delete permanently
+//   --delete FILE...    same, but delete permanently (--confirm: first ask, Finder's "Delete Immediately…" alert)
 //   --status            print the daemon's Status() and exit
+//   --sound-watch       resident: play the Trash sound (notifyrc event "trashed") whenever anything lands in the Trash
+//                       (KDirNotify FilesAdded trash:/ — emitted by KIO's trash worker for every app, Dolphin's Del included)
 #include "daemon.h"
 
 #include <KLocalizedString>
 
 #include <QCommandLineParser>
+#include <KMessageBox>
+#include <KNotification>
+
+#include <QApplication>
 #include <QCoreApplication>
 #include <QDBusConnection>
+#include <QFileInfo>
+#include <QTimer>
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDir>
 
 #include <cstdio>
+#include <memory>
 
 namespace
 {
@@ -75,6 +84,43 @@ int runClient(const QString &method, const QStringList &files)
     return 0;
 }
 
+// Mac-faithful (FILES1): a permanent delete cannot be undone, so like Finder's "Delete Immediately…" it asks once;
+// Move to Trash never asks (Undo instead). Failures are reported by the daemon, never here.
+bool confirmDelete(const QStringList &files)
+{
+    const QString what = files.size() == 1 ? i18n("Are you sure you want to delete “%1”?", QFileInfo(files.first()).fileName())
+                                           : i18np("Are you sure you want to delete %1 item?", "Are you sure you want to delete these %1 items?", files.size());
+    return KMessageBox::warningContinueCancel(nullptr, i18n("This item will be deleted immediately. You can’t undo this action."), what,
+                                              KGuiItem(i18n("Delete"), QStringLiteral("edit-delete")), KStandardGuiItem::cancel(), QString(),
+                                              KMessageBox::Dangerous)
+        == KMessageBox::Continue;
+}
+
+// Resident Trash-sound watcher. Several files trashed one by one (a 50-item selection, Gwenview) = one sound.
+int runSoundWatch()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected() || !bus.registerService(QStringLiteral("org.skeuopear.TrashSound"))) {
+        std::fprintf(stderr, "skeuopear-delete: sound watcher already running or no bus\n");
+        return 1;
+    }
+    auto *debounce = new QTimer(qApp);
+    debounce->setSingleShot(true);
+    debounce->setInterval(250);
+    QObject::connect(debounce, &QTimer::timeout, qApp, [] {
+        std::fprintf(stderr, "skeuopear-delete: trashed -> sound\n");
+        KNotification::event(QStringLiteral("trashed"), QString(), QString(), QString(), KNotification::CloseOnTimeout,
+                             QStringLiteral("skeuopear-delete"));
+    });
+    auto *sink = new TrashSoundWatch(debounce);
+    // KDirNotify's FilesAdded(QString directory) is a broadcast signal on interface org.kde.KDirNotify (any path)
+    if (!bus.connect(QString(), QString(), QStringLiteral("org.kde.KDirNotify"), QStringLiteral("FilesAdded"), sink, SLOT(filesAdded(QString)))) {
+        std::fprintf(stderr, "skeuopear-delete: cannot watch KDirNotify\n");
+        return 1;
+    }
+    return QCoreApplication::exec();
+}
+
 int runStatus()
 {
     const QDBusReply<QVariantMap> reply(call(QStringLiteral("Status"), QVariantList(), 5000));
@@ -93,8 +139,14 @@ int runStatus()
 
 int main(int argc, char **argv)
 {
-    // QCoreApplication on purpose: a daemon tied to the Wayland display would die with the compositor.
-    QCoreApplication app(argc, argv);
+    // QCoreApplication on purpose: a daemon tied to the Wayland display would die with the compositor. Only the
+    // --confirm client shows a window (QApplication), and it exits as soon as the daemon has the job.
+    bool gui = false;
+    for (int i = 1; i < argc; ++i) {
+        gui |= qstrcmp(argv[i], "--confirm") == 0;
+    }
+    std::unique_ptr<QCoreApplication> appPtr(gui ? new QApplication(argc, argv) : new QCoreApplication(argc, argv));
+    QCoreApplication &app = *appPtr;
     // KIO jobs hold a QEventLoopLocker: with the quit lock on, the end of the first job quit the daemon (exit 0, no
     // "idle" line; R1I3 test). It quits only through its own idle timer.
     app.setQuitLockEnabled(false);
@@ -110,7 +162,9 @@ int main(int argc, char **argv)
     const QCommandLineOption trashOpt(QStringLiteral("trash"), QStringLiteral("Move FILEs to the Trash."));
     const QCommandLineOption deleteOpt(QStringLiteral("delete"), QStringLiteral("Delete FILEs permanently."));
     const QCommandLineOption statusOpt(QStringLiteral("status"), QStringLiteral("Print the daemon status."));
-    parser.addOptions({daemonOpt, trashOpt, deleteOpt, statusOpt});
+    const QCommandLineOption confirmOpt(QStringLiteral("confirm"), QStringLiteral("With --delete: ask first (it cannot be undone)."));
+    const QCommandLineOption soundOpt(QStringLiteral("sound-watch"), QStringLiteral("Play the Trash sound whenever items land in the Trash."));
+    parser.addOptions({daemonOpt, trashOpt, deleteOpt, statusOpt, confirmOpt, soundOpt});
     parser.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Files for --trash / --delete."), QStringLiteral("[FILE...]"));
     parser.process(app);
 
@@ -119,6 +173,13 @@ int main(int argc, char **argv)
     }
     if (parser.isSet(statusOpt)) {
         return runStatus();
+    }
+    if (parser.isSet(soundOpt)) {
+        return runSoundWatch();
+    }
+    if (parser.isSet(deleteOpt) && parser.isSet(confirmOpt) && !parser.positionalArguments().isEmpty()
+        && !confirmDelete(parser.positionalArguments())) {
+        return 0;
     }
     if (parser.isSet(trashOpt) != parser.isSet(deleteOpt)) {
         return runClient(parser.isSet(trashOpt) ? QStringLiteral("Trash") : QStringLiteral("Delete"), parser.positionalArguments());

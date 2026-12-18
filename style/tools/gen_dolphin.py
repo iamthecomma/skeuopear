@@ -52,6 +52,9 @@ def ui_rc(binary):
     return desk[0]
 
 
+SHORTCUTS = {'delete': '', 'servicemenu_skeuopear-delete.desktop::delete': 'Shift+Del'}
+
+
 def main():
     out = pathlib.Path(sys.argv[1])
     binary = sys.argv[sys.argv.index('--dolphin') + 1] if '--dolphin' in sys.argv else '/usr/bin/dolphin'
@@ -63,10 +66,14 @@ def main():
     # icon-only buttons: priority 0 (LowPriority) in the Default scheme, merged with what the stock file already sets
     props = re.search(r'<ActionProperties[^>]*>(.*?)</ActionProperties>', rc, re.S)
     lines = [f'  <Action name="{a}" priority="0"/>' for a in ICON_ONLY]
+    # Fast Delete (FILES1): Shift+Del = Delete Immediately… through shell/delete-helper (Dolphin's service-menu shortcut,
+    # ServiceMenuShortcutManager: name servicemenu_<file>.desktop::<action>); the stock "delete" action gives the key up
+    # (two actions on one key = neither fires). Del stays Dolphin's own Move to Trash: an instant rename, with Undo.
+    lines += [f'  <Action name="{a}" shortcut="{k}"/>' for a, k in SHORTCUTS.items()]
     if props:
         body = props.group(1)
-        for a in ICON_ONLY:
-            body = re.sub(r'\n\s*<Action (?=[^>]*name="%s")[^>]*/>' % a, '', body)
+        for a in list(ICON_ONLY) + list(SHORTCUTS):
+            body = re.sub(r'\n\s*<Action (?=[^>]*name="%s")[^>]*/>' % re.escape(a), '', body)
         rc = rc[:props.start(1)] + '\n' + '\n'.join(lines) + body + rc[props.end(1):]
     else:
         rc = rc.replace('</gui>', ' <ActionProperties scheme="Default">\n' + '\n'.join(lines) + '\n </ActionProperties>\n</gui>')

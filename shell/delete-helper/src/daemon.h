@@ -67,3 +67,26 @@ private:
     double m_lastSent = -1.0;
     int m_openNotifications = 0; // keep running while "Try Again" can still be clicked
 };
+
+// --sound-watch: KDirNotify FilesAdded("trash:/...") restarts the debounce timer that plays the Trash sound.
+class TrashSoundWatch : public QObject
+{
+    Q_OBJECT
+public:
+    explicit TrashSoundWatch(QTimer *debounce)
+        : QObject(debounce)
+        , m_debounce(debounce)
+    {
+    }
+public Q_SLOTS:
+    void filesAdded(const QString &dir)
+    {
+        if (dir.startsWith(QLatin1String("trash:"))) {
+            m_debounce->start();
+        }
+    }
+
+private:
+    QTimer *m_debounce;
+};
+
