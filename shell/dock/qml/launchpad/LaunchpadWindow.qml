@@ -24,6 +24,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import QtCore
 
 import org.kde.kirigami as Kirigami
 
@@ -159,8 +160,25 @@ Window {
 
     // ---- opening and closing ----
 
+    // Reduce Motion (MOTION1, pack D4/alone.4): skeuopearrc [Motion] ReduceMotion, read at every opening (so it is live;
+    // the user's ~/.config wins over /etc/xdg, as in KConfig). On: the icons only fade (no 115 % zoom), 150 ms.
+    property bool reduceMotion: false
+    Settings { id: motionCfg; category: "Motion" }
+    function readReduceMotion(): bool {
+        const dirs = StandardPaths.standardLocations(StandardPaths.GenericConfigLocation);
+        for (let i = 0; i < dirs.length; i++) {
+            motionCfg.location = dirs[i].toString().replace(/\/$/, "") + "/skeuopearrc";
+            motionCfg.sync();
+            const v = motionCfg.value("ReduceMotion", undefined);
+            if (v !== undefined && v !== null && String(v) !== "")
+                return String(v).toLowerCase() === "true";
+        }
+        return false;
+    }
+
     function open(): void {
-        if (dumpPositions) console.info("launchpad-dump open visible", visible, "apps", launchpad.apps.length);
+        if (!visible) reduceMotion = readReduceMotion();
+        if (dumpPositions) console.info("launchpad-dump open visible", visible, "apps", launchpad.apps.length, "reduceMotion", reduceMotion);
         closeTimer.stop();          // reopened while still closing: keep it open
         closing = false;
         editing = false;
@@ -992,9 +1010,9 @@ Window {
             // icons fade in while settling from slightly larger, as on the Mac (Atelier mac-launchpad: 115 % -> 100 %,
             // 250 ms OutCubic); closing plays it back. Scale about the centre: no move, so only two render-thread
             // Animators (opacity, scale) on the same duration.
-            readonly property real fadeFrom: 1.15   // not "flyScale": that id is the drop animation
+            readonly property real fadeFrom: window.reduceMotion ? 1.0 : 1.15   // not "flyScale": that id is the drop animation
             scale: stage.shown ? 1 : content.fadeFrom
-            readonly property int fadeDuration: 250
+            readonly property int fadeDuration: window.reduceMotion ? 150 : 250
             readonly property int fadeEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
                 enabled: window.visible && (!stage.still)
@@ -1589,7 +1607,7 @@ Window {
         Timer {
             // fallback only: closing normally ends when the zoom's animator stops (closeFinished)
             id: closeTimer
-            interval: 420
+            interval: window.reduceMotion ? 200 : 420   // Reduce Motion: no zoom animator to end closing, the 190 ms fade does
             onTriggered: {
                 window.closing = false;
                 if (window.visible) {
