@@ -52,6 +52,23 @@ if [ -n "${cx:-}" ]; then
   echo "IN-DOCK-AFTER-UNCHECK $cid $(indock "$cid")" >> "$OUT/steps.log"
 fi
 lp; sleep 1.5
+# ---- 5. one icon per app: pins saved as installed .desktop PATHS (an older Dock's drop, his macdockrc had Firefox so)
+# must meet their windows. Restart the Dock on such a config, open Firefox + KWrite (pinned by path) + Ark (not pinned).
+undock
+sed -i 's|^launchers=.*|launchers=org.skeuopear.launchpad,org.kde.dolphin,org.kde.konsole,systemsettings,/usr/share/applications/org.mozilla.firefox.desktop,/usr/share/applications/org.kde.kwrite.desktop|' "$XDG_CONFIG_HOME/macdockrc"
+dock --edge left --skin skeuopear; sleep 2
+echo "RC-AFTER-LOAD $(grep launchers "$XDG_CONFIG_HOME/macdockrc")" >> "$OUT/steps.log"
+FFP=$(mktemp -d -p "$XDG_CACHE_HOME" ff.XXXX)
+firefox --new-instance --no-remote --profile "$FFP" about:blank >> "$OUT/apps.log" 2>&1 & NPIDS="$NPIDS $!"
+kwrite >> "$OUT/apps.log" 2>&1 & NPIDS="$NPIDS $!"
+ark >> "$OUT/apps.log" 2>&1 & NPIDS="$NPIDS $!"
+sleep 25; shot 15-apps-running
+kjs 'for (const w of workspace.stackingOrder) if (w.normalWindow) print("APPWIN " + w.resourceClass + " " + w.desktopFileName)'
+sleep 0.5; grep -a "APPWIN " "$OUT/kwin.log" | sort -u >> "$OUT/steps.log"
+n0=$(grep -c "macdock-pos" "$OUT/macdock.log"); undock; dock --edge left --skin skeuopear; sleep 3; shot 16-dock-apps
+tail -n +$((n0 + 1)) "$OUT/macdock.log" | grep -a "macdock-pos" | awk '{print $2}' > "$OUT/places.txt"
+for a in org.mozilla.firefox org.kde.kwrite org.kde.ark; do echo "PLACES $a $(grep -cx "$a" "$OUT/places.txt")" >> "$OUT/steps.log"; done
+echo "PLACES window:* $(grep -c '^window:' "$OUT/places.txt")  all: $(tr '\n' ' ' < "$OUT/places.txt")" >> "$OUT/steps.log"
 fi
 if [ "${KEEP1_PART:-launchpad}" = plasma ]; then
 # ---- 1. Kickoff: plasmashell with our catalog's language, a top bar = Kickoff + the bridge (+ spacer)
@@ -69,6 +86,18 @@ $FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2.5; shot 11-kickoff-open
 $FT kfind >> "$OUT/steps.log" 2>&1; sleep 2.5; shot 12-kickoff-search
 $FT DOWN >> "$OUT/steps.log" 2>&1; sleep 0.8; $FT MENU >> "$OUT/steps.log" 2>&1; sleep 1.5; shot 13-kickoff-menu
 echo "KICKOFF in dock before: kfind $(indock org.kde.kfind)" >> "$OUT/steps.log"
+# the item's place: after kfind's own actions (none) and "Add to Desktop"/"Add to Favorites" (if shown), before Edit/Hide:
+# try the 1st, 2nd, 3rd item (each a harmless add) until kfind is in the Dock
+for n in 1 2 3; do
+  [ "$n" -gt 1 ] && { $FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2; $FT kfind >> "$OUT/steps.log" 2>&1; sleep 2; $FT DOWN; sleep 0.6; $FT MENU; sleep 1.2; }
+  keys=""; for _ in $(seq $n); do keys="$keys DOWN"; done
+  $FT $keys >> "$OUT/steps.log" 2>&1; sleep 0.6; shot "13-kickoff-menu-item$n"; $FT RET >> "$OUT/steps.log" 2>&1; sleep 1.5
+  r=$(indock org.kde.kfind); echo "KICKOFF item $n -> in dock: $r" >> "$OUT/steps.log"
+  case "$r" in *true*) echo "KICKOFF-KEEP item $n" >> "$OUT/steps.log"; shot 13-kickoff-kept; break;; esac
+  $FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
+done
+# kept → the item is gone from the menu (kicker shows nothing when hasLauncher is true): shot it
+$FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2; $FT kfind; sleep 2; $FT DOWN; sleep 0.6; $FT MENU; sleep 1.2; shot 13-kickoff-menu-after
 $FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
 # ---- 3. Dolphin: the Applications folder (3 copied app entries), the plugin from our build
 QT_PLUGIN_PATH=$XDG_CACHE_HOME/plugins dolphin --new-window "$APPHOME/Applications" >> "$OUT/dolphin.log" 2>&1 & NPIDS="$NPIDS $!"
@@ -76,6 +105,10 @@ sleep 8
 kjs 'for (const w of workspace.stackingOrder) if ((w.resourceClass || "").indexOf("dolphin") >= 0) print("DOLPHIN " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
 sleep 0.5; grep -a "DOLPHIN " "$OUT/kwin.log" | tail -1 >> "$OUT/steps.log"
 shot 14-dolphin
+# right-click kcharselect's entry (type-ahead selects it, the Menu key opens its context menu at the item)
+$FT kch >> "$OUT/steps.log" 2>&1; sleep 1; $FT MENU >> "$OUT/steps.log" 2>&1; sleep 2; shot 17-dolphin-menu
+echo "DOLPHIN in dock before: kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
+$FT ESC >> "$OUT/steps.log" 2>&1; sleep 1
 fi
 grep -a "kept in the Dock\|macdock-drop\|launchpad:" "$OUT/macdock.log" >> "$OUT/steps.log"
 grep -E "warning|Error|error|qml" "$OUT/macdock.log" | sort | uniq -c | sort -rn | head -30 > "$OUT/log-summary.txt"
