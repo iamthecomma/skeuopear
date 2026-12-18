@@ -17,7 +17,7 @@
     so it is live). Off -> nothing here reacts. Log lines start "skeuopear-overview-gesture:".
 
     Launchpad pinch (SPACES2 2026-12-18), as on the Mac: thumb + 3 fingers pinched together = open Launchpad, spread =
-    close it. Through the Dock's D-Bus toggle (org.skeuopear.macdock /Launchpad), on release, with the Dock's own fly-out
+    close it. Through the Dock's D-Bus toggle (org.skeuopear.macdock /Launchpad), on release, with the Dock's own opening
     animation (it does not follow the fingers yet: that needs a progress API in the Dock's Launchpad).
     Guard (TP1-FINDINGS): libinput read 8 of 18 four-finger swipes UP on the 2015 as an EXPANDING pinch, scale 1.01-1.08.
     So open = CONTRACTING only, past 35 % (scale <= 0.93; a deliberate pinch goes well past); close = expanding past 50 %
