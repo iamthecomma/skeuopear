@@ -45,7 +45,7 @@ if [ -n "${PERF_RESTART:-}" ]; then
   QT_LOGGING_RULES="qt.scenegraph.time.renderloop.debug=true;js.debug=true;kf.plasma.quick.debug=true" QT_MESSAGE_PATTERN='%{time hh:mm:ss.zzz} %{category} %{message}' \
     plasmashell --no-respawn >> "$OUT/plasma.log" 2>&1 & PS=$!; NPIDS="$NPIDS $PS"
   unset PLASMA_PRELOAD_POLICY
-  for i in $(seq 300); do a=$(grep -a "PERF2-ADD" "$KWIN_LOG" | grep -i plasmashell | awk -v t="$t0" '$2>=t && $(NF-1)>1000 && $NF<60 {print $2; exit}'); [ -n "$a" ] && break; sleep 0.1; done
+  for i in $(seq 300); do a=$(grep -a -o "PERF2-ADD .*" "$KWIN_LOG" | grep -i plasmashell | awk -v t="$t0" '$2>=t && $(NF-1)>1000 && $NF<60 {print $2; exit}'); [ -n "$a" ] && break; sleep 0.1; done
   [ -n "$a" ] && echo "PERF3-BAR-MAPPED $((a - t0)) ms after start" >> "$OUT/steps.log"
   for s in 2 4 6 8 10 15; do sleep $(( s == 2 ? 2 : (s == 15 ? 5 : 2) )); echo "PERF3-RSS t+${s}s $(rss)" >> "$OUT/steps.log"; done
   sleep "${PERF_SETTLE:-0}"; shot 01b-bar-restarted 0 0 2560 120
