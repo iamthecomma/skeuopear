@@ -113,7 +113,16 @@ public Q_SLOTS:
         return QStringLiteral("pull=%1 springing=%2 gesture=%3").arg(m_pull, 0, 'f', 4).arg(m_springing).arg(int(m_gesture));
     }
 
-    void spyBegin() { m_switch = false; m_flick.clear(); }
+    void spyBegin()
+    {
+        m_switch = false;
+        m_flick.clear();
+        if (m_test) { // test: 3 s of "TRACE slide" lines (where KWin's Slide draws the window titled "one")
+            m_traceStart = std::chrono::steady_clock::now();
+            m_traceUntil = m_traceStart + std::chrono::seconds(3);
+            effects->addRepaintFull();
+        }
+    }
     void spyUpdate(std::chrono::microseconds t) { m_eventTime = t.count() / 1e6; }
     void spyEnd(std::chrono::microseconds t);
 
@@ -138,6 +147,9 @@ private:
     bool m_injecting = false;
     double m_eventTime = 0;
     Skeuopear::Flick::Tracker m_flick;
+    bool m_test = false;
+    bool m_traced = false;
+    std::chrono::steady_clock::time_point m_traceStart, m_traceUntil;
 };
 
 void SpacesSpy::swipeGestureBegin(PointerSwipeGestureBeginEvent *) { m_effect->spyBegin(); }
@@ -183,6 +195,7 @@ SpacesEffect::SpacesEffect()
         effects->registerTouchpadSwipeShortcut(SwipeDirection::Left, fingers, m_releaseAction, [this](qreal p) { onProgress(true, p); });
         effects->registerTouchpadSwipeShortcut(SwipeDirection::Right, fingers, m_releaseAction, [this](qreal p) { onProgress(false, p); });
     }
+    m_test = qEnvironmentVariableIntValue("SKEUOPEAR_SPACES_TEST") == 1;
     m_spy = std::make_unique<SpacesSpy>(this);
     input()->installInputEventSpy(m_spy.get());
     if (qEnvironmentVariableIntValue("SKEUOPEAR_SPACES_TEST") == 1) {
@@ -270,6 +283,7 @@ void SpacesEffect::onRelease()
 
 void SpacesEffect::prePaintScreen(ScreenPrePaintData &data)
 {
+    m_traced = false;
     if (m_springing) {
         const auto elapsed = std::chrono::duration<qreal, std::milli>(std::chrono::steady_clock::now() - m_springStart).count();
         const qreal t = std::min<qreal>(1, elapsed / m_springDuration.count());
@@ -308,6 +322,11 @@ void SpacesEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePa
 bool SpacesEffect::paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask,
                                const Region &deviceRegion, WindowPaintData &data)
 {
+    if (m_test && !m_traced && w->caption() == QLatin1String("one") && std::chrono::steady_clock::now() < m_traceUntil) {
+        m_traced = true;
+        qCInfo(SKS).nospace() << "skeuopear_spaces: TRACE slide ms=" << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_traceStart).count()
+                              << " x=" << w->x() + data.xTranslation() << " width=" << effects->virtualScreenSize().width();
+    }
     if (m_pull != 0 && moves(w)) {
         const auto *out = w->screen();
         const qreal width = out ? out->geometry().width() : effects->virtualScreenSize().width();
@@ -326,7 +345,7 @@ void SpacesEffect::postPaintScreen()
 
 bool SpacesEffect::isActive() const
 {
-    return m_pull != 0 || m_springing;
+    return m_pull != 0 || m_springing || (m_test && std::chrono::steady_clock::now() < m_traceUntil);
 }
 
 } // namespace KWin
