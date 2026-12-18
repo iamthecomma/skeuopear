@@ -30,7 +30,7 @@ gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin -
 gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep ${WARM:-2}; st M0-warm
 if [ "${MODE:-func}" = video ]; then
   ( $KW burst $OUT/v "${BURST:-60}" ) 2>$OUT/burst.err & bp=$!
-  sleep 1.5; rp "$REPLAY"; wait $bp; st M9-end
+  sleep 1.5; date +%s.%N > $OUT/replay.t0; rp "$REPLAY"; wait $bp; st M9-end
   exit 0
 fi
 # F1: his whole STEP 3 (34 swipes, 38.7 s, real timing)

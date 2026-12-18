@@ -64,6 +64,8 @@ elif cmd == "burst":
     os.makedirs(out, exist_ok=True)
     from PIL import Image
     n, t0, times = 0, time.monotonic(), []
+    with open(f"{out}/t0", "w") as fh:  # wall clock of frame time 0, to line frames up with other logs
+        fh.write(f"{time.time() - (time.monotonic() - t0):.4f}\n")
     while (t := time.monotonic() - t0) < secs:
         meta, data = grab(area)
         W, H, st, fmt = int(meta["width"]), int(meta["height"]), int(meta["stride"]), int(meta["format"])
