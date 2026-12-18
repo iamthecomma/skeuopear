@@ -6,8 +6,8 @@ own drawing code (bolt/plug = glyphs.py "bolt"/"plug" on its 24 grid; the body =
 number), and both users read this module:
   - parts/tray_placeholders.py: the theme's battery-* status icons (every name Breeze has), so popups, System Settings
     and notifications show the same battery as the bar;
-  - parts/battery_bar.py: the plasmoid org.skeuopear.battery (QML) gets its geometry, colours and bolt/plug SVGs from
-    geometry()/side_svg() at build time; it never has numbers of its own.
+  - (parts/battery_bar.py, the R3G bar plasmoid, was removed 2026-12-18: battery B reverted; geometry()/side_svg() stay
+    for icons only; no bar widget).
 Geometry = R3B's option B preview (generators/drafts/battery_bar_previews.py on branch r3b, the picture the user chose):
 1x px in the 25 px bar, body 30 x 14 outer, 1.3 px outline, radius 3.4, nub 1.8 x 4.8, number Ubuntu Medium 10.5 px.
 Colours come from design/tokens.json (color.battery, color.text.dim, color.topbar.text), never from here.
