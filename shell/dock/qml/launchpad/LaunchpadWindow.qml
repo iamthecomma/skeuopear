@@ -210,6 +210,7 @@ Window {
                 startZoom();
             }
         } else {
+            shownAt = Date.now();
             stage.shown = true;     // reopened while closing: zoom back from where it is
         }
         searchFocus();
@@ -237,6 +238,7 @@ Window {
         primed = true;
         stage.still = false;
         showTimer.stop();
+        shownAt = Date.now();
         stage.shown = true;
     }
     onFrameSwapped: {
@@ -302,6 +304,10 @@ Window {
     property bool following: false
     property bool followClosing: false      // the pinch started with Launchpad open: the closing's curves
     property real progress: 0
+    // a pinch that arrived while the last one was still settling (or during a timed close) is ignored to its end:
+    // its Commit/Cancel must not turn the settling one round (KWin starts a new pinch when the fingers cross scale 1)
+    property bool gestureIgnored: false
+    property real shownAt: 0                // when the last timed opening started: its Animators must end before a spread
     readonly property int openTotal: 270    // the longest opening part (dim layer); content 250 (Reduce Motion 150)
     readonly property int closeTotal: 250   // the longest closing part (content scale)
 
@@ -327,8 +333,10 @@ Window {
     function follow(amount: real): void {
         amount = Math.max(0, Math.min(1, amount));
         if (followFinish.running) {
-            return;                 // the last pinch is still settling: this one waits for the next
+            gestureIgnored = true;  // the last pinch is still settling: this one waits for the next
+            return;
         }
+        gestureIgnored = false;
         if (!following) {
             if (!visible) {
                 // opening: open()'s reset, without its timed zoom
@@ -349,14 +357,15 @@ Window {
                 stage.shown = true;
                 toggle();
                 searchFocus();
-            } else if (!closing && stage.shown) {
+            } else if (!closing && stage.shown && Date.now() - shownAt > openTotal + 30) {
                 // closing it with a spread
                 finishEditing();
                 followClosing = true;
                 progress = 1;
                 following = true;
             } else {
-                return;             // in the middle of a timed close: let it end
+                gestureIgnored = true;  // in the middle of a timed opening or close: let it end
+                return;
             }
         }
         progress = followClosing ? 1 - amount : amount;
@@ -367,7 +376,8 @@ Window {
 
     // the pinch was released: `commit` = it went far enough (open it, or close it), else back to where it started
     function endFollow(commit: bool): void {
-        if (!following) {
+        if (gestureIgnored || !following) {
+            gestureIgnored = false;
             return;
         }
         finishFollow(followClosing === commit ? 0 : 1);

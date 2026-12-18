@@ -73,6 +73,8 @@ public Q_SLOTS:
     //   (it opens/closes), Cancel() on one that did not (back to where it was). The rest of the animation plays from there.
     //   gdbus call --session -d org.skeuopear.macdock -o /Launchpad -m org.skeuopear.macdock.Launchpad.SetProgress 0.5
     Q_SCRIPTABLE void SetProgress(double progress);
+    // a KWin script's DBusCall sends a whole JS number (0, 1) as an int ("i"), which would not match "d"
+    Q_SCRIPTABLE void SetProgress(int progress) { SetProgress(double(progress)); }
     Q_SCRIPTABLE void Commit();
     Q_SCRIPTABLE void Cancel();
 
