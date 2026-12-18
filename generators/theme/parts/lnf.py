@@ -163,6 +163,8 @@ var menu = bar.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
 menu.writeConfig("icon", "{pear}");
 menu.writeConfig("compactMode", "true");
+// invisible: gives the launcher's right-click menu "Keep in Dock" (KEEP1; shell/dock/kickoff-bridge, macdock D-Bus)
+bar.addWidget("org.kde.plasma.expandingiconstaskmanager");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
 // battery: Plasma's own Power and Battery applet in the tray, "Always shown", drawn with the Skeuopear battery-* icons

@@ -30,6 +30,26 @@ QString AppResolver::idOf(const KService::Ptr &service)
     return id;
 }
 
+// ONE Dock id per app (KEEP1b 2026-12-18, "two Dock icons when opening Firefox"): a pin saved as the full path of an
+// installed app's .desktop file (/usr/share/applications/org.mozilla.firefox.desktop, from a drag of that file) never
+// equalled the id a running window resolves to (desktopIdFor -> org.mozilla.firefox), so the window got a 2nd icon.
+// A path or file URL whose file name is an installed menu entry becomes that entry's id; any other path (a .desktop
+// file outside the menu) stays a path. Bare ids are returned without ".desktop".
+QString AppResolver::canonicalId(const QString &entry)
+{
+    QString e = entry.trimmed();
+    if (e.startsWith(QLatin1String("file://"))) e = QUrl(e).toLocalFile();
+    if (e.startsWith(QLatin1String("applications:"))) e = e.mid(13);
+    if (e.startsWith(QLatin1Char('/'))) {
+        const QString name = QFileInfo(e).fileName();
+        const KService::Ptr menu = KService::serviceByStorageId(name);
+        if (!menu || !menu->isApplication()) return e;
+        e = name;
+    }
+    if (e.endsWith(QLatin1String(".desktop"))) e.chop(8);
+    return e;
+}
+
 void AppResolver::buildIndex()
 {
     const auto all = KApplicationTrader::query([](const KService::Ptr &) { return true; });

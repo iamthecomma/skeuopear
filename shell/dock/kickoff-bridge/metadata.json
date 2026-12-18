@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{"Name": "Skeuopear contributors"}],
+        "Category": "Windows and Tasks",
+        "Description": "Invisible: gives the Application Launcher's right-click menu \"Keep in Dock\" (the Skeuopear Dock, macdock)",
+        "Icon": "pin",
+        "Id": "org.kde.plasma.expandingiconstaskmanager",
+        "License": "GPL-3.0-or-later",
+        "Name": "Keep in Dock for the Application Launcher",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

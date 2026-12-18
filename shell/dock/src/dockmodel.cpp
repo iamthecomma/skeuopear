@@ -219,6 +219,21 @@ void DockModel::loadLaunchers()
         g.writeEntry("launchers", ids);
         g.sync();
     }
+    // places saved as an installed app's .desktop path (an older Dock's drop): its menu id, saved once, duplicates merged
+    // (KEEP1b: such a place never met its app's windows -> a second icon, e.g. Firefox)
+    {
+        QStringList now;
+        for (const QString &id : std::as_const(ids)) {
+            const QString c = AppResolver::canonicalId(id);
+            if (!now.contains(c)) now << c;
+        }
+        if (now != ids) {
+            qInfo() << "macdock: launcher ids made canonical" << ids << "->" << now;
+            ids = now;
+            g.writeEntry("launchers", ids);
+            g.sync();
+        }
+    }
     beginResetModel();
     for (const QString &id : std::as_const(ids)) {
         auto service = AppResolver::serviceFor(id);
@@ -249,6 +264,15 @@ void DockModel::saveLaunchers()
     }
     g.writeEntry("launchers", ids);
     g.sync();
+    Q_EMIT pinnedChanged(pinnedIds());
+}
+
+QStringList DockModel::pinnedIds() const
+{
+    QStringList ids;
+    for (const DockEntry *e : std::as_const(m_entries))
+        if (e->pinned) ids << e->id;
+    return ids;
 }
 
 void DockModel::setPinned(DockEntry *e, bool pinned)
@@ -619,8 +643,7 @@ static QString appIdForUrl(const QString &url)
     if (!s || !s->isApplication()) return {};
     QString id = s->storageId();         // org.kde.dolphin.desktop, or the full path of a .desktop file outside the menu
     if (id.isEmpty()) id = s->entryPath();
-    if (!id.startsWith(QLatin1Char('/')) && id.endsWith(QLatin1String(".desktop"))) id.chop(8);
-    return id;
+    return AppResolver::canonicalId(id);  // an installed app's file path -> its menu id (one icon with its windows)
 }
 
 bool DockModel::isApps(const QStringList &urls) const

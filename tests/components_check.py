@@ -32,6 +32,11 @@ need = {
     "settings migrate": "/usr/libexec/skeuopear/settings-migrate",
     "mac features": "/usr/bin/skeuopear-features",
     "reduce motion unit": "/usr/lib/systemd/user/default.target.wants/skeuopear-motion.path",
+    # Keep in Dock everywhere (KEEP1): Dolphin/KIO plugin, Kickoff's bridge applet, its words + plasmashell language
+    "keep-in-dock file plugin": "/usr/lib64/qt6/plugins/kf6/kfileitemaction/macdockfileitemaction.so",
+    "keep-in-dock kickoff bridge": "/usr/share/plasma/plasmoids/org.kde.plasma.expandingiconstaskmanager/metadata.json",
+    "keep-in-dock words": "/usr/share/locale/en_US@skeuopear/LC_MESSAGES/libkicker.mo",
+    "keep-in-dock language drop-in": "/usr/lib/systemd/user/plasma-plasmashell.service.d/skeuopear-kicker-words.conf",
 }
 for what, path in need.items():
     hits = glob.glob(path)
@@ -68,6 +73,22 @@ for name, src in {"scroll module": b"import QtQuick\nimport org.kde.skeuopear.sc
         bad.append(f"QML {name}: {[e.toString() for e in c.errors()]}")
     elif name == "ScrollView via style":
         info["scrollview_type"] = o.metaObject().className()
+# Keep in Dock words (KEEP1): the plasmashell wrapper puts en_US@skeuopear first ONLY for English/unset sessions; any
+# other language keeps its own (a pt_BR session must stay Portuguese). Runs the drop-in's own command with a fake shell.
+dropin = Path("/usr/lib/systemd/user/plasma-plasmashell.service.d/skeuopear-kicker-words.conf")
+if dropin.exists():
+    cmd = next((l.split("=", 1)[1] for l in dropin.read_text().splitlines() if l.startswith("ExecStart=/")), "")
+    script = cmd.split("'", 1)[1].rsplit("'", 1)[0].replace("$$", "$").replace(
+        "exec /usr/bin/plasmashell --no-respawn", 'printf %s "$LANGUAGE"') if "'" in cmd else ""
+    want = {"LANG=en_US.UTF-8": "en_US@skeuopear:en_US", "LANG=C.UTF-8": "en_US@skeuopear:en_US",
+            "LANG=pt_BR.UTF-8": "", "LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:en": "pt_BR:en",
+            "LANG=en_US.UTF-8 LANGUAGE=en_US:pt_BR": "en_US@skeuopear:en_US:en_US:pt_BR", "LANG=de_DE.UTF-8": ""}
+    for env, out in want.items():
+        e = {k: v for k, v in os.environ.items() if k not in ("LANG", "LANGUAGE", "LC_ALL", "LC_MESSAGES")}
+        e.update(dict(x.split("=", 1) for x in env.split()))
+        got = subprocess.run(["/bin/sh", "-c", script], env=e, capture_output=True, text=True).stdout if script else None
+        if got != out:
+            bad.append(f"keep-in-dock language wrapper: {env} -> LANGUAGE={got!r}, want {out!r}")
 info["quick_style"] = QtQuickControls2.QQuickStyle.name()
 if info["quick_style"] != "org.kde.skeuopear":
     bad.append(f"Qt Quick style resolved to {info['quick_style']!r}")
