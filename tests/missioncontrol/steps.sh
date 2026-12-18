@@ -25,14 +25,14 @@ rp() { echo "M-replay $1: $(mc replay "$1")"; }
 reset() { g /Effects org.kde.kwin.Effects.unloadEffect overview >/dev/null; sleep 0.5; g /Effects org.kde.kwin.Effects.loadEffect overview >/dev/null; sleep 1; st "$1"; }
 rows() { g /VirtualDesktopManager org.freedesktop.DBus.Properties.Set org.kde.KWin.VirtualDesktopManager rows "<uint32 $1>"; sleep 1
          echo "M-rows $(g /VirtualDesktopManager org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager rows)"; }
+# F0: first Overview load takes long in software render: open + close once by shortcut so F1 is not timed on it
+gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep ${WARM:-2}
+gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep ${WARM:-2}; st M0-warm
 if [ "${MODE:-func}" = video ]; then
-  ( $KW burst $OUT/v "${BURST:-60}" ) & bp=$!
+  ( $KW burst $OUT/v "${BURST:-60}" ) 2>$OUT/burst.err & bp=$!
   sleep 1.5; rp "$REPLAY"; wait $bp; st M9-end
   exit 0
 fi
-# F0: first Overview load takes long in software render: open + close once by shortcut so F1 is not timed on it
-gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep 2
-gdbus call --session --dest org.kde.kglobalaccel --object-path /component/kwin --method org.kde.kglobalaccel.Component.invokeShortcut Overview >/dev/null; sleep 2; st M0-warm
 # F1: his whole STEP 3 (34 swipes, 38.7 s, real timing)
 rp "$REPLAY"; for i in $(seq 1 42); do sleep 1; st "M1-t$i"; done
 # F2: one up+down pair (his swipes 2,3) with MissionControlFingers=4 -> ours and the script step aside; KWin's 4-finger
