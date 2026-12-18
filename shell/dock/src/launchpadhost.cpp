@@ -265,13 +265,6 @@ void LaunchpadHost::setShown(bool shown)
     }
 }
 
-static bool inherits(const QObject *o, const char *cls)
-{
-    for (const QMetaObject *m = o->metaObject(); m; m = m->superClass())
-        if (qstrcmp(m->className(), cls) == 0) return true;
-    return false;
-}
-
 // A hidden window never finishes an animation that is still running when it hides (DOCK2, 2026-12-18): an Animator
 // (Opacity/Scale/X/Y…) is ticked by the window's render thread, which stops drawing once the window is hidden, and
 // its GUI-thread proxy keeps the app's animation driver running until it ends — so the visible Dock re-rendered
@@ -299,8 +292,8 @@ void LaunchpadHost::finishAnimations(QQuickWindow *window)
     }
     int done = 0;
     for (QObject *o : std::as_const(all)) {
-        if (!inherits(o, "QQuickAbstractAnimation") || !o->property("running").toBool()) continue;
-        QObject *behavior = o->parent() && inherits(o->parent(), "QQuickBehavior") ? o->parent() : nullptr;
+        if (!o->inherits("QQuickAbstractAnimation") || !o->property("running").toBool()) continue;
+        QObject *behavior = o->parent() && o->parent()->inherits("QQuickBehavior") ? o->parent() : nullptr;
         QString what = QString::fromLatin1(o->metaObject()->className());
         if (behavior) {
             const QQmlProperty target = behavior->property("targetProperty").value<QQmlProperty>();
