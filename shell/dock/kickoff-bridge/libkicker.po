@@ -1,0 +1,10 @@
+# The Application Launcher's (kicker/Kickoff) words that change in Skeuopear (KEEP1 2026-12-18). Read only because
+# plasmashell runs with LANGUAGE=en_US@skeuopear:en_US (skeuopear-kicker-words.conf): KI18n never looks up a catalog
+# for en_US itself. Strings not listed here stay Plasma's own.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_US@skeuopear\n"
+
+msgid "Pin to Task Manager"
+msgstr "Keep in Dock"

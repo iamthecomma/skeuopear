@@ -64,3 +64,27 @@ include(GNUInstallDirs)
 set(MACDOCK_BIN "${CMAKE_INSTALL_FULL_BINDIR}/macdock")
 configure_file(data/org.skeuopear.macdock.desktop.in org.skeuopear.macdock.desktop @ONLY)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/org.skeuopear.macdock.desktop DESTINATION share/applications)
+
+# "Keep in Dock" everywhere he right-clicks an app (KEEP1, user 2026-12-18); each part only calls the Dock's D-Bus
+# (org.skeuopear.macdock /Launchpad keepInDock / isInDock / dockApps / dockAppsChanged):
+# - Dolphin and every KIO file view: a KFileItemAction plugin on an app's .desktop file (public KIO API)
+include(KDEInstallDirs)
+add_library(macdockfileitemaction MODULE fileitemaction/macdockfileitemaction.cpp)
+set_target_properties(macdockfileitemaction PROPERTIES PREFIX "")
+target_compile_definitions(macdockfileitemaction PRIVATE KPLUGINFACTORY_PLUGIN_CLASS_INTERNAL_NAME=macdockfileitemaction_factory)
+target_link_libraries(macdockfileitemaction PRIVATE Qt6::DBus Qt6::Widgets KF6::KIOWidgets KF6::KIOCore
+                      KF6::ConfigCore KF6::CoreAddons)
+install(TARGETS macdockfileitemaction DESTINATION ${KDE_INSTALL_PLUGINDIR}/kf6/kfileitemaction)
+# - the Application Launcher (Kickoff), lists and search results: an invisible applet with the task-manager id kicker
+#   looks for (kickoff-bridge/contents/ui/main.qml says why), and the item's words: "Pin to Task Manager" → "Keep in Dock"
+#   from a libkicker catalog that plasmashell reads under LANGUAGE=en_US@skeuopear (kickoff-bridge/README.md)
+install(DIRECTORY kickoff-bridge/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.kde.plasma.expandingiconstaskmanager
+        PATTERN README.md EXCLUDE PATTERN "*.po" EXCLUDE PATTERN "*.conf" EXCLUDE)
+find_program(MSGFMT msgfmt REQUIRED)
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libkicker.mo
+    COMMAND ${MSGFMT} -o ${CMAKE_CURRENT_BINARY_DIR}/libkicker.mo ${CMAKE_CURRENT_SOURCE_DIR}/kickoff-bridge/libkicker.po
+    DEPENDS kickoff-bridge/libkicker.po)
+add_custom_target(macdock_kicker_words ALL DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/libkicker.mo)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/libkicker.mo DESTINATION ${KDE_INSTALL_LOCALEDIR}/en_US@skeuopear/LC_MESSAGES)
+install(FILES kickoff-bridge/skeuopear-kicker-words.conf
+        DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}/plasma-plasmashell.service.d)

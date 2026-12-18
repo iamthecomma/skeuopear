@@ -101,11 +101,12 @@ LaunchpadHost::LaunchpadHost(QQmlEngine *engine, DockModel *dock, const SkinOver
     m_hidden = g.readEntry("hiddenApps", QStringList());
     collect();
     connect(KSycoca::self(), &KSycoca::databaseChanged, this, &LaunchpadHost::collect);
+    connect(m_dock, &DockModel::pinnedChanged, this, &LaunchpadHost::dockAppsChanged);
 
     // `launchpad-open` (the Application Launcher's Launchpad entry, KRunner) and tests: one D-Bus call
     QDBusConnection bus = QDBusConnection::sessionBus();
     bus.registerService(QStringLiteral("org.skeuopear.macdock"));
-    bus.registerObject(QStringLiteral("/Launchpad"), this, QDBusConnection::ExportScriptableSlots);
+    bus.registerObject(QStringLiteral("/Launchpad"), this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
 
     // Meta+F4 (the widget's key, now the Dock's): the same KGlobalAccel component every time, so a key the user
     // set in System Settings › Shortcuts stays theirs
@@ -248,6 +249,11 @@ bool LaunchpadHost::keepInDock(const QString &app, bool keep)
 bool LaunchpadHost::isInDock(const QString &app)
 {
     return m_dock->isPinned(dockIdFor(app));
+}
+
+QStringList LaunchpadHost::dockApps()
+{
+    return m_dock->pinnedIds();
 }
 
 void LaunchpadHost::setShown(bool shown)

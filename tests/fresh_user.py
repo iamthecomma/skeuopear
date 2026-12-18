@@ -183,7 +183,7 @@ for d in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins"):  # C++ effects (R2Z
     for so in sorted(Path(d, "kwin/effects/plugins").glob("skeuopear*.so")):
         kw[so.stem] = read("kwinrc", "Plugins", f"{so.stem}Enabled")
 session["kwin_plugins"] = kw
-for pid in ("skeuopear_genie", "skeuopear_zoom", "skeuopear-tiler", "skeuopear-overview-gesture"):
+for pid in ("skeuopear_genie", "skeuopear_zoom", "skeuopear-tiler", "skeuopear-overview-gesture", "skeuopear_missioncontrol"):
     if kw.get(pid) != "true":
         bad.append(f"kwin: {pid} not installed + enabled for a new user (reads {kw.get(pid)!r})")
 if unset := [p for p, v in kw.items() if v not in ("true", "false")]:

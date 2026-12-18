@@ -182,6 +182,51 @@ Item {
             }
         }
     }
+    // ---- an app carried from Launchpad (KEEP1, user 2026-12-18): Launchpad's own pointer, not a Qt drag, so it
+    // comes through `shared` (LaunchpadWindow.qml overDockAt): over the Dock the gap opens as for any app dragged in,
+    // and the app is kept there when let go (a copy: Launchpad's grid is not changed). An app already in the Dock goes
+    // where it is let go (addApps), as from Kickoff.
+    property string padApp: ""
+    property string padChecked: ""
+    property bool padIsApp: false
+    function padDragged(json) {
+        let over = false, row = -1;
+        const d = json ? JSON.parse(json) : null;
+        if (d && d.id && d.id !== padChecked) {   // once per carried app, not per pointer move
+            padChecked = d.id;
+            padIsApp = dockModel.isApps([d.id]);
+        }
+        if (d && d.id && padIsApp) {
+            const ox = dockWindow.edge === "right" ? Screen.width - dockWindow.width : 0;
+            const oy = Screen.height - dockWindow.height;
+            const p = root.mapFromItem(null, d.x - ox, d.y - oy);     // through the edge transform
+            over = p.x >= appDrop.x && p.x <= appDrop.x + appDrop.width
+                && p.y >= appDrop.y && p.y <= appDrop.y + appDrop.height;
+            if (over) row = root.gapAt(p.y);
+        }
+        padApp = over ? d.id : "";
+        root.dropGap = row;
+        shared.padOverDock = over;
+    }
+    function padDropped(json) {
+        const d = json ? JSON.parse(json) : null;
+        const row = root.dropGap >= 0 ? root.dropGap : dockModel.count;
+        const app = padApp;
+        padApp = "";
+        root.dropGap = -1;
+        shared.padOverDock = false;
+        if (d && app && app === d.id) {
+            if (dumpPositions) console.info("macdock-drop launchpad", app, "row", row);
+            dockModel.addApps([app], row);
+        }
+    }
+    Connections {
+        target: shared
+        function onValueChanged(key, value) {
+            if (key === "padDrag") root.padDragged(value);
+            else if (key === "padDrop") root.padDropped(value);
+        }
+    }
     Column {
         id: col
         x: 0

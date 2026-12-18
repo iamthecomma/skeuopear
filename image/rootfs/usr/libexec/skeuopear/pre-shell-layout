@@ -16,6 +16,9 @@ Steps (each also counts as done when the account already ran the old update scri
                   org.skeuopear.clock: same applet id, same place (AppletOrder untouched); its stock-clock settings go.
   battery-b-undo  battery B reverted (user 2026-12-18): org.skeuopear.battery widgets go (and their AppletOrder
                   entries); the tray shows Plasma's own battery ("Always shown").
+  keep-in-dock    (KEEP1) a Skeuopear top bar holding Kickoff gets our invisible bridge applet right after it
+                  (plugin org.kde.plasma.expandingiconstaskmanager, shell/dock/kickoff-bridge): Kickoff's right-click
+                  menu then offers "Keep in Dock" (macdock D-Bus). New id = highest applet id + 1; AppletOrder written.
 Never fails the shell's start: errors are printed and the unit's ExecStartPre is "-" prefixed.
   pre-shell-layout [--config-dir D] [--state-dir D] [--force]   (--force: run even if plasmashell is running)
 """
@@ -138,7 +141,42 @@ def step_battery(groups, cfgdir):
     return f"removed {len(gone)} widget(s), stock battery set to always shown in {shown} tray(s)"
 
 
-STEPS = [("battery-b-undo", step_battery), ("clock-calendar", step_clock)]
+BRIDGE = "org.kde.plasma.expandingiconstaskmanager"
+
+
+def step_keep_in_dock(groups, cfgdir):
+    shell = parse(read(cfgdir / "skeuopearrc"))
+    g = group(shell, ("Shell",))
+    if not g or get(g[2], "Layout") != "skeuopear":
+        return "not a Skeuopear layout: nothing to do"
+    every = list(applets(groups))
+    added = 0
+    for c in sorted({p[1] for p, pl, _ in every if pl == "org.kde.plasma.kickoff" and len(p) == 4}, key=int):
+        mine = [(p, pl) for p, pl, _ in every if len(p) == 4 and p[1] == c]
+        if any(pl == BRIDGE for _, pl in mine):
+            continue
+        ids = [int(p[3]) for p, _, _ in every if p[3].isdigit()] + \
+              [int(x[0][1]) for x in groups if x[0] and len(x[0]) == 2 and x[0][0] == "Containments" and x[0][1].isdigit()]
+        new = str(max(ids) + 1)
+        kick = next(p[3] for p, pl in mine if pl == "org.kde.plasma.kickoff")
+        last = max(i for i, x in enumerate(groups) if x[0] and x[0][:2] == ("Containments", c))
+        if groups[last][2] and groups[last][2][-1].strip():
+            groups[last][2].append("\n")
+        groups.insert(last + 1, [("Containments", c, "Applets", new),
+                                 f"[Containments][{c}][Applets][{new}]\n", ["immutability=1\n", f"plugin={BRIDGE}\n", "\n"]])
+        gen = group(groups, ("Containments", c, "General"), create_after=("Containments", c))
+        order = [x for x in (get(gen[2], "AppletOrder") or "").split(";") if x]
+        if not order:  # no order saved: Plasma lays applets out by id
+            order = sorted((p[3] for p, _ in mine), key=lambda x: int(x) if x.isdigit() else 0)
+        order = [x for x in order if x != new]
+        order.insert(order.index(kick) + 1 if kick in order else len(order), new)
+        put(gen[2], "AppletOrder", ";".join(order))
+        every.append((("Containments", c, "Applets", new), BRIDGE, None))
+        added += 1
+    return f"bridge added after Kickoff in {added} panel(s)"
+
+
+STEPS = [("battery-b-undo", step_battery), ("clock-calendar", step_clock), ("keep-in-dock", step_keep_in_dock)]
 
 
 def read(path):
@@ -191,7 +229,7 @@ def main(argv):
     for name, fn in STEPS:
         if name in done:
             continue
-        if OLD_SCRIPT[name] in performed:
+        if OLD_SCRIPT.get(name) in performed:
             print(f"pre-shell-layout: {name}: already applied by the old update script")
         elif not text:
             print(f"pre-shell-layout: {name}: no layout yet (new account: the global theme's layout is current)")

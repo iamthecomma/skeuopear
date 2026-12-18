@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Description": "Keep an app in the Skeuopear Dock from its right-click menu",
+        "Icon": "pin",
+        "MimeTypes": ["application/x-desktop"],
+        "Name": "Keep in Dock"
+    }
+}
