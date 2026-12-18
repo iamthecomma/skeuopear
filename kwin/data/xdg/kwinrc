@@ -18,6 +18,9 @@ skeuopear_liftEnabled=false
 skeuopear_foldEnabled=false
 skeuopear_spacesEnabled=false
 skeuopear-tilerEnabled=true
+# TP2 (2026-12-18): 3-finger swipe up = Overview, down = back (kwin/scripts/skeuopear-overview-gesture); KWin's 4-finger up
+# stays. Its user switch is skeuopearrc [Gestures] ThreeFingerOverview; it steps aside when desktops have > 1 row.
+skeuopear-overview-gestureEnabled=true
 squashEnabled=false
 magiclampEnabled=false
 maximizeEnabled=false
@@ -32,3 +35,8 @@ OutScale=0.9
 [Effect-slide]
 HorizontalGap=56
 SlideBackground=true
+
+# One row of desktops (Mac Spaces; KWin's own default is 2 rows): 3-finger up/down then belong to Overview, not to
+# "desktop above/below" (TP2). A user who sets 2+ rows gets KWin's vertical switch back; 4-finger up = Overview.
+[Desktops]
+Rows=1

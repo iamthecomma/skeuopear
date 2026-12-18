@@ -34,9 +34,10 @@ down; echo "A3 down -> overview: $(q)"
 down; echo "A4 down -> closed: $(q)"
 down; echo "A5 down while closed -> stays closed: $(q)"
 k tiny; echo "A6 tiny up (progress 0.06) -> stays closed: $(q)"
-printf '[Gestures]\nThreeFingerOverview=false\n' > "$HOME/.config/skeuopearrc"
+# the shipped file (comments, [Input] before [Gestures]) with the value flipped: QSettings must parse KConfig's file
+sed 's/^ThreeFingerOverview=true/ThreeFingerOverview=false/' "$R/style/data/xdg/skeuopearrc" > "$HOME/.config/skeuopearrc"
 up;   echo "A7 switch off -> stays closed: $(q)"
-printf '[Gestures]\nThreeFingerOverview=true\n' > "$HOME/.config/skeuopearrc"
+cp "$R/style/data/xdg/skeuopearrc" "$HOME/.config/skeuopearrc"
 up;   echo "A8 switch on again -> overview: $(q)"
 down; echo "A9 down -> closed: $(q)"
 rows() { g /VirtualDesktopManager org.freedesktop.DBus.Properties.Set org.kde.KWin.VirtualDesktopManager rows "<uint32 $1>"; sleep 1; }

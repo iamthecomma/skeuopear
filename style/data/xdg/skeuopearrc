@@ -2,3 +2,8 @@
 # that was not clicked, the view under it scrolls. false = stock behaviour (Qt Widgets: live; Qt Quick: next app start)
 [Input]
 WheelNeedsFocus=true
+
+# TP2 (2026-12-18): 3-finger touchpad swipe up opens Overview (Mission Control), down goes back
+# (kwin/scripts/skeuopear-overview-gesture, read at every swipe). false = only KWin's own 4-finger up.
+[Gestures]
+ThreeFingerOverview=true

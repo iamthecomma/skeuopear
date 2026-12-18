@@ -4,4 +4,10 @@ Window behaviour on KWin's public script API: Spaces, Zoom, exit button, tiler (
 
 Ladder rung: 2 (0 stock setting · 1 data read by a stock engine · 2 our plugin on a public API · 3 our own program).
 
-Status: empty — layout only (RUN 1 groundwork).
+| Script | What | Default |
+|---|---|---|
+| `skeuopear-tiler` | automatic tiling on KWin's tiles; Meta+Shift+T | loaded, tiling off per desktop |
+| `skeuopear-overview-gesture` | 3-finger touchpad swipe up = Overview (again = Grid), down = back, as on the Mac; KWin's 4-finger up stays. Fires on release past 10 % of KWin's 200-unit swipe (no finger-follow: Overview's partial state is private to its C++ plugin). Steps aside when desktops have > 1 row (then KWin's 3-finger up/down = desktop above/below). Why: libinput reads 44 % of 4-finger ups as a pinch on the 2015 (TP1). | on; `skeuopearrc [Gestures] ThreeFingerOverview`; `kwinrc [Desktops] Rows=1` |
+
+Nested check (no real swipes possible there): `WHO=<id> NOGS= tests/motion/tools/nested.sh tests/overview_gesture/steps.sh <out>`;
+on real hardware: plan RUN2/TP2-USER-CHECK.md.
