@@ -141,7 +141,9 @@ void SpacesEffect::onProgress(bool fingersLeft, qreal progress)
         // a new swipe: decide once whether it is ours
         auto cfg = KSharedConfig::openConfig(QStringLiteral("skeuopearrc"));
         cfg->reparseConfiguration();
-        const bool on = cfg->group(QStringLiteral("Gestures")).readEntry("SpacesRubberBand", true);
+        // Reduce Motion (MOTION1, skeuopearrc [Motion] ReduceMotion): no rubber band either; desktop switches are fades then
+        const bool on = cfg->group(QStringLiteral("Gestures")).readEntry("SpacesRubberBand", true)
+            && !cfg->group(QStringLiteral("Motion")).readEntry("ReduceMotion", false);
         Effect *fs = effects->activeFullScreenEffect();
         const bool otherEffect = fs && fs != effects->findEffect(QStringLiteral("slide")) && fs != this;
         const bool ours = on && !otherEffect && !effects->isScreenLocked() && edgeToward(fingersLeft);

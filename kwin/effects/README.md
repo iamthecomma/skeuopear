@@ -19,7 +19,7 @@ Ladder: 0 stock setting · 1 data read by a stock engine · 2 our plugin on a pu
 fades out/in in place; maximise (C++) = frame at its new size at once, old layout cross-fades out (both scale 1); zoom
 (full screen/tile/B') = frame at its new size at once, new layout fades in over the app background, full screen also
 fades the window in while the others fade (no slide); open/close = stock scale at 1.0/1.0/150 (a pure fade); desktop
-switch = stock `fadedesktop` 150 ms instead of `slide`; fold/lift step aside; Launchpad (macdock) fades without its 115 %
+switch = stock `fadedesktop` 150 ms instead of `slide`; fold/lift and the Spaces rubber band (it reads skeuopearrc itself) step aside; Launchpad (macdock) fades without its 115 %
 zoom. Live: scripted effects cannot read skeuopearrc, so `/usr/libexec/skeuopear/motion-sync` (user units
 `skeuopear-motion.path` on every skeuopearrc change + `skeuopear-motion.service` at login) mirrors it into kwinrc
 (`[Effect-<id>] ReduceMotion`, the scale/fadedesktop keys, `[Plugins] slideEnabled/fadedesktopEnabled`), loads/unloads
