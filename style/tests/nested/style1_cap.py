@@ -14,7 +14,23 @@ X, Y, W, H = 120, 60, 1100, 700
 CMDS = {"kwrite": (["kwrite", f"{HOME}/Documents/Notes.txt"], "kwrite"), "ark": (["ark"], "ark"),
         "systemsettings": (["systemsettings", "kcm_style"], "settings"),
         "konsole": (["konsole", "--separate", "--show-toolbars"], "konsole"),
-        "dolphin": (["dolphin", "--new-window", f"{HOME}/Documents"], "dolphin")}
+        "dolphin": (["dolphin", "--new-window", f"{HOME}/Documents"], "dolphin"),
+        # STYLE2: About window (D2/sozinho.2: the app name in CMU Serif), opened through the KXmlGui action over D-Bus
+        "kwrite-about": (["kwrite", f"{HOME}/Documents/Notes.txt"], "kwrite")}
+
+
+def open_about():
+    import dbus
+    bus = dbus.SessionBus()
+    for n in bus.list_names():
+        if str(n).startswith("org.kde.kwrite"):
+            for path in ("/kwrite/MainWindow_1", "/kwrite/KWrite_1", "/MainWindow_1"):
+                try:
+                    dbus.Interface(bus.get_object(n, path), "org.kde.KMainWindow").activateAction("help_about_app")
+                    return path
+                except dbus.DBusException:
+                    pass
+    return None
 
 
 def kw(*a):
@@ -29,6 +45,8 @@ def run_app(name, wait=7):
         kw("js", f'for (const w of workspace.windowList()) if (w.normalWindow && (w.resourceClass + " " + w.caption)'
            f'.toLowerCase().includes("{match}")) {{ w.frameGeometry = {{x:{X}, y:{Y}, width:{W}, height:{H}}}; workspace.activeWindow = w; }}')
         time.sleep(1.5)
+    if name == "kwrite-about":
+        print("about via", open_about(), flush=True); time.sleep(2.5)
     full = f"{OUT}/{name}-full.png"; kw("shot", full)
     Image.open(full).crop((X - 20, Y - 20, X + W + 20, Y + 180)).save(f"{OUT}/{name}-top.png")
     p.terminate()

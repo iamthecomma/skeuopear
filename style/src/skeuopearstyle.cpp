@@ -58,6 +58,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QLabel>
 #include <QScrollBar>
 #include <QSplitterHandle>
 #include <QStackedLayout>
@@ -363,6 +364,34 @@ ToolButtonMenuArrowStyle toolButtonMenuArrowStyle(const QStyleOption *option, co
     return ToolButtonMenuArrowStyle::None;
 }
 
+// STYLE2 (D2/sozinho.2): KXmlGui's About dialogs
+bool isAboutDialog(const QObject *object)
+{
+    return object && object->isWidgetType()
+        && (object->inherits("KAboutApplicationDialog") || object->inherits("KAboutKdeDialog") || object->inherits("KAboutPluginDialog"));
+}
+
+// They write their title as <html><font size="5">Name</font><br />version</html> into a KTitleWidget label: only the
+// name gets CMU Serif (D2: serif only for big titles), the version line stays in the UI font
+void serifAboutTitle(QWidget *dialog)
+{
+    static const QString aboutTitle = QStringLiteral("<html><font size=\"5\">");
+    const auto labels = dialog->findChildren<QLabel *>();
+    for (auto label : labels) {
+        if (!label->text().startsWith(aboutTitle)) {
+            continue;
+        }
+        for (auto p = label->parentWidget(); p && p != dialog; p = p->parentWidget()) {
+            if (p->inherits("KTitleWidget")) {
+                QString text = label->text();
+                text.replace(0, aboutTitle.size(), QStringLiteral("<html><font size=\"5\" face=\"CMU Serif\">"));
+                label->setText(text);
+                break;
+            }
+        }
+    }
+}
+
 // STYLE2: a text button beside its icon (or text only) with the small delayed-menu arrow reserves a column for it; icon-only
 // and text-under-icon buttons keep the arrow as a corner mark on the face
 bool toolButtonSmallArrowReserves(const QStyleOptionToolButton *option)
@@ -546,6 +575,13 @@ void Style::polish(QWidget *widget)
         // With KWidgetsAddons >= 6.4 the child QFrame is gone and all children default to sutoFillBackground == false.
         widget->setAutoFillBackground(false);
 #endif
+    }
+
+    // D2/sozinho.2 (STYLE2): CMU Serif only for big titles — the About window's app name, set when the dialog shows
+    // (its title label is polished by early size hints, before its text is set)
+    if (SkeuopearPrivate::isAboutDialog(widget)) {
+        widget->removeEventFilter(this);
+        widget->installEventFilter(this);
     }
 
     if (auto scrollBar = qobject_cast<QScrollBar *>(widget)) {
@@ -1951,6 +1987,10 @@ bool Style::eventFilter(QObject *object, QEvent *event)
         configurationChanged();
     }
 #endif
+
+    if (event->type() == QEvent::Show && SkeuopearPrivate::isAboutDialog(object)) {
+        SkeuopearPrivate::serifAboutTitle(static_cast<QWidget *>(object));
+    }
 
     if (object->isWidgetType()) {
         QWidget *widget = static_cast<QWidget *>(object);
