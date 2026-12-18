@@ -1,5 +1,8 @@
 [Unit]
-Description=Skeuopear: GTK 4 title-bar button images (same as gtkconfig's GTK 3 ones)
+Description=Skeuopear: GTK 3/4 title-bar buttons from our frame (gtkconfig's images, GTK 4 copy, hover layer)
+# gtkconfig writes 24 images + CSS in a burst: the .path unit fires many times; never hit the start limit (his 2015
+# 2026-12-18: start-limit-hit at login left GTK 4 without images)
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

@@ -27,6 +27,7 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
   kwin/{effects,scripts}/<x>/       packages with metadata.json -> /usr/share/kwin/{effects,scripts}/<Id>
   style/tools/sidebar_places.py     -> /usr/share/skeuopear/ + sidebar-places.json (generators/theme/sidebar.py's table):
                                     a new account's first user-places.xbel gets the symbolic places (R3F; image/rootfs)
+  gtk/titlebuttons/*.css            -> /usr/share/skeuopear/gtk/ (GTK title-bar layer, INTEG1)
   plasma/battery-b-undo.sh          -> /usr/share/skeuopear/ (removes the top-bar battery B for one account, R1C12)
   (generated) login screen          /usr/lib/plasmalogin/plasmalogin.conf.d/50-skeuopear.conf from the lock-screen defaults (GREET1)
     python3 generators/image_build.py --out <root dir>
@@ -91,6 +92,9 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     (share / "skeuopear").mkdir(parents=True, exist_ok=True)
     (share / "skeuopear/sidebar-places.json").write_text(json.dumps(sidebar.table_json(), indent=1, sort_keys=True) + "\n")
     made.append("skeuopear/sidebar-places.json")
+    # GTK title-bar layer (INTEG1): gtk/titlebuttons/gtk-{3,4}.0.css, copied per account by image/rootfs's gtk4-assets unit
+    for f in sorted((ROOT / "gtk/titlebuttons").glob("*.css")):
+        put(f, f"skeuopear/gtk/{f.name}")
     # battery B undo (R1C12): per account, run in the user's Plasma session (plasma/README.md)
     put(ROOT / "plasma/battery-b-undo.sh", "skeuopear/battery-b-undo.sh")
     # ...and the same undo + our clock (CAL1) once for every EXISTING account: NOT as Plasma update scripts any more (BOOT1
