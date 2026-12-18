@@ -18,44 +18,64 @@ import tempfile
 import time
 from pathlib import Path
 
-TAG = "SKEUO-DESKTOP-READY"
-
-
 def sh(*cmd, timeout=15):
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     return r.returncode, r.stdout.strip()
 
 
+IFACE = "org.skeuopear.DesktopReady"
+XML = f"""<node><interface name="{IFACE}"><method name="Window"><arg type="s" direction="in"/></method>
+<method name="Done"/></interface></node>"""
+
+
 def kwin_windows():
+    """List KWin's windows with a KWin script that reports each one back to THIS process over D-Bus (callDBus to our
+    unique bus name). Not the journal: KWin's script print/console output does not reach it on every setup (BOOT1)."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    wins, done = [], []
+
+    def on_call(_c, _sender, _path, _iface, method, params, inv):
+        if method == "Window":
+            try:
+                wins.append(json.loads(params.unpack()[0]))
+            except ValueError:
+                pass
+        else:
+            done.append(True)
+        inv.return_value(None)
+
+    reg = bus.register_object("/DesktopReady", Gio.DBusNodeInfo.new_for_xml(XML).interfaces[0], on_call, None, None)
+    me = bus.get_unique_name()
     js = ("var ws = workspace.windowList(); for (var i = 0; i < ws.length; i++) { var w = ws[i], g = w.frameGeometry;"
-          f" console.warn('{TAG} ' + JSON.stringify({{cls: String(w.resourceClass), dock: w.dock, desktop: w.desktopWindow,"
-          " x: g.x, y: g.y, w: g.width, h: g.height, out: w.output ? String(w.output.name) : ''}})); }")
+          f" callDBus('{me}', '/DesktopReady', '{IFACE}', 'Window', JSON.stringify({{cls: String(w.resourceClass),"
+          " dock: w.dock, desktop: w.desktopWindow, x: g.x, y: g.y, w: g.width, h: g.height,"
+          f" out: w.output ? String(w.output.name) : ''}})); }} callDBus('{me}', '/DesktopReady', '{IFACE}', 'Done');")
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
         f.write(js)
     name = f"skeuo-desktop-ready-{os.getpid()}"
-    since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 1))
+
+    def kwin(path, iface, method, args=None, sig=None):
+        return bus.call_sync("org.kde.KWin", path, iface, method, GLib.Variant(sig, args) if sig else None,
+                             None, Gio.DBusCallFlags.NONE, 10000, None)
     try:
-        rc, out = sh("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/Scripting", "--method",
-                     "org.kde.kwin.Scripting.loadScript", f.name, name)
-        sid = "".join(c for c in out.split(",")[0] if c.isdigit())
-        if rc or not sid:
-            return None, f"KWin did not load the script: {out}"
-        sh("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", f"/Scripting/Script{sid}",
-           "--method", "org.kde.kwin.Script.run")
-        time.sleep(1.5)
-        sh("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/Scripting", "--method",
-           "org.kde.kwin.Scripting.unloadScript", name)
-        _, log = sh("journalctl", "--user", "--since", since, "-o", "cat", "--no-pager", "-g", TAG, timeout=30)
+        sid = kwin("/Scripting", "org.kde.kwin.Scripting", "loadScript", (f.name, name), "(ss)").unpack()[0]
+        if sid < 0:
+            return None, "KWin did not load the script"
+        kwin(f"/Scripting/Script{sid}", "org.kde.kwin.Script", "run")
+        ctx, deadline = GLib.MainContext.default(), time.time() + 5
+        while not done and time.time() < deadline:
+            ctx.iteration(False) or time.sleep(0.02)
+    except GLib.Error as e:
+        return None, f"KWin scripting failed: {e.message}"
     finally:
+        try:
+            kwin("/Scripting", "org.kde.kwin.Scripting", "unloadScript", (name,), "(s)")
+        except GLib.Error:
+            pass
+        bus.unregister_object(reg)
         os.unlink(f.name)
-    wins = []
-    for line in log.splitlines():
-        if TAG + " " in line:
-            try:
-                wins.append(json.loads(line.split(TAG + " ", 1)[1]))
-            except ValueError:
-                pass
-    return wins, "" if wins else "KWin script printed nothing (journal)"
+    return wins, "" if wins else f"KWin script reported nothing ({'done' if done else 'timed out'})"
 
 
 def check_panel():
@@ -86,6 +106,12 @@ def check_icons():
                 if line.startswith("Name="):
                     want.add(line[5:].strip())
                     break
+    try:   # libatspi ABORTS the process when it cannot reach the accessibility bus: ask for its address first
+        from gi.repository import Gio
+        Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(
+            "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress", None, None, Gio.DBusCallFlags.NONE, 5000, None)
+    except Exception as e:
+        return False, f"no accessibility bus (org.a11y.Bus): {e}"
     try:
         import pyatspi
     except ImportError:

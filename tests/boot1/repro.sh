@@ -18,7 +18,8 @@ if [ -n "${UPD:-}" ]; then   # state before 12:06: stock clock in the bar, the t
   [ "$UPD" = battery ] || [ "$UPD" = keep ] || sed -i 's/^\[Containments\]\[41\]\[Applets\]\[64\]$/[Containments][41][Applets][45]/; s/^plugin=org.skeuopear.clock$/plugin=org.kde.plasma.digitalclock/; s/^AppletOrder=42;43;44;46;64;63$/AppletOrder=42;43;44;46;45;63/' "$H/.config/plasma-org.kde.plasma.desktop-appletsrc"
   if [ -n "${XSCRIPT:-}" ]; then   # a SYSTEM data dir (Plasma skips update scripts under XDG_DATA_HOME): full symlink copy of the shell package + the script
     SD=$OUT/sysdata/plasma/shells; mkdir -p "$SD"; cp -rs /usr/share/plasma/shells/org.kde.plasma.desktop "$SD/"
-    rm -f "$SD/org.kde.plasma.desktop/contents/updates/"*.js; cp "$XSCRIPT" "$SD/org.kde.plasma.desktop/contents/updates/"
+    rm -f "$SD/org.kde.plasma.desktop/contents/updates/"*.js
+    [ "$XSCRIPT" = none ] || cp "$XSCRIPT" "$SD/org.kde.plasma.desktop/contents/updates/"   # none = the fixed image: no Skeuopear update scripts
     export XDG_DATA_DIRS=$OUT/sysdata:/usr/local/share:/usr/share
   fi
   [ "$UPD" = clock ] || [ "$UPD" = custom ] || [ "$UPD" = keep ] || sed -i 's#,/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js##' "$H/.config/plasmashellrc"
@@ -42,12 +43,15 @@ ts() { date +%T.%N | cut -c1-12; }
 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width 1463 --height 914 --no-lockscreen --socket "$SOCK" >"$OUT/kwin.log" 2>&1 &
 for i in $(seq 60); do gdbus introspect --session --dest org.kde.KWin --object-path /KWin >/dev/null 2>&1 && break; sleep 0.3; done
 export WAYLAND_DISPLAY=$SOCK QT_QPA_PLATFORM=wayland
+/usr/libexec/at-spi-bus-launcher --launch-immediately >"$OUT/atspi.log" 2>&1 &   # private bus: activation of org.a11y.Bus is refused
+for i in $(seq 50); do gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.a11y.Bus.GetAddress >/dev/null 2>&1 && break; sleep 0.1; done
+/usr/libexec/at-spi2-registryd --use-gnome-session=false >>"$OUT/atspi.log" 2>&1 &   # its systemd activation would reach the real user manager
 ACTBUS="--dest org.kde.ActivityManager --object-path /ActivityManager/Activities --method org.kde.ActivityManager.Activities"
 if [ -n "${FIXHELPER:-}" ]; then   # the fix: what ExecStartPre runs, before plasmashell
   echo "$(ts) ExecStartPre: $FIXHELPER" >> "$OUT/events.txt"; $FIXHELPER >>"$OUT/events.txt" 2>&1
 fi
 echo "$(ts) plasmashell start" >> "$OUT/events.txt"
-plasmashell --no-respawn >"$OUT/plasmashell.log" 2>&1 &
+QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 plasmashell --no-respawn >"$OUT/plasmashell.log" 2>&1 &
 if true; then
   sleep 2
   echo "$(ts) kamd start" >> "$OUT/events.txt"
@@ -73,6 +77,8 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
  'var s=""; panels().forEach(function(p){s+="panel "+p.id+" screen="+p.screen+" loc="+p.location+" ; "}); desktops().forEach(function(d){s+="desktop "+d.id+" "+d.type+" screen="+d.screen+" ; "}); print(s)' > "$OUT/shell-js.txt" 2>&1
 echo "$(ts) current at end=$(gdbus call --session $ACTBUS.CurrentActivity)" >> "$OUT/events.txt"
 timeout 20 spectacle -b -n -f -o "$OUT/desktop.png" >"$OUT/spectacle.log" 2>&1
+# BOOT2: the image's own check (tests/deploy/desktop_ready_check.py) must fail on the bug and pass on the fix
+[ -n "${READYCHECK:-}" ] && timeout 60 python3 -I "$READYCHECK" --json > "$OUT/ready.json" 2>"$OUT/ready.err"; echo "ready_rc=$?" >> "$OUT/events.txt"
 kill $(jobs -p) 2>/dev/null
 if grep -q "^plasmashell dock=true" "$OUT/windows.txt"; then echo "panel=yes" ; else echo "panel=NO"; fi > "$OUT/result.txt"
 INNER
