@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # systemd USER unit: systemctl --user enable --now skeuopear-keys.service
-# Needs the user in group input and data/70-skeuopear-keys.rules installed (see DESIGN.md).
+# Shipped enabled for every account (image: plasma-workspace.target.wants); the switch is skeuopearrc [Keys] MacKeys.
+# Keyboard + /dev/uinput access: data/70-skeuopear-keys.rules (uaccess = the logged-in seat user, no group needed).
 [Unit]
 Description=Skeuopear keys: Mac-style Command shortcuts (context-aware key remapper)
 PartOf=graphical-session.target
@@ -12,9 +13,11 @@ Type=dbus
 BusName=org.skeuopear.Keys
 ExecStart=/usr/bin/skeuopear-keys
 ExecReload=/bin/kill -HUP $MAINPID
+# the menu labels follow the keys: no daemon, no ⌘ in menus (also after a crash)
+ExecStopPost=/bin/rm -f %t/skeuopear-keys/labels
 Restart=on-failure
 RestartSec=2
 Slice=session.slice
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=plasma-workspace.target

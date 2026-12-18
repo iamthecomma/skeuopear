@@ -67,6 +67,14 @@ std::optional<uint16_t> keyFromName(std::string_view name);  // case-insensitive
 std::string keyName(uint16_t code);                          // canonical lower-case name, or "key<code>"
 std::string describe(const Events& events);                  // "+leftctrl +c -c -leftctrl" (~ = repeat)
 std::string normalizeAppId(std::string_view id);              // lower-case, without ".desktop"
+std::string qtKeyName(uint16_t code);                        // Qt PortableText key name ("C", "PgDown", ","), "" = none
+std::string qtCombo(uint8_t mods, uint16_t key);             // "Ctrl+Shift+," (Super = Meta); "" if the key has no Qt name
+
+// The label file (labels v1) the widget style reads while ⌘ is remapped, so menus show what the user PRESSES:
+//   A <tab> <ids space-separated | *> <tab> <cmdAs as "Ctrl+Shift" | raw>     one block per app rule set, default "*" first
+//   M <tab> <sent, Qt PortableText> <tab> <pressed, Qt PortableText: Meta = the ⌘ key, Ctrl = the ⌃ key>
+// Pure (no I/O): the daemon adds a "P <tab> <pid>" line and writes it to $XDG_RUNTIME_DIR/skeuopear-keys/labels.
+std::string labelRules(const RuleSet& rules);
 
 class Engine {
 public:

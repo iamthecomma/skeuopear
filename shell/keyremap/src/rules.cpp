@@ -172,6 +172,89 @@ std::string keyName(uint16_t code)
     return "key" + std::to_string(code);
 }
 
+std::string qtKeyName(uint16_t code)
+{
+    if (code >= KEY_Q && code <= KEY_P) return std::string(1, "QWERTYUIOP"[code - KEY_Q]);
+    if (code >= KEY_A && code <= KEY_L) return std::string(1, "ASDFGHJKL"[code - KEY_A]);
+    if (code >= KEY_Z && code <= KEY_M) return std::string(1, "ZXCVBNM"[code - KEY_Z]);
+    if (code >= KEY_1 && code <= KEY_9) return std::string(1, char('1' + code - KEY_1));
+    if (code >= KEY_F1 && code <= KEY_F10) return "F" + std::to_string(1 + code - KEY_F1);
+    switch (code) {
+    case KEY_0: return "0";
+    case KEY_F11: return "F11";
+    case KEY_F12: return "F12";
+    case KEY_SPACE: return "Space";
+    case KEY_TAB: return "Tab";
+    case KEY_ENTER: return "Return";
+    case KEY_BACKSPACE: return "Backspace";
+    case KEY_DELETE: return "Del";
+    case KEY_ESC: return "Esc";
+    case KEY_INSERT: return "Ins";
+    case KEY_HOME: return "Home";
+    case KEY_END: return "End";
+    case KEY_PAGEUP: return "PgUp";
+    case KEY_PAGEDOWN: return "PgDown";
+    case KEY_LEFT: return "Left";
+    case KEY_RIGHT: return "Right";
+    case KEY_UP: return "Up";
+    case KEY_DOWN: return "Down";
+    case KEY_GRAVE: return "`";
+    case KEY_MINUS: return "-";
+    case KEY_EQUAL: return "=";
+    case KEY_LEFTBRACE: return "[";
+    case KEY_RIGHTBRACE: return "]";
+    case KEY_SEMICOLON: return ";";
+    case KEY_APOSTROPHE: return "'";
+    case KEY_BACKSLASH: return "\\";
+    case KEY_COMMA: return ",";
+    case KEY_DOT: return ".";
+    case KEY_SLASH: return "/";
+    case KEY_SYSRQ: return "Print";
+    default: return {};
+    }
+}
+
+std::string qtCombo(uint8_t mods, uint16_t key)
+{
+    const std::string k = qtKeyName(key);
+    if (k.empty()) return {};
+    std::string s;
+    if (mods & Ctrl) s += "Ctrl+";
+    if (mods & Alt) s += "Alt+";
+    if (mods & Shift) s += "Shift+";
+    if (mods & Super) s += "Meta+";
+    return s + k;
+}
+
+std::string labelRules(const RuleSet& rules)
+{
+    auto modsText = [](uint8_t m) {
+        std::string s;
+        for (const auto& [bit, word] : {std::pair{Ctrl, "Ctrl"}, {Alt, "Alt"}, {Shift, "Shift"}, {Super, "Meta"}})
+            if (m & bit) s += (s.empty() ? "" : "+") + std::string(word);
+        return s;
+    };
+    auto block = [&](std::string ids, std::string cmdAs, const ComboMap* map) {
+        std::string out = "A\t" + ids + "\t" + cmdAs + "\n";
+        if (!map) return out;
+        for (const auto& [from, to] : *map) {
+            const std::string sent = qtCombo(to.mods, to.key);
+            const std::string pressed = qtCombo(uint8_t(from >> 16), uint16_t(from & 0xffff));
+            if (!sent.empty() && !pressed.empty()) out += "M\t" + sent + "\t" + pressed + "\n";
+        }
+        return out;
+    };
+    std::string out = "# skeuopear-keys labels v1 (see rules.h labelRules)\n";
+    out += block("*", modsText(rules.cmdAs), &rules.map);
+    for (const AppRules& a : rules.apps) {
+        std::string ids;
+        for (const std::string& id : a.ids) ids += (ids.empty() ? "" : " ") + id;
+        if (ids.empty()) continue;
+        out += a.raw ? block(ids, "raw", nullptr) : block(ids, modsText(a.cmdAs.value_or(rules.cmdAs)), &a.map);
+    }
+    return out;
+}
+
 std::string describe(const Events& events)
 {
     std::string s;

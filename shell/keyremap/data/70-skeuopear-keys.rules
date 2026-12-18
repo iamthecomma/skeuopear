@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# skeuopear-keys runs as the user and needs (1) read+grab on /dev/input/event* — already root:input 0660 on Fedora —
-# and (2) write on /dev/uinput, root-only by default. This rule gives /dev/uinput to group input as well.
-# Root, once: copy to /etc/udev/rules.d/ (the image ships it in /usr/lib/udev/rules.d/), then
-#   udevadm control --reload && udevadm trigger --sysname-match=uinput    (or reboot)
-# and put the user in group input (Kinoite/Silverblue: copy the group line to /etc/group first, see DESIGN.md).
-KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"
+# skeuopear-keys runs as the user and needs read+grab on the keyboards (/dev/input/event*, root:input 0660 on Fedora)
+# and write on /dev/uinput. uaccess = logind gives the user of the ACTIVE local seat an ACL on them (like /dev/uinput
+# already has with systemd's own rules), so no group membership and no /etc/group edit is needed (KEYS1, update-safe:
+# our file in /usr/lib/udev/rules.d). Risk, accepted in DESIGN.md: any program of that user can read the keyboard.
+# Must sort before 73-seat-late.rules, which turns the uaccess tag into the ACL.
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", TAG+="uaccess"
