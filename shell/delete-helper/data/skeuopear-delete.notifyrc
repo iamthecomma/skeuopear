@@ -6,3 +6,16 @@ Comment=Background delete
 Name=Delete failed
 Comment=Moving items to the Trash or deleting them failed
 Action=Popup
+
+# Quiet success (FILES1): sound only, no popup. Our own sound (shell/delete-helper/data/sounds, synthesized, no Apple audio).
+[Event/trashed]
+Name=Moved to the Trash
+Comment=Items were moved to the Trash
+Sound=/usr/share/sounds/skeuopear/trash.wav
+Action=Sound
+
+[Event/deleted]
+Name=Deleted
+Comment=Items were deleted immediately
+Sound=/usr/share/sounds/skeuopear/trash.wav
+Action=Sound

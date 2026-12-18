@@ -9,7 +9,9 @@ Name=Move to Trash (background)
 Icon=user-trash
 Exec=skeuopear-delete --trash -- %F
 
+# Shift+Del in Dolphin (FILES1: /usr/share/kxmlgui5/dolphin/dolphinui.rc gives this action the key). Asks once, like
+# Finder's Delete Immediately…, then deletes in the background.
 [Desktop Action delete]
-Name=Delete (background)
+Name=Delete Immediately…
 Icon=edit-delete
-Exec=skeuopear-delete --delete -- %F
+Exec=skeuopear-delete --delete --confirm -- %F

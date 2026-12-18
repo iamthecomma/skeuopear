@@ -172,6 +172,12 @@ void DeleteDaemon::onResult(KJob *job)
     const char *verb = req.op == Op::Trash ? "trash" : "delete";
     if (ok) {
         std::fprintf(stderr, "skeuopear-delete: #%u %s ok, %lld items, %.1f s\n", req.id, verb, qlonglong(req.urls.size()), m_elapsed.elapsed() / 1000.0);
+        // Quiet success = only the sound. A trash plays it through the watcher (KDirNotify trash:/, every app); a
+        // permanent delete adds nothing to the Trash, so the daemon plays it itself.
+        if (req.op == Op::Delete) {
+            KNotification::event(QStringLiteral("deleted"), QString(), QString(), QString(), KNotification::CloseOnTimeout,
+                                 QStringLiteral("skeuopear-delete"));
+        }
     } else {
         std::fprintf(stderr, "skeuopear-delete: #%u %s FAILED: %s\n", req.id, verb, qPrintable(error));
         reportFailure(req, error);

@@ -12,3 +12,4 @@
   kde-gtk-config's decoration painter, saved by Qt's QSvgGenerator ("Generated with Qt", vector only, no embedded
   pictures). Every colour in them is in the recipe; the white highlight's 0.85098 opacity = `QColor(255,255,255,217)`
   in paint.cpp:234. Test stand-in only (R1K2), not the shipped GTK theme.
+- `shell/delete-helper/data/sounds/trash.wav`: own sound, synthesized by `shell/delete-helper/tools/make_trash_sound.py` (seeded noise crackles + 85 Hz thump, stdlib only; no recorded or Apple audio), FILES1 2026-12-18.
