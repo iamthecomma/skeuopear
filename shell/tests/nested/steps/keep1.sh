@@ -93,21 +93,34 @@ for n in 1 2 3; do
   keys=""; for _ in $(seq $n); do keys="$keys DOWN"; done
   $FT $keys >> "$OUT/steps.log" 2>&1; sleep 0.6; shot "13-kickoff-menu-item$n"; $FT RET >> "$OUT/steps.log" 2>&1; sleep 1.5
   r=$(indock org.kde.kfind); echo "KICKOFF item $n -> in dock: $r" >> "$OUT/steps.log"
-  case "$r" in *true*) echo "KICKOFF-KEEP item $n" >> "$OUT/steps.log"; shot 13-kickoff-kept; break;; esac
+  case "$r" in *true*|1) echo "KICKOFF-KEEP item $n" >> "$OUT/steps.log"; shot 13-kickoff-kept; break;; esac
   $FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
 done
 # kept → the item is gone from the menu (kicker shows nothing when hasLauncher is true): shot it
 $FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2; $FT kfind; sleep 2; $FT DOWN; sleep 0.6; $FT MENU; sleep 1.2; shot 13-kickoff-menu-after
 $FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
+fi
+# NESTED_PART="dolphin [X Y]": Dolphin alone; X Y = a menu item to click (read off shot 17 of a run without them)
+if [ "${NESTED_PART%% *}" = plasma ] || [ "${NESTED_PART%% *}" = dolphin ]; then
+read -r _ MX MY <<<"${NESTED_PART:-}"
 # ---- 3. Dolphin: the Applications folder (3 copied app entries), the plugin from our build
 QT_PLUGIN_PATH=$XDG_CACHE_HOME/plugins dolphin --new-window "$APPHOME/Applications" >> "$OUT/dolphin.log" 2>&1 & NPIDS="$NPIDS $!"
 sleep 8
 kjs 'for (const w of workspace.stackingOrder) if ((w.resourceClass || "").indexOf("dolphin") >= 0) print("DOLPHIN " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
 sleep 0.5; grep -a "DOLPHIN " "$OUT/kwin.log" | tail -1 >> "$OUT/steps.log"
 shot 14-dolphin
-# right-click kcharselect's entry (type-ahead selects it, the Menu key opens its context menu at the item)
-$FT kch >> "$OUT/steps.log" 2>&1; sleep 1; $FT MENU >> "$OUT/steps.log" 2>&1; sleep 2; shot 17-dolphin-menu
-echo "DOLPHIN in dock before: kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
+# right-click kcharselect's icon: the 2nd of 3 in the icon view, 1st row (Dolphin at DOLPHIN x y w h, logical px)
+read -r _ dx dy _ _ <<<"$(grep -a "DOLPHIN " "$OUT/steps.log" | tail -1 | sed 's/.*DOLPHIN/DOLPHIN/')"
+cx=$((dx + 343)); cy=$((dy + 111))
+echo "DOLPHIN in dock before: kcharselect $(indock org.kde.kcharselect); right-click $cx $cy" >> "$OUT/steps.log"
+$FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 2; shot 17-dolphin-menu
+if [ -n "${MX:-}" ]; then
+  $FC "$MX" "$MY" >> "$OUT/steps.log" 2>&1; sleep 2
+  echo "DOLPHIN after click: kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
+  $FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 2; shot 18-dolphin-menu-kept
+  $FC "$MX" "$MY" >> "$OUT/steps.log" 2>&1; sleep 2
+  echo "DOLPHIN after 2nd click (Remove): kcharselect $(indock org.kde.kcharselect)" >> "$OUT/steps.log"
+fi
 $FT ESC >> "$OUT/steps.log" 2>&1; sleep 1
 fi
 grep -a "kept in the Dock\|macdock-drop\|launchpad:" "$OUT/macdock.log" >> "$OUT/steps.log"
