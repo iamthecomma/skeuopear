@@ -3115,9 +3115,9 @@
     "a": "icons/archive/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Vacuum brick, c = Bench vice",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Vacuum brick, c = Bench vice",
    "ref": "application-zip",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "android-package-archive",
     "application-vnd.android.package-archive",
@@ -3227,6 +3227,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/archive/r5",
+     "files": {
+      "a": "icons/archive/r5/a.svg",
+      "b": "icons/archive/r5/b.svg",
+      "c": "icons/archive/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Vacuum brick",
+      "c": "Bench vice"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Vacuum brick, c = Bench vice",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:42:04-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3271,9 +3295,9 @@
     "a": "icons/disk-image/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Boxed software, c = Disc wallet, d = Paper mailer",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Boxed software, c = Disc wallet, d = Paper mailer",
    "ref": "application-x-cd-image",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-vnd.efi.img",
     "application-vnd.efi.iso",
@@ -3368,6 +3392,32 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/disk-image/r5",
+     "files": {
+      "a": "icons/disk-image/r5/a.svg",
+      "b": "icons/disk-image/r5/b.svg",
+      "c": "icons/disk-image/r5/c.svg",
+      "d": "icons/disk-image/r5/d.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Boxed software",
+      "c": "Disc wallet",
+      "d": "Paper mailer"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Boxed software, c = Disc wallet, d = Paper mailer",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:43:54-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3399,9 +3449,9 @@
     "a": "icons/executable/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Knife switch, c = Piano roll, d = Winding key",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Knife switch, c = Piano roll, d = Winding key",
    "ref": "application-x-executable",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-core",
     "application-x-executable-script",
@@ -3484,6 +3534,32 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/executable/r5",
+     "files": {
+      "a": "icons/executable/r5/a.svg",
+      "b": "icons/executable/r5/b.svg",
+      "c": "icons/executable/r5/c.svg",
+      "d": "icons/executable/r5/d.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Knife switch",
+      "c": "Piano roll",
+      "d": "Winding key"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Knife switch, c = Piano roll, d = Winding key",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:01-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3507,9 +3583,9 @@
     "a": "icons/shell-script/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Recipe box, c = Domino run",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Recipe box, c = Domino run",
    "ref": "application-x-shellscript",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "text-x-script",
     "text-x-shellscript"
@@ -3582,6 +3658,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/shell-script/r5",
+     "files": {
+      "a": "icons/shell-script/r5/a.svg",
+      "b": "icons/shell-script/r5/b.svg",
+      "c": "icons/shell-script/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Recipe box",
+      "c": "Domino run"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Recipe box, c = Domino run",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:14-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3606,9 +3706,9 @@
     "a": "icons/pdf/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Poster tube, c = Tri-fold leaflet",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Poster tube, c = Tri-fold leaflet",
    "ref": "application-pdf",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-gzpdf",
     "application-x-lzpdf",
@@ -3683,6 +3783,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/pdf/r5",
+     "files": {
+      "a": "icons/pdf/r5/a.svg",
+      "b": "icons/pdf/r5/b.svg",
+      "c": "icons/pdf/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Poster tube",
+      "c": "Tri-fold leaflet"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Poster tube, c = Tri-fold leaflet",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:18-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3707,9 +3831,9 @@
     "d": "icons/postscript/d.svg"
    },
    "fixed": "",
-   "note": "round 5: d redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Offset plate, c = Ink tin, d = Bézier page, e = Ink brayer",
+   "note": "round 6: d redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Offset plate, c = Ink tin, d = Bézier page, e = Ink brayer",
    "ref": "application-postscript",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-bzpostscript",
     "application-x-gzpostscript",
@@ -3787,6 +3911,34 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): d"
+    },
+    {
+     "round": 5,
+     "dir": "icons/postscript/r5",
+     "files": {
+      "a": "icons/postscript/r5/a.svg",
+      "b": "icons/postscript/r5/b.svg",
+      "c": "icons/postscript/r5/c.svg",
+      "d": "icons/postscript/r5/d.svg",
+      "e": "icons/postscript/r5/e.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Offset plate",
+      "c": "Ink tin",
+      "d": "Bézier page",
+      "e": "Ink brayer"
+     },
+     "note": "round 5: d redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Offset plate, c = Ink tin, d = Bézier page, e = Ink brayer",
+     "review": {
+      "pick": "d",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:31-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate d"
     }
    ],
    "titles": {
@@ -3834,9 +3986,9 @@
     "a": "icons/font/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Transfer sheet, c = Neon sign, d = Lettering stencil",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Transfer sheet, c = Neon sign, d = Lettering stencil",
    "ref": "font-x-generic",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-font-afm",
     "application-x-font-bdf",
@@ -3930,6 +4082,32 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/font/r5",
+     "files": {
+      "a": "icons/font/r5/a.svg",
+      "b": "icons/font/r5/b.svg",
+      "c": "icons/font/r5/c.svg",
+      "d": "icons/font/r5/d.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Transfer sheet",
+      "c": "Neon sign",
+      "d": "Lettering stencil"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Transfer sheet, c = Neon sign, d = Lettering stencil",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:51-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -3986,9 +4164,9 @@
     "a": "icons/audio/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Music-box movement, c = Wax cylinder",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Music-box movement, c = Wax cylinder",
    "ref": "audio-x-generic",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-ogg",
     "application-ram",
@@ -4084,6 +4262,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/audio/r5",
+     "files": {
+      "a": "icons/audio/r5/a.svg",
+      "b": "icons/audio/r5/b.svg",
+      "c": "icons/audio/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Music-box movement",
+      "c": "Wax cylinder"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Music-box movement, c = Wax cylinder",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:44:56-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -4127,9 +4329,9 @@
     "a": "icons/image/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Darkroom print, c = Locket, d = 35 mm slide",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Darkroom print, c = Locket, d = 35 mm slide",
    "ref": "image-x-generic",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "image-ico",
     "image-jpeg2000",
@@ -4216,6 +4418,32 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/image/r5",
+     "files": {
+      "a": "icons/image/r5/a.svg",
+      "b": "icons/image/r5/b.svg",
+      "c": "icons/image/r5/c.svg",
+      "d": "icons/image/r5/d.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Darkroom print",
+      "c": "Locket",
+      "d": "35 mm slide"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Darkroom print, c = Locket, d = 35 mm slide",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:47:44-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -4241,9 +4469,9 @@
     "d": "icons/vector-image/d.svg"
    },
    "fixed": "",
-   "note": "round 5: d redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = French curve, c = Tangram tray, d = Anchor page, e = Vinyl decal",
+   "note": "round 6: d redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = French curve, c = Tangram tray, d = Anchor page, e = Vinyl decal",
    "ref": "image-svg+xml",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-wmf",
     "image-x-emf",
@@ -4322,6 +4550,34 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): d"
+    },
+    {
+     "round": 5,
+     "dir": "icons/vector-image/r5",
+     "files": {
+      "a": "icons/vector-image/r5/a.svg",
+      "b": "icons/vector-image/r5/b.svg",
+      "c": "icons/vector-image/r5/c.svg",
+      "d": "icons/vector-image/r5/d.svg",
+      "e": "icons/vector-image/r5/e.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "French curve",
+      "c": "Tangram tray",
+      "d": "Anchor page",
+      "e": "Vinyl decal"
+     },
+     "note": "round 5: d redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = French curve, c = Tangram tray, d = Anchor page, e = Vinyl decal",
+     "review": {
+      "pick": "d",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:45:08-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate d"
     }
    ],
    "titles": {
@@ -4349,9 +4605,9 @@
     "a": "icons/layered-image/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Animation cels, c = Terrain model",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Animation cels, c = Terrain model",
    "ref": "image-vnd.adobe.photoshop",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-krita",
     "image-x-krita",
@@ -4426,6 +4682,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/layered-image/r5",
+     "files": {
+      "a": "icons/layered-image/r5/a.svg",
+      "b": "icons/layered-image/r5/b.svg",
+      "c": "icons/layered-image/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Animation cels",
+      "c": "Terrain model"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Animation cels, c = Terrain model",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:45:12-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -4705,9 +4985,9 @@
     "a": "icons/rich-text/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Illuminated initial, c = Menu card, d = Glossy magazine",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Illuminated initial, c = Menu card, d = Glossy magazine",
    "ref": "text-rtf",
-   "round": 5,
+   "round": 6,
    "history": [
     {
      "round": 2,
@@ -4778,6 +5058,32 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/rich-text/r5",
+     "files": {
+      "a": "icons/rich-text/r5/a.svg",
+      "b": "icons/rich-text/r5/b.svg",
+      "c": "icons/rich-text/r5/c.svg",
+      "d": "icons/rich-text/r5/d.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Illuminated initial",
+      "c": "Menu card",
+      "d": "Glossy magazine"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Illuminated initial, c = Menu card, d = Glossy magazine",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:45:44-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -4883,9 +5189,9 @@
     "a": "icons/html/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Hand loom, c = Bracket bookends",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Hand loom, c = Bracket bookends",
    "ref": "text-html",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-vnd.ms-htmlhelp",
     "application-vnd.oasis.opendocument.web-template",
@@ -4963,6 +5269,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/html/r5",
+     "files": {
+      "a": "icons/html/r5/a.svg",
+      "b": "icons/html/r5/b.svg",
+      "c": "icons/html/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Hand loom",
+      "c": "Bracket bookends"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Hand loom, c = Bracket bookends",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:47:02-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -5229,9 +5559,9 @@
     "a": "icons/unknown/a.svg"
    },
    "fixed": "",
-   "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Gift box, c = Crystal ball",
+   "note": "round 6: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Gift box, c = Crystal ball",
    "ref": "unknown",
-   "round": 5,
+   "round": 6,
    "kde_aliases": [
     "application-x-zerosize",
     "none",
@@ -5305,6 +5635,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 5,
+     "dir": "icons/unknown/r5",
+     "files": {
+      "a": "icons/unknown/r5/a.svg",
+      "b": "icons/unknown/r5/b.svg",
+      "c": "icons/unknown/r5/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Gift box",
+      "c": "Crystal ball"
+     },
+     "note": "round 5: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Gift box, c = Crystal ball",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:46:25-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ],
    "titles": {
@@ -8927,9 +9281,9 @@
     "a": "icons/feed/a.svg"
    },
    "fixed": "",
-   "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Rolled newspaper, c = Table radio",
+   "note": "round 5: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Rolled newspaper, c = Table radio",
    "ref": "application-atom+xml",
-   "round": 4,
+   "round": 5,
    "priority": 2,
    "what": "",
    "titles": {
@@ -9009,6 +9363,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 4,
+     "dir": "icons/feed/r4",
+     "files": {
+      "a": "icons/feed/r4/a.svg",
+      "b": "icons/feed/r4/b.svg",
+      "c": "icons/feed/r4/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Rolled newspaper",
+      "c": "Table radio"
+     },
+     "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Rolled newspaper, c = Table radio",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:52:15-0300"
+     },
+     "saved": "2026-12-18T01:35:20-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ]
   },
@@ -9329,9 +9707,9 @@
     "a": "icons/formula/a.svg"
    },
    "fixed": "",
-   "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Slide rule, c = Teaching solids",
+   "note": "round 5: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Slide rule, c = Teaching solids",
    "ref": "application-vnd.oasis.opendocument.formula",
-   "round": 4,
+   "round": 5,
    "priority": 2,
    "what": "",
    "titles": {
@@ -9411,6 +9789,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 4,
+     "dir": "icons/formula/r4",
+     "files": {
+      "a": "icons/formula/r4/a.svg",
+      "b": "icons/formula/r4/b.svg",
+      "c": "icons/formula/r4/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Slide rule",
+      "c": "Teaching solids"
+     },
+     "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Slide rule, c = Teaching solids",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:53:10-0300"
+     },
+     "saved": "2026-12-18T01:35:21-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ]
   },
@@ -9443,9 +9845,9 @@
     "a": "icons/database/a.svg"
    },
    "fixed": "",
-   "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Data drum, c = Filing cabinet",
+   "note": "round 5: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Printed page, b = Data drum, c = Filing cabinet",
    "ref": "application-vnd.oasis.opendocument.database",
-   "round": 4,
+   "round": 5,
    "priority": 2,
    "what": "",
    "titles": {
@@ -9525,6 +9927,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 4,
+     "dir": "icons/database/r4",
+     "files": {
+      "a": "icons/database/r4/a.svg",
+      "b": "icons/database/r4/b.svg",
+      "c": "icons/database/r4/c.svg"
+     },
+     "titles": {
+      "a": "Printed page",
+      "b": "Data drum",
+      "c": "Filing cabinet"
+     },
+     "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Printed page, b = Data drum, c = Filing cabinet",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:53:13-0300"
+     },
+     "saved": "2026-12-18T01:35:21-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ]
   },
@@ -9942,9 +10368,9 @@
     "a": "icons/download-file/a.svg"
    },
    "fixed": "",
-   "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Arriving page, b = Parachute drop, c = Crane hook",
+   "note": "round 5: a redrawn on page base \"leque\" (fanned) — your pick in pack PB1, 2026-12-18 (PB2; replaces the provisional \"larga\"); your review kept; a = Arriving page, b = Parachute drop, c = Crane hook",
    "ref": "application-x-bittorrent",
-   "round": 4,
+   "round": 5,
    "priority": 2,
    "what": "",
    "titles": {
@@ -10024,6 +10450,30 @@
      "saved": "2026-12-17T14:04:25-0300",
      "commit": "f874919",
      "reason": "page base larga (PB1 provisional): a"
+    },
+    {
+     "round": 4,
+     "dir": "icons/download-file/r4",
+     "files": {
+      "a": "icons/download-file/r4/a.svg",
+      "b": "icons/download-file/r4/b.svg",
+      "c": "icons/download-file/r4/c.svg"
+     },
+     "titles": {
+      "a": "Arriving page",
+      "b": "Parachute drop",
+      "c": "Crane hook"
+     },
+     "note": "round 4: a redrawn on page base \"larga\" (R1C14 2026-12-17, provisional: pack PB1's recommended option, PB1 still open; your review kept); a = Arriving page, b = Parachute drop, c = Crane hook",
+     "review": {
+      "pick": "a",
+      "status": "approve",
+      "comment": "",
+      "updated": "2026-12-01T05:53:52-0300"
+     },
+     "saved": "2026-12-18T01:35:21-0300",
+     "commit": "854f130",
+     "reason": "elevate a"
     }
    ]
   },

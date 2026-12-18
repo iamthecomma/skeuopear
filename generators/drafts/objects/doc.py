@@ -12,10 +12,10 @@ from .kit2 import snap
 
 PAPER = ("#ffffff", "#f3f1ec", "#e4e1d8")
 RIM = "#6f6a5c"
-# Which page base sheet() draws (R1C13/R1C14, 2026-12-17): "wide" (pack PB1 "larga") since R1C14 — PROVISIONAL: PB1's
-# recommended option, taken while the user has not answered; if the user picks pilha/leque set "stack"/"fanned" and rebuild.
+# Which page base sheet() draws: "fanned" (pack PB1 "Folha em leque") — the user's pick, answered 2026-12-18 01:26 (PB2).
+# Before it, "wide" (PB1 "larga") was shipped provisionally by R1C14 on 2026-12-17 while PB1 was open.
 # "current" = the IC2 page (56 Apple doc-page look-alikes, KV2); pagebase_check.py switches it; "probe" marks sheet users.
-STYLE = "wide"
+STYLE = "fanned"
 PAGE_STYLES = {}
 
 
@@ -125,7 +125,7 @@ def plate(ic: Icon, cx, cy, w, h, text, metal=("#f2f2ee", "#b9b8b0", "#7d7c74"),
 # ---------------------------------------------------------------------- page-base candidates (R1C13, 2026-12-17)
 # Why: the IC2 page (portrait, ~0.75, top-right turned corner) lines up with Apple's document page in skeuo-library's
 # look-alike check (KinoTime KV2: 56 pairs). Each candidate keeps the content box callers draw into (46..210 x 16..236)
-# and changes the silhouette around it. Chosen by the user in Atelier pack PB1; STYLE = "wide" provisionally (R1C14) until the user answers.
+# and changes the silhouette around it. Chosen by the user in Atelier pack PB1: "fanned" (leque, 2026-12-18).
 
 def _round_rect(x, y, w, h, r):
     X, Y = x + w, y + h
