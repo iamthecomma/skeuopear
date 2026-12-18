@@ -11,6 +11,8 @@ fclick() { local p; p=$(fpos "$1"); [ -z "$p" ] && { echo "NO POS $1" >> "$OUT/s
 section() { fclick "section:$1" "" 1.5; }
 rcdump() { echo "== $1" >> "$OUT/rc.log"; cat "$RC" >> "$OUT/rc.log" 2>/dev/null; }
 sync_fx() { MOTION_SYNC_NO_DBUS=0 "$LIBEXEC/experiments-sync" >> "$OUT/steps.log" 2>&1; "$LIBEXEC/motion-sync" >> "$OUT/steps.log" 2>&1; }  # = skeuopear-motion.path
+# the Dock menu's "Mac Features…" needs the program's .desktop in KService
+cp "$REPO/shell/features/data/org.skeuopear.features.desktop" "$XDG_DATA_HOME/applications/"; kbuildsycoca6 >/dev/null 2>&1
 bg
 dock --skin skeuopear; sleep 3
 shot 01-dock-left
@@ -34,10 +36,11 @@ rcdump trackpad-off; shot 06-trackpad-off
 for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done; rcdump trackpad-on
 # ---- Windows: corners to 12 px (top) and 0 (bottom), live on every window; Reduce Motion on/off
 section windows; shot 07-windows
+# drag each handle (it starts at the recipe's 4 px: min + 4/24 of the groove): top to the middle (12), bottom to 0
 read -r ax ay <<<"$(fpos Frame/TopCornerRadius:min)"; read -r bx by <<<"$(fpos Frame/TopCornerRadius:max)"
-$FD $(fpos Frame/TopCornerRadius) "$(( ax + (bx - ax) / 2 ))" "$ay" 500 >> "$OUT/steps.log" 2>&1
-read -r ax ay <<<"$(fpos Frame/BottomCornerRadius:min)"
-$FD $(fpos Frame/BottomCornerRadius) "$ax" "$ay" 500 >> "$OUT/steps.log" 2>&1
+$FD "$(( ax + (bx - ax) * 4 / 24 ))" "$ay" "$(( ax + (bx - ax) / 2 ))" "$ay" 600 >> "$OUT/steps.log" 2>&1
+read -r ax ay <<<"$(fpos Frame/BottomCornerRadius:min)"; read -r bx by <<<"$(fpos Frame/BottomCornerRadius:max)"
+$FD "$(( ax + (bx - ax) * 4 / 24 ))" "$ay" "$((ax - 20))" "$ay" 600 >> "$OUT/steps.log" 2>&1
 sleep 1.5; rcdump corners; shot 08-corners-12-0
 shot 08b-corner-zoom $((FOX - 12)) $((FOY - 40)) 120 80
 fclick Motion/ReduceMotion; sync_fx; rcdump reduce-on; cp "$XDG_CONFIG_HOME/kwinrc" "$OUT/kwinrc.reduce-on" 2>/dev/null
@@ -49,12 +52,12 @@ fclick Dock/Position/left "" 3; shot 12-dock-left-again
 # ---- the Dock's own menu: right click on the divider (between the apps and the Downloads stack)
 read -r sx sy <<<"$(pos stack)"; echo "stack $sx $sy" >> "$OUT/steps.log"
 $FC "$sx" "$((sy - 29))" right >> "$OUT/steps.log" 2>&1; sleep 1.5; shot 13-dock-menu
-kjs 'for (const w of workspace.stackingOrder) if (w.popup || w.dropdownMenu || w.popupMenu) print("MENU " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
+kjs 'for (const w of workspace.stackingOrder) if (w.popupWindow) print("MENU " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
 sleep 0.5; read -r mx my mw mh <<<"$(grep -a "MENU " "$OUT/kwin.log" | tail -1 | sed 's/.*MENU //')"
 echo "menu $mx $my $mw $mh" >> "$OUT/steps.log"
 if [ -n "${mx:-}" ]; then
   $FC "$((mx + mw / 2))" "$((my + 14))" >> "$OUT/steps.log" 2>&1; sleep 1.2; shot 14-dock-submenu
-  kjs 'for (const w of workspace.stackingOrder) if (w.popup || w.popupMenu) print("MENU2 " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
+  kjs 'for (const w of workspace.stackingOrder) if (w.popupWindow) print("MENU2 " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
   sleep 0.5; read -r nx ny nw nh <<<"$(grep -a "MENU2 " "$OUT/kwin.log" | tail -1 | sed 's/.*MENU2 //')"
   echo "submenu $nx $ny $nw $nh" >> "$OUT/steps.log"
   # Right = the submenu's 2nd row
@@ -79,7 +82,7 @@ kjs 'for (const w of workspace.stackingOrder) if (w.modal) print("MODAL " + Math
 sleep 0.5; read -r qx qy qw qh <<<"$(grep -a "MODAL " "$OUT/kwin.log" | tail -1 | sed 's/.*MODAL //')"
 echo "modal $qx $qy $qw $qh" >> "$OUT/steps.log"
 # Yes = the left of the two buttons at the dialog's bottom right
-[ -n "${qx:-}" ] && { $FC "$((qx + qw - 150))" "$((qy + qh - 26))" >> "$OUT/steps.log" 2>&1; sleep 1.5; }
+[ -n "${qx:-}" ] && { $FC "$((qx + qw - 55))" "$((qy + qh - 23))" >> "$OUT/steps.log" 2>&1; sleep 1.5; }
 sync_fx; rcdump after-defaults; python3 "$HERE/kw.py" loaded > "$OUT/effects-after-defaults.txt" 2>&1
 section windows; shot 19-after-defaults
 # ---- Dock: an app dragged in from elsewhere opens a gap where it will land (hold 2.5 s, shot mid-drag)

@@ -71,8 +71,9 @@ void Switch::paintEvent(QPaintEvent *)
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF track = QRectF(0, 0, 42, 24).translated((width() - 42) / 2.0, (height() - 24) / 2.0).adjusted(1, 1, -1, -1);
     const QPalette &pal = palette();
-    QColor off = pal.color(QPalette::Window).darker(160);
-    QColor on = pal.color(QPalette::Highlight);
+    // the accent stays on when the window is inactive (as on the Mac; an inactive Highlight is grey here)
+    QColor off = pal.color(QPalette::Active, QPalette::Window).darker(170);
+    QColor on = pal.color(QPalette::Active, QPalette::Highlight);
     QColor fill = QColor::fromRgbF(off.redF() + (on.redF() - off.redF()) * k, off.greenF() + (on.greenF() - off.greenF()) * k,
                                    off.blueF() + (on.blueF() - off.blueF()) * k);
     if (!isEnabled()) fill.setAlphaF(0.45);
@@ -139,14 +140,13 @@ FeaturesWindow::FeaturesWindow(QWidget *parent)
     m_list->setFont(lf);
     m_list->setSpacing(2);
     lv->addWidget(m_list, 1);
-    auto *defaults = new QPushButton(tr("Back to Defaults"), left);
-    defaults->setFlat(true);
-    defaults->setCursor(Qt::PointingHandCursor);
-    QPalette dp = defaults->palette();
-    dp.setColor(QPalette::ButtonText, dp.color(QPalette::Link));
-    defaults->setPalette(dp);
-    defaults->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    connect(defaults, &QPushButton::clicked, this, &FeaturesWindow::backToDefaults);
+    // a link, as in layout C (a flat button keeps the style's text colour)
+    auto *defaults = new QLabel(QStringLiteral("<a href=\"defaults\" style=\"text-decoration:none\">%1</a>").arg(tr("Back to Defaults")), left);
+    defaults->setObjectName(QStringLiteral("defaults"));
+    defaults->setTextFormat(Qt::RichText);
+    defaults->setTextInteractionFlags(Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard);
+    defaults->setContentsMargins(8, 0, 0, 0);
+    connect(defaults, &QLabel::linkActivated, this, &FeaturesWindow::backToDefaults);
     lv->addWidget(defaults, 0, Qt::AlignLeft);
     outer->addWidget(left);
 
@@ -214,8 +214,8 @@ void FeaturesWindow::dumpPositions()
         }
         put(w->objectName(), w, w->rect());
     }
-    QWidget *defaults = findChild<QPushButton *>();
-    if (defaults) put(QStringLiteral("defaults"), defaults, defaults->rect());
+    if (auto *defaults = findChild<QLabel *>(QStringLiteral("defaults")))
+        put(QStringLiteral("defaults"), defaults, defaults->contentsRect());
     fflush(stdout);
 }
 
