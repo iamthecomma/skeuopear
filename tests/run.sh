@@ -9,7 +9,8 @@
 #         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery: battery B reverted, stock tray battery + existing-account update script (tests/battery_bar.sh).
 #         · 9 wheel changes a value control only after a click (R3W) · 10 the image itself ships python3-pyside6 on
 #         its own Qt (R3Y) · 11 short stop timeouts for plasmalogin + plasmashell (FRZ2, BUGS P2-3 b)
-#         · 12 an existing user's Folder View desktop: `skeuopear-shell on` switches it, icons drawn once (DUP1, BUGS P2-4).  Exit = number of failed checks.
+#         · 12 an existing user's Folder View desktop: `skeuopear-shell on` switches it, icons drawn once (DUP1, BUGS P2-4)
+#         · 13 update slices · 14 old settings move into skeuopearrc by kconf_update, Mac Features renders (FEAT1).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -75,5 +76,10 @@ $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo
 $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/updates/slices_check.sh > "$OUT/update_slices.txt" 2>&1 \
   && note "ok  13 update slices top-level, drop-ins point at them, Discover ids unchanged (update_slices.txt)" \
   || { note "FAIL 13 update slices (update_slices.txt)"; fails=$((fails+1)); }
+# 14 FEAT1: ONE settings file — old keys move into skeuopearrc through kconf_update; Mac Features starts on every section
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/settings_migrate.sh > "$OUT/settings_migrate.txt" 2>&1 \
+  && note "ok  14 settings migrate into skeuopearrc (kconf_update), Mac Features renders (settings_migrate.txt)" \
+  || { note "FAIL 14 settings migration / Mac Features (settings_migrate.txt)"; fails=$((fails+1)); }
+cat "$OUT/settings_migrate.txt"
 note "failed checks: $fails"
 exit $fails
