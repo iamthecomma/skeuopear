@@ -1,6 +1,7 @@
 // macdock — the Dock: a slab on the left edge, centred in the space under the menu bar, holding the app places,
 // an engraved divider, the Downloads stack and the Trash. Everything to the slab's right (labels, the stack's
-// popup) is drawn in the same window, which never resizes; clicks pass through wherever nothing is drawn.
+// popup) is drawn in the same window, only as wide as that needs (see `reach`); clicks pass through wherever nothing
+// is drawn.
 import QtQuick
 import QtQuick.Window
 import "launchpad"
@@ -366,6 +367,26 @@ Item {
         onVisibleChanged: root.updateInput()
     }
 
+    // ---- how far the window reaches away from the edge (DOCK3 2026-12-18) -------------------------------------
+    // Qt Quick redraws, and KWin blends, the WHOLE surface on every Dock frame: at 609 px wide (room for the stack's
+    // popup) a hover sweep cost 0.95 ms GPU and 19 % of a core per frame-second on the 2015, vs 0.22 ms and 10 % for
+    // the slab alone (nested A/B, 570 frames each). So the window is as wide as the widest label any place can show
+    // (names, notices: measured whether shown or not, so hovering never resizes it), and full width only while the
+    // popup, a drag or the puff needs the room. Nothing drawn moves: the same items, in a window cut to their extent.
+    readonly property real labelReach: {
+        let r = 0;
+        for (let i = 0; i < root.children.length; ++i) {
+            const c = root.children[i];
+            if (c.dockLabel === true && c.text.length > 0) r = Math.max(r, c.x + c.fullWidth);
+        }
+        return r;
+    }
+    readonly property bool needsRoom: stackOpen || popup.visible || dragId.length > 0 || poof.visible
+    readonly property int reach: needsRoom ? 100000 : Math.ceil(Math.max(thickness, labelReach + 4))
+    onReachChanged: dockWindow.setAcross(reach)
+    onWidthChanged: updateInput()
+    onHeightChanged: updateInput()
+
     // ---- where the Dock takes clicks ------------------------------------------------------------------------
     function updateInput() {
         const local = [Qt.rect(0, slab.y, root.thickness, slab.height)];
@@ -378,5 +399,5 @@ Item {
         function onYChanged() { root.updateInput(); }
         function onHeightChanged() { root.updateInput(); }
     }
-    Component.onCompleted: updateInput()
+    Component.onCompleted: { updateInput(); dockWindow.setAcross(reach); }
 }
