@@ -1,3 +1,5 @@
+// NOT INSTALLED since BOOT1 (2026-12-18): as a Plasma update script its widget remove() hangs the panel at login;
+// existing accounts get this from /usr/libexec/skeuopear/pre-shell-layout (before plasmashell starts). Reference logic only.
 // Skeuopear: the top-bar clock becomes our org.skeuopear.clock (clock + SK3 B calendar with the Assistente's events,
 // CAL1 2026-12-18). Plasma runs this update script once per EXISTING account at plasmashell's next start (new accounts
 // get it from the global theme's layout, generators/theme/parts/lnf.py). Only Skeuopear's own layout is touched
