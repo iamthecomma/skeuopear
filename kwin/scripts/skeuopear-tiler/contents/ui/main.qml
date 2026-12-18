@@ -100,6 +100,7 @@ Item {
     function aspect(sp) { var g = sp.output.geometry; return g.width / g.height; }
 
     function relayout(sp) {
+        if (!alive(sp.desktop)) return;
         var root = Workspace.rootTile(sp.output, sp.desktop);
         if (!root) { log("no root tile for " + sp.key); return; }
         var wins = visibleOrder(sp);
@@ -123,8 +124,18 @@ Item {
         }).join(" "));
     }
 
+    // A desktop can go away under us (skeuopear-fullscreen removes a full-screen window's own Space): its entry then holds a
+    // deleted VirtualDesktop and rootTile() throws "Could not convert argument 1" (SPACES1 nested run) -> skip it.
+    function alive(d) {
+        if (!d) return false;
+        var ds = Workspace.desktops;
+        for (var i = 0; i < ds.length; i++) if (ds[i] === d) return true;
+        return false;
+    }
+
     // The user's own layout (25/50/25 columns, widths from config) back on a desktop whose tiler is off.
     function restoreUserLayout(sp) {
+        if (!alive(sp.desktop)) return;
         var root = Workspace.rootTile(sp.output, sp.desktop);
         if (!root) return;
         applying = true;
