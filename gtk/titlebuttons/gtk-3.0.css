@@ -2,14 +2,15 @@
    beads shows all three symbols. Images = KDE gtkconfig's renders of our frame's own buttons (assets/ beside this file,
    ~/.config/gtk-3.0/assets); gtkconfig's window_decorations.css draws one bead at a time, this file adds the group hover.
    Copied into ~/.config/gtk-3.0/ and imported from gtk.css by /usr/libexec/skeuopear/gtk4-assets (user unit, every login
-   and every gtkconfig re-render). The decoration box (box.left / box.right) of a GTK 3 headerbar gets :hover while the
-   pointer is over any of its buttons; specificity (0,3,3)+ beats gtkconfig's single-button rules (0,3,2). */
-headerbar box:hover > button.titlebutton.close { background-image: url("assets/close-hover.svg"); }
-headerbar box:hover > button.titlebutton.minimize { background-image: url("assets/minimize-hover.svg"); }
-headerbar box:hover > button.titlebutton.maximize { background-image: url("assets/maximize-hover.svg"); }
-headerbar box:hover > button.titlebutton.close:active { background-image: url("assets/close-active.svg"); }
-headerbar box:hover > button.titlebutton.minimize:active { background-image: url("assets/minimize-active.svg"); }
-headerbar box:hover > button.titlebutton.maximize:active { background-image: url("assets/maximize-active.svg"); }
-headerbar box:hover > button.titlebutton.close:backdrop { background-image: url("assets/close-backdrop-hover.svg"); }
-headerbar box:hover > button.titlebutton.minimize:backdrop { background-image: url("assets/minimize-backdrop-hover.svg"); }
-headerbar box:hover > button.titlebutton.maximize:backdrop { background-image: url("assets/maximize-backdrop-hover.svg"); }
+   and every gtkconfig re-render). GTK 3 never gives a container :hover: our GTK 3 module (gtk/wheelfocus, GTK_MODULES)
+   puts the class skeuopear-hover on the decoration box while the pointer is on any of its title buttons; specificity
+   (0,3,3)+ beats gtkconfig's single-button rules (0,3,2). Without the module: stock one-bead hover. */
+headerbar box.skeuopear-hover > button.titlebutton.close { background-image: url("assets/close-hover.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.minimize { background-image: url("assets/minimize-hover.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.maximize { background-image: url("assets/maximize-hover.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.close:active { background-image: url("assets/close-active.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.minimize:active { background-image: url("assets/minimize-active.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.maximize:active { background-image: url("assets/maximize-active.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.close:backdrop { background-image: url("assets/close-backdrop-hover.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.minimize:backdrop { background-image: url("assets/minimize-backdrop-hover.svg"); }
+headerbar box.skeuopear-hover > button.titlebutton.maximize:backdrop { background-image: url("assets/maximize-backdrop-hover.svg"); }
