@@ -5,7 +5,7 @@ Skeuopear redraws the panel backgrounds from the tokens: the top bar = color.top
 highlight and line as the title bar), the Dock slab = color.dock (SC1 'B Vidro fumê'). Same 9-slice layout and margin
 hints as make_plasma_theme.py panel_svg() (its comments explain the north margins and the popup mask).
 Owner: round SKEUOPEAR. Never: a colour typed here."""
-import json, shutil, tempfile
+import json, re, shutil, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw
 from ._paint import vgrad, hgrad, add_grain, rgba, uri, svg_doc
@@ -97,5 +97,11 @@ def build(ctx):
         f = out / sub / "widgets/panel-background.svg"
         if f.parent.is_dir():
             f.write_text(panel_svg(ctx.T, opaque))
+    # PERF2 (user 2026-12-18 "popups cannot run too slowly"; decided alone): no blur/contrast behind our popups and bar.
+    # The dialog and menu-bar faces are opaque (alpha 255), so KWin's blur + contrast passes under them were invisible,
+    # yet re-ran on every frame a popup or the bar repainted (Kickoff scrolling, popup fades) on a GPU with no preemption.
+    rc = out / "plasmarc"
+    rc.write_text(re.sub(r"(\[(?:ContrastEffect|BlurBehindEffect)\][^\[]*?)enabled=true", r"\1enabled=false",
+                         rc.read_text()))
     ctx.defaults.append(("[plasmarc][Theme]", {"name": ctx.id}))
     return [rel]
