@@ -92,16 +92,10 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     made.append("skeuopear/sidebar-places.json")
     # battery B undo (R1C12): per account, run in the user's Plasma session (plasma/README.md)
     put(ROOT / "plasma/battery-b-undo.sh", "skeuopear/battery-b-undo.sh")
-    # ...and the same undo once for every EXISTING account (user 2026-12-18: revert battery B): a Plasma update script,
-    # run by plasmashell once per account at its next start (plasmashellrc [Updates] performed)
-    put(ROOT / "plasma/updates/skeuopear-battery-b-undo.js",
-        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-battery-b-undo.js")
-    # our clock + calendar (CAL1) replaces the stock clock in an EXISTING account's Skeuopear top bar, once
-    put(ROOT / "plasma/updates/skeuopear-clock-calendar.js",
-        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js")
-    # Kickoff's "Keep in Dock" bridge (KEEP1) joins an EXISTING account's Skeuopear top bar, once
-    put(ROOT / "plasma/updates/skeuopear-keep-in-dock.js",
-        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-keep-in-dock.js")
+    # ...and the same undo + our clock (CAL1) once for every EXISTING account: NOT as Plasma update scripts any more (BOOT1
+    # 2026-12-18: an update script that removes a widget runs inside plasmashell's startup and leaves its panel never ready
+    # -> no menu bar, no desktop icons). image/rootfs/usr/libexec/skeuopear/pre-shell-layout does both (and adds the Keep in Dock bridge after Kickoff, KEEP1) on the layout file
+    # before plasmashell starts (ExecStartPre, plasma-plasmashell.service.d/40-skeuopear-pre-shell-layout.conf).
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:

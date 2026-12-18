@@ -1,0 +1,214 @@
+#!/usr/bin/python3 -I
+# SPDX-FileCopyrightText: 2026 Skeuopear contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Skeuopear top-bar migrations for an EXISTING account, applied to the Plasma layout file BEFORE plasmashell starts
+(ExecStartPre of plasma-plasmashell.service, drop-in 40-skeuopear-pre-shell-layout.conf). Each step runs once per account.
+
+Why not Plasma update scripts (BOOT1, 2026-12-18): plasmashell runs contents/updates/*.js inside its startup, after the
+layout is loaded and before any panel has a window. Removing a widget there (`widget.remove()`) leaves it in its panel's
+list of applets still loading (libplasma 6.8 ContainmentPrivate::appletDeleted never takes it out of loadingApplets), so
+the panel never becomes "UI ready": ShellCorona never shows its window, isScreenUiReady() stays false for the screen,
+and the desktop's folder view waits for that before it loads its icons. First login after INST3 (run2 e7a20fe): no menu
+bar and no desktop icons until plasmashell was restarted. Editing the file while no shell runs has no such window.
+
+Steps (each also counts as done when the account already ran the old update script, plasmashellrc [Updates] performed):
+  clock-calendar  the stock clock in a Skeuopear top bar (skeuopearrc [Shell] Layout=skeuopear) becomes
+                  org.skeuopear.clock: same applet id, same place (AppletOrder untouched); its stock-clock settings go.
+  battery-b-undo  battery B reverted (user 2026-12-18): org.skeuopear.battery widgets go (and their AppletOrder
+                  entries); the tray shows Plasma's own battery ("Always shown").
+Never fails the shell's start: errors are printed and the unit's ExecStartPre is "-" prefixed.
+  pre-shell-layout [--config-dir D] [--state-dir D] [--force]   (--force: run even if plasmashell is running)
+"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+UPDATES = "/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/"
+OLD_SCRIPT = {"clock-calendar": UPDATES + "skeuopear-clock-calendar.js",
+              "battery-b-undo": UPDATES + "skeuopear-battery-b-undo.js"}
+B = "org.kde.plasma.battery"
+
+
+def parse(text):
+    """KConfig file -> list of [path tuple or None, header line, [body lines]] (order and text kept as is)."""
+    groups = [[None, None, []]]
+    for line in text.splitlines(keepends=True):
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]") and not s.startswith("[$"):
+            groups.append([tuple(re.findall(r"\[([^\]]*)\]", s)), line, []])
+        else:
+            groups[-1][2].append(line)
+    return groups
+
+
+def dump(groups):
+    return "".join((h or "") + "".join(body) for _, h, body in groups)
+
+
+def get(body, key):
+    for line in body:
+        k, sep, v = line.partition("=")
+        if sep and re.sub(r"\[\$.\]$", "", k.strip()) == key:
+            return v.rstrip("\n")
+    return None
+
+
+def put(body, key, value):
+    for i, line in enumerate(body):
+        k, sep, _ = line.partition("=")
+        if sep and re.sub(r"\[\$.\]$", "", k.strip()) == key:
+            body[i] = f"{k}={value}\n"
+            return
+    at = len(body)
+    while at and not body[at - 1].strip():
+        at -= 1
+    body.insert(at, f"{key}={value}\n")
+
+
+def group(groups, path, create_after=None):
+    for g in groups:
+        if g[0] == path:
+            return g
+    if create_after is None:
+        return None
+    g = [path, "".join(f"[{p}]" for p in path) + "\n", ["\n"]]
+    idx = max(i for i, x in enumerate(groups) if x[0] and x[0][:len(create_after)] == create_after)
+    if groups[idx][2] and groups[idx][2][-1].strip():
+        groups[idx][2].append("\n")
+    groups.insert(idx + 1, g)
+    return g
+
+
+def applets(groups):
+    """(path, plugin, group) of every applet group: [Containments][C]...[Applets][A] with a plugin= key."""
+    for g in groups:
+        p = g[0]
+        if p and len(p) >= 4 and p[0] == "Containments" and p[-2] == "Applets":
+            plugin = get(g[2], "plugin")
+            if plugin:
+                yield p, plugin, g
+
+
+def step_clock(groups, cfgdir):
+    shell = parse(read(cfgdir / "skeuopearrc"))
+    g = group(shell, ("Shell",))
+    if not g or get(g[2], "Layout") != "skeuopear":
+        return "not a Skeuopear layout: nothing to do"
+    panels = {g[0][1] for g in groups if g[0] and len(g[0]) == 2 and g[0][0] == "Containments"
+              and get(g[2], "plugin") == "org.kde.panel"}
+    swapped, drop = 0, []
+    for c in sorted(panels):
+        mine = [(p, pl, gg) for p, pl, gg in applets(groups) if len(p) == 4 and p[1] == c]
+        if any(pl == "org.skeuopear.clock" for _, pl, _ in mine):
+            continue
+        for p, pl, gg in mine:
+            if pl == "org.kde.plasma.digitalclock":
+                put(gg[2], "plugin", "org.skeuopear.clock")
+                drop.append(p + ("Configuration",))
+                swapped += 1
+    groups[:] = [g for g in groups if not (g[0] and any(g[0][:len(d)] == d for d in drop))]
+    return f"{swapped} stock clock(s) became org.skeuopear.clock"
+
+
+def step_battery(groups, cfgdir):
+    gone = [p for p, pl, _ in applets(groups) if pl == "org.skeuopear.battery"]
+    for p in gone:
+        parent = group(groups, p[:-2] + ("General",))
+        if parent:
+            order = get(parent[2], "AppletOrder")
+            if order is not None:
+                put(parent[2], "AppletOrder", ";".join(x for x in order.split(";") if x and x != p[-1]))
+    groups[:] = [g for g in groups if not (g[0] and any(g[0][:len(p)] == p for p in gone))]
+    shown = 0
+    for p, pl, _ in list(applets(groups)):
+        if pl != "org.kde.plasma.systemtray":
+            continue
+        gen = group(groups, p + ("General",), create_after=p)
+        hidden = [x for x in (get(gen[2], "hiddenItems") or "").split(",") if x]
+        showing = [x for x in (get(gen[2], "shownItems") or "").split(",") if x]
+        if B not in hidden and B in showing:
+            continue
+        put(gen[2], "hiddenItems", ",".join(x for x in hidden if x != B))
+        if B not in showing:
+            put(gen[2], "shownItems", ",".join(showing + [B]))
+        shown += 1
+    return f"removed {len(gone)} widget(s), stock battery set to always shown in {shown} tray(s)"
+
+
+STEPS = [("battery-b-undo", step_battery), ("clock-calendar", step_clock)]
+
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return ""
+
+
+def write_atomic(path, text):
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+    st = path.stat() if path.exists() else None
+    os.chmod(tmp, st.st_mode & 0o7777 if st else 0o600)
+    os.replace(tmp, path)
+
+
+def shell_running():
+    """A plasmashell on THIS session bus (the one ExecStartPre runs for; a nested test session has its own bus)."""
+    try:
+        r = subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/",
+                            "--method", "org.freedesktop.DBus.NameHasOwner", "org.kde.plasmashell"],
+                           capture_output=True, text=True, timeout=5)
+        return "true" in r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def main(argv):
+    home = Path.home()
+    cfgdir = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    statedir = Path(os.environ.get("XDG_STATE_HOME") or home / ".local/state") / "skeuopear"
+    force = "--force" in argv
+    if "--config-dir" in argv:
+        cfgdir = Path(argv[argv.index("--config-dir") + 1])
+    if "--state-dir" in argv:
+        statedir = Path(argv[argv.index("--state-dir") + 1])
+    if shell_running() and not force:
+        print("pre-shell-layout: plasmashell is running; it would overwrite the file on exit: nothing done")
+        return 0
+    marks = statedir / "pre-shell-layout"
+    done = set(read(marks).split())
+    upd = group(parse(read(cfgdir / "plasmashellrc")), ("Updates",))
+    performed = set((get(upd[2], "performed") or "").split(",")) if upd else set()
+    applets_file = cfgdir / "plasma-org.kde.plasma.desktop-appletsrc"
+    text = read(applets_file)
+    groups = parse(text)
+    newly = []
+    for name, fn in STEPS:
+        if name in done:
+            continue
+        if OLD_SCRIPT[name] in performed:
+            print(f"pre-shell-layout: {name}: already applied by the old update script")
+        elif not text:
+            print(f"pre-shell-layout: {name}: no layout yet (new account: the global theme's layout is current)")
+        else:
+            print(f"pre-shell-layout: {name}: {fn(groups, cfgdir)}")
+        newly.append(name)
+    if text and dump(groups) != text:
+        write_atomic(applets_file, dump(groups))
+    if newly:
+        statedir.mkdir(parents=True, exist_ok=True)
+        write_atomic(marks, "".join(f"{n}\n" for n in sorted(done | set(newly))))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception as e:  # never keep the desktop from starting
+        print(f"pre-shell-layout: error, nothing changed: {e!r}", file=sys.stderr)
+        sys.exit(0)
