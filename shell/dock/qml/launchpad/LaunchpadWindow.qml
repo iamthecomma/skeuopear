@@ -1035,13 +1035,15 @@ Window {
                 color: "#000000"
                 opacity: wallpaperImage.status === Image.Ready ? 1 : 0.55
             }
+            // The two blurred pictures are drawn ONCE per desktop picture into half-size textures that nothing redraws
+            // (LPAD2 2026-12-18): as live MultiEffect layers they were blurred again whenever they came back into view -
+            // the first frame of an opening took 132 ms, the first of a spread 72 ms (2015, Iris 6100, 2880x1800), so a
+            // pinch showed 2 frames. Blurred anyway: half the size loses nothing. The effects are only their sources.
             MultiEffect {
-                id: fullBlur
+                id: fullBlurSrc
                 anchors.fill: parent
                 source: wallpaperImage
                 visible: wallpaperImage.status === Image.Ready
-                // drawn into a texture when the picture changes, not blurred again every frame
-                layer.enabled: true
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blurMax: 64
@@ -1050,15 +1052,10 @@ Window {
                 saturation: -0.1
             }
             MultiEffect {
-                id: midBlur
+                id: midBlurSrc
                 anchors.fill: parent
-                opacity: window.following ? window.fMidBlur : stage.shown ? 0 : 1
-                Behavior on opacity { enabled: window.visible && !window.following;
-                    OpacityAnimator { duration: stage.shown ? 260 : 150; easing.type: stage.shown ? Easing.InQuad : Easing.OutQuad }
-                }
                 source: wallpaperImage
                 visible: wallpaperImage.status === Image.Ready
-                layer.enabled: true
                 autoPaddingEnabled: false
                 blurEnabled: true
                 blurMax: 64
@@ -1066,6 +1063,47 @@ Window {
                 brightness: -0.04
                 saturation: -0.03
             }
+            ShaderEffectSource {
+                id: fullBlur
+                anchors.fill: parent
+                sourceItem: fullBlurSrc
+                hideSource: true
+                live: false
+                textureSize: Qt.size(Math.round(window.width / 2), Math.round(window.height / 2))
+                visible: wallpaperImage.status === Image.Ready
+            }
+            ShaderEffectSource {
+                id: midBlur
+                anchors.fill: parent
+                opacity: window.following ? window.fMidBlur : stage.shown ? 0 : 1
+                Behavior on opacity { enabled: window.visible && !window.following;
+                    OpacityAnimator { duration: stage.shown ? 260 : 150; easing.type: stage.shown ? Easing.InQuad : Easing.OutQuad }
+                }
+                sourceItem: midBlurSrc
+                hideSource: true
+                live: false
+                textureSize: fullBlur.textureSize
+                visible: wallpaperImage.status === Image.Ready
+            }
+            // a new picture or size: draw both again (twice: the effects' own blur passes may land a frame late)
+            Timer {
+                id: blurRefresh
+                interval: 150
+                property int left: 0
+                onTriggered: {
+                    fullBlur.scheduleUpdate();
+                    midBlur.scheduleUpdate();
+                    if (--left > 0) restart();
+                }
+            }
+            function refreshBlur(): void {
+                fullBlur.scheduleUpdate();
+                midBlur.scheduleUpdate();
+                blurRefresh.left = 2;
+                blurRefresh.restart();
+            }
+            onWidthChanged: refreshBlur()
+            onHeightChanged: refreshBlur()
             Image {
                 id: wallpaperImage
                 anchors.fill: parent
@@ -1074,6 +1112,7 @@ Window {
                 // it is blurred anyway: half the pixels to decode, upload and blur
                 sourceSize: Qt.size(Math.round(window.width / 2), Math.round(window.height / 2))
                 visible: false
+                onStatusChanged: if (status === Image.Ready) backdrop.refreshBlur()
             }
             // the sharp picture, the same pixels as the desktop's own wallpaper, so nothing moves
             // when it takes over from the desktop (the same decoded image as above)

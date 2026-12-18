@@ -50,7 +50,7 @@ if ver < 3: sys.exit(f"screencast: zkde_screencast v{ver} has no stream_region")
 sc = new_id(); send(reg, 0, u32(name) + string("zkde_screencast_unstable_v1") + u32(min(ver, 4)) + u32(sc))
 st = new_id()
 send(sc, 4, u32(st) + i32(x) + i32(y) + u32(w) + u32(h) + fixed(scale) + u32(1))   # stream_region, pointer hidden
-ev = read_events(lambda e: e[0] == st or e[0] == 1)
+ev = read_events(lambda e: e[0] == st or (e[0] == 1 and e[1] == 0))   # wl_display.error (op 1 = delete_id)
 if ev[0] == 1: sys.exit(f"screencast: protocol error {ev[2]!r}")
 if ev[1] == 1:
     print(f"node {struct.unpack('<I', ev[2][:4])[0]}", flush=True)

@@ -12,7 +12,7 @@
 L=$OUT/macdock.log
 bg
 export QT_MESSAGE_PATTERN="%{time yyyy-MM-ddTHH:mm:ss.zzz} %{category} %{message}"
-QT_LOGGING_RULES="qt.scenegraph.renderloop=true;js.debug=true;qml.debug=true" MACDOCK_DUMP=1 "${BIN:-$REPO/shell/dock/build/macdock}" >>"$L" 2>&1 &
+QSG_RENDER_TIMING=1 QT_LOGGING_RULES="qt.scenegraph.renderloop=true;qt.scenegraph.time.renderloop=true;js.debug=true;qml.debug=true" MACDOCK_DUMP=1 "${BIN:-$REPO/shell/dock/build/macdock}" >>"$L" 2>&1 &
 NPIDS="$NPIDS $!"
 for _ in $(seq 120); do grep -q "macdock-pos" "$L" 2>/dev/null && break; sleep 0.5; done; sleep 3
 
