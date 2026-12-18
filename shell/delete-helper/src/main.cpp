@@ -106,13 +106,13 @@ int runSoundWatch()
     }
     auto *debounce = new QTimer(qApp);
     debounce->setSingleShot(true);
-    debounce->setInterval(250);
-    QObject::connect(debounce, &QTimer::timeout, qApp, [] {
+    debounce->setInterval(1000);
+    auto *sink = new TrashSoundWatch(debounce);
+    QObject::connect(sink, &TrashSoundWatch::sound, qApp, [] {
         std::fprintf(stderr, "skeuopear-delete: trashed -> sound\n");
         KNotification::event(QStringLiteral("trashed"), QString(), QString(), QString(), KNotification::CloseOnTimeout,
                              QStringLiteral("skeuopear-delete"));
     });
-    auto *sink = new TrashSoundWatch(debounce);
     // KDirNotify's FilesAdded(QString directory) is a broadcast signal on interface org.kde.KDirNotify (any path)
     if (!bus.connect(QString(), QString(), QStringLiteral("org.kde.KDirNotify"), QStringLiteral("FilesAdded"), sink, SLOT(filesAdded(QString)))) {
         std::fprintf(stderr, "skeuopear-delete: cannot watch KDirNotify\n");
