@@ -1,0 +1,7 @@
+# Skeuopear Motion (ANIM1, 2026-12-18): once per account, drop stale kwinrc keys that switch ON a stock rival of the
+# effects Skeuopear picks (Genie, maximise, full screen, open/close scale, desktop slide). Removes lines only, never
+# writes a key, so the account falls back to /etc/xdg/kwinrc and any later choice in System Settings still wins.
+Version=6
+
+Id=skeuopear-motion-rivals-1
+Script=skeuopear-motion-rivals.sh,sh
