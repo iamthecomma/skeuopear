@@ -1030,6 +1030,12 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
 
     // scrollbars
     case PM_ScrollBarExtent:
+        // STYLE2: asked by a scroll area (not its bar), the question is "how much room does my bar take from the
+        // contents" — none, the transient bar lies over them. Dolphin's view (KItemListContainer::updateGeometries)
+        // subtracted the full extent and left an empty strip under the overlay bar.
+        if (widget && qobject_cast<const QAbstractScrollArea *>(widget) && styleHint(SH_ScrollBar_Transient, option, widget)) {
+            return 0;
+        }
         return Metrics::ScrollBar_Extend;
     case PM_ScrollView_ScrollBarOverlap:
         // STYLE1: transient bars lie over the contents (Mac), not beside them
