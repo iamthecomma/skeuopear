@@ -85,8 +85,8 @@ class Zoom {
             if (!o.normalWindow && !o.dialog && !o.utility) { console.log("skeuopear_zoom: fs skip " + info); continue; }
             if (o.zoomFsAnim) cancel(o.zoomFsAnim);
             o.zoomFsAnim = animate({ window: o, duration: this.fsDuration, keepAlive: false, animations: [
-                { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.OutCubic },
-                { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.OutCubic }] });
+                { type: Effect.Translation, from: { value1: on ? 0 : X, value2: 0 }, to: { value1: on ? X : 0, value2: 0 }, curve: QEasingCurve.InOutSine },
+                { type: Effect.Opacity, from: on ? 1.0 : 0.0, to: on ? 0.0 : 1.0, curve: QEasingCurve.InOutSine }] });
             console.log("skeuopear_zoom: fs slide " + info + " anim=" + o.zoomFsAnim); n++;
         }
         console.log("skeuopear_zoom: fullscreen " + on + " slid " + n);
@@ -150,10 +150,13 @@ class Zoom {
         console.log("skeuopear_zoom: from=" + JSON.stringify(from) + " to=" + JSON.stringify([N.x, N.y, N.width, N.height])
             + " E=" + JSON.stringify([E.x, E.y, E.width, E.height]) + " borders=" + JSON.stringify(borders)
             + " shader=" + s.id);
-        const dur = (fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0)) ? this.fsDuration
+        const fsMove = fsNow || wasFs || Date.now() < (w.zoomFsUntil || 0);
+        // curves (D4/alone.5, SPACES1): full screen eases in and out like Genie (InOutSine); maximise/tile start fast (OutCubic)
+        const curve = fsMove ? QEasingCurve.InOutSine : QEasingCurve.OutCubic;
+        const dur = fsMove ? this.fsDuration
             : (N.width * N.height >= from.width * from.height ? this.duration : this.shrinkDuration);
         if (this.slideOnMax && !fsNow && !wasFs) this.slideOthers(w, N.width * N.height > from.width * from.height);
-        console.log("skeuopear_zoom: dur " + dur + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + (this.maxB && !fsNow && !wasFs));
+        console.log("skeuopear_zoom: dur " + dur + " curve=" + (curve === QEasingCurve.InOutSine ? "InOutSine" : "OutCubic") + " fsNow=" + fsNow + " wasFs=" + wasFs + " fadeIn=" + (this.maxB && !fsNow && !wasFs));
         w.zoomFrom = from; w.zoomTo = { x: N.x, y: N.y, width: N.width, height: N.height }; w.zoomStart = Date.now(); w.zoomDur = dur;
         w.zoomAnim = animate({
             window: w,
@@ -161,7 +164,7 @@ class Zoom {
             animations: [
                 { type: Effect.Size, from: hold, to: hold },
                 { type: Effect.Translation, from: shift, to: shift },
-                { type: Effect.ShaderUniform, fragmentShader: s.id, uniform: "progress", from: 0.0, to: 1.0, curve: QEasingCurve.OutCubic }
+                { type: Effect.ShaderUniform, fragmentShader: s.id, uniform: "progress", from: 0.0, to: 1.0, curve: curve }
             ]
         });
     }
