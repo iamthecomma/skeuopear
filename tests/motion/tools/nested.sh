@@ -10,6 +10,8 @@ T="$(dirname "$(realpath "$0")")"; R="$(dirname "$T")"
 steps=$(realpath "$1"); out=$(realpath -m "$2")
 REAL_HOME=/var/home/iamthecomma
 rm -rf "$out"; mkdir -p "$out/home/.config" "$out/home/.local/share/kwin/effects"
+# SCRIPTS="skeuopear-tiler …": repo copies of KWin scripts shadow the installed ones (user data dir wins)
+for sc in ${SCRIPTS:-}; do mkdir -p "$out/home/.local/share/kwin/scripts"; cp -r "$R/../../kwin/scripts/$sc" "$out/home/.local/share/kwin/scripts/"; done
 for e in "$R"/../../kwin/effects/*/; do [ -e "$e/CMakeLists.txt" ] && continue; cp -r "$e" "$out/home/.local/share/kwin/effects/"; done  # C++ effects (skeuopear_maximise) come from QT_PLUGIN_PATH   # final effects (kwin/effects/skeuopear_*)
 {
   echo "[Plugins]"
