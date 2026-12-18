@@ -13,7 +13,7 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 set(CMAKE_CXX_STANDARD 20)
 
-find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui)
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Core Gui DBus)
 find_package(KF6CoreAddons REQUIRED)
 find_package(KF6Config REQUIRED)
 find_package(KDecoration3 REQUIRED)
@@ -24,7 +24,7 @@ add_library(org.kde.skeuopear MODULE
     src/paint.cpp
     src/decoration.cpp
     src/button.cpp)
-target_link_libraries(org.kde.skeuopear PRIVATE Qt6::Core Qt6::Gui KF6::CoreAddons KF6::ConfigCore KDecoration3::KDecoration)
+target_link_libraries(org.kde.skeuopear PRIVATE Qt6::Core Qt6::Gui Qt6::DBus KF6::CoreAddons KF6::ConfigCore KDecoration3::KDecoration)
 target_compile_definitions(org.kde.skeuopear PRIVATE QT_NO_KEYWORDS)
 
 # recipes: <prefix>/share/skeuopear/frame/recipes/*.json
