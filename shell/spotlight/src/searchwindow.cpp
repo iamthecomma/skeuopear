@@ -3,8 +3,10 @@
 
 #include <KApplicationTrader>
 #include <KFileItem>
+#include <KConfigGroup>
 #include <KIO/CommandLauncherJob>
 #include <KIO/OpenUrlJob>
+#include <KSharedConfig>
 #include <KShell>
 #include <KUriFilter>
 #include <KIO/Global>
@@ -23,6 +25,7 @@
 #include <QPainterPath>
 #include <QScreen>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QWindow>
 
 #include <algorithm>
@@ -367,6 +370,8 @@ SearchWindow::SearchWindow(bool layerShell)
     , m_field(new QLineEdit(this))
     , m_results(new ResultsView(this))
     , m_preview(new PreviewPane(this))
+    , m_body(new QWidget(this))
+    , m_grow(new QVariantAnimation(this))
     , m_settle(new QTimer(this))
 {
     setAttribute(Qt::WA_TranslucentBackground);
@@ -384,10 +389,21 @@ SearchWindow::SearchWindow(bool layerShell)
     m_field->setPalette(pal);
     m_field->installEventFilter(this);
 
+    // The surface keeps the open panel's size (layer-shell centres it, so the field never moves); only the field row is
+    // painted until results arrive, then the panel grows downwards. List and preview keep their full size inside m_body,
+    // whose height cuts them off: they are revealed at scale 1, never stretched (RULES: window contents never stretch).
     const QRect P = panelRect();
     m_field->setGeometry(P.x() + 52, P.y() + 10, P.width() - 66, 40);
-    m_results->setGeometry(P.x() + 8, P.y() + 66, 300, P.height() - 74);
-    m_preview->setGeometry(P.x() + 317, P.y() + 61, P.width() - 317, P.height() - 61);
+    m_body->setGeometry(P.x(), P.y() + FieldHeight + 1, P.width(), 0);
+    m_results->setParent(m_body);
+    m_preview->setParent(m_body);
+    m_results->setGeometry(8, 5, 300, P.height() - 74);
+    m_preview->setGeometry(317, 0, P.width() - 317, P.height() - 61);
+    m_body->hide();
+
+    m_grow->setEasingCurve(QEasingCurve::OutCubic);
+    connect(m_grow, &QVariantAnimation::valueChanged, this, [this](const QVariant &v) { setOpenHeight(v.toInt()); });
+    setOpenHeight(FieldHeight);
 
     m_settle->setSingleShot(true);
     m_settle->setInterval(1500);
@@ -425,6 +441,54 @@ QRect SearchWindow::panelRect() const
     return rect().adjusted(Margin, Margin, -Margin, -Margin);
 }
 
+QRect SearchWindow::visiblePanel() const
+{
+    QRect r = panelRect();
+    r.setHeight(m_open);
+    return r;
+}
+
+void SearchWindow::setOpenHeight(int h)
+{
+    h = std::clamp(h, FieldHeight, PanelSize.height());
+    m_open = h;
+    const int body = h - FieldHeight - 1;
+    m_body->resize(m_body->width(), std::max(0, body));
+    m_body->setVisible(body > 0);
+    // clicks below the visible panel (and its shadow) go to whatever is underneath, not to an invisible surface
+    setMask(QRegion(0, 0, width(), Margin + h + Margin));
+    update();
+}
+
+bool SearchWindow::reduceMotion() const
+{
+    auto cfg = KSharedConfig::openConfig(u"skeuopearrc"_s);
+    cfg->reparseConfiguration();
+    return cfg->group(u"Motion"_s).readEntry("ReduceMotion", false);   // MOTION1: no growth animation, just the end state
+}
+
+void SearchWindow::growTo(bool open, bool animate)
+{
+    const int target = open ? PanelSize.height() : FieldHeight;
+    if (m_grow->state() == QAbstractAnimation::Running) {
+        if (m_grow->endValue().toInt() == target)
+            return;   // already on its way there
+        m_grow->stop();
+    }
+    if (m_open == target)
+        return;
+    if (!animate || !isVisible() || reduceMotion()) {
+        setOpenHeight(target);
+        return;
+    }
+    // about 0.2 s to open (Mac-like), a touch quicker to close; a reversal mid-way starts from where it is
+    const int full = PanelSize.height() - FieldHeight;
+    m_grow->setDuration(std::max(60, (open ? 200 : 160) * std::abs(target - m_open) / full));
+    m_grow->setStartValue(m_open);
+    m_grow->setEndValue(target);
+    m_grow->start();
+}
+
 void SearchWindow::Toggle()
 {
     isVisible() ? dismiss() : popup();
@@ -445,6 +509,7 @@ void SearchWindow::popup()
     if (isVisible())
         return;
     m_manager->setupMatchSession();
+    growTo(!m_matches.isEmpty(), false);   // opens as it was left: just the field, or the field + the last query's results
     if (!m_layerShell && screen())   // plain window: centre it ourselves
         move(screen()->availableGeometry().center() - rect().center());
     show();
@@ -505,6 +570,7 @@ void SearchWindow::onMatches(const QList<QueryMatch> &matches)
                 rows.append({false, m_matches[i].text(), i});
     }
     m_results->setRows(rows, &m_matches);
+    growTo(!m_matches.isEmpty(), true);   // results arrived → grow in; query cleared → back to just the field
 }
 
 void SearchWindow::syncPreview()
@@ -554,7 +620,7 @@ void SearchWindow::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const QRectF P = QRectF(panelRect()).adjusted(0.5, 0.5, -0.5, -0.5);
+    const QRectF P = QRectF(visiblePanel()).adjusted(0.5, 0.5, -0.5, -0.5);
     constexpr qreal radius = 12;
 
     // soft shadow, stacked inside the surface margin, a little heavier below
@@ -583,7 +649,9 @@ void SearchWindow::paintEvent(QPaintEvent *)
     p.drawEllipse(c, 8, 8);
     p.drawLine(c + QPointF(5.8, 5.8), c + QPointF(12, 12));
 
-    // hairlines: under the field, between list and preview
+    // hairlines: under the field (once results show), between list and preview
+    if (m_open <= FieldHeight + 1)
+        return;
     p.setPen(QPen(kHairline, 1));
     p.drawLine(QPointF(P.left() + 1, P.top() + 60.5), QPointF(P.right() - 1, P.top() + 60.5));
     if (!m_matches.isEmpty())
