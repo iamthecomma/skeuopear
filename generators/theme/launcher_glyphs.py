@@ -9,14 +9,14 @@ Shapes: where a name has two fair drawings, the pack (Atelier ART1, item "Launch
   A  moon, ring arrow, two people, door, star, tile grid, push pin
   B  "z z", two chasing arrows, person with arrows, bracket and arrow, ribbon, 3 x 3 dots, thumb tack
 Unambiguous names (shut down = power, lock = padlock, settings = gear, bell) are the same in both.
-Nothing ships until the user picks: APPROVED = None -> write() writes nothing (test: test_menu_glyphs.py).
+The user picked A (pack ART1, 2026-12-18). APPROVED = None -> write() writes nothing.
 The top-bar names (bell, VPN, Wi-Fi off) are not a choice: drawn in the tray's grey family (parts/tray_placeholders.py EXTRA).
 """
 from __future__ import annotations
 import sys
 from pathlib import Path
 
-APPROVED: str | None = None     # "A" | "B" once the user answers pack ART1
+APPROVED: str | None = "A"      # pack ART1 answer "lancador" (user 2026-12-18)
 WIDTH = 1.25                    # approved symbolic weight 'b'
 NEUTRAL = "#dedede"
 

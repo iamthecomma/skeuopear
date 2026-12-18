@@ -69,7 +69,9 @@ def bbox(name: str) -> tuple[float, float, float, float]:
 
 
 def colours(T) -> dict:
+    # line: every bar glyph's one colour = the bar's menu text (ART2, pack ART1 "bandeja"); status icons use it only
     return {"text": T("color.topbar.text"), "dim": T("color.text.dim"), "fill": T("color.battery.fill"),
+            "line": T("color.text.label"), "ink": T("color.topbar.stops")[1],
             "low": T("color.battery.low"), "critical": T("color.battery.critical"),
             "low_at": int(T("color.battery.low_at")), "critical_at": int(T("color.battery.critical_at"))}
 
@@ -139,26 +141,41 @@ def bar_svg(pct: int, mode: str, c: dict, s: float = 1.0) -> str:
             f'viewBox="0 0 {w} 25"><g>{g}</g></svg>\n')
 
 
-def status_glyph(name: str, lv: float | None, c: dict, size: float = 22.0) -> str:
-    """A battery-* status icon's drawing in a size x size box: the same body (wider than tall, nub right), level fill,
-    the colour step by the level the NAME says (battery-020 amber, -010/-000 red), and for -charging a bolt / for
-    -charged a plug in the body's middle, where the bar shows the number. battery-missing: faint outline, no fill."""
+# ART2 (user, pack ART1 "bateria", 2026-12-18: "this pill does not match ... never draw an icon in a vacuum, follow the set"):
+# the status icon is the icon family's OWN battery glyph (drafts/glyphs.py "battery": body 17 x 10, corner 2, nub 2.5 x 4
+# on the 24 grid) at the tray's scale 22/24 and stroke (Wi-Fi beside it: 1.8 px), in the bar's one colour (c["line"]);
+# the level fills the body in that colour, amber <= 20 %, red <= 10 % (outline and fill); -charging: the family's bolt
+# cut out of the body in the bar's dark ink with a 1 px edge of the line colour, -charged: the plug the same way.
+ICON_LOOKS = {"A": 1.8, "B": 1.25}     # stroke px at 22: A = the tray's 1.8 (Wi-Fi), B = the thin pear's 1.25
+ICON_LOOK = "A"                        # decided alone (AUTONOMOUS, ART2): same stroke as its neighbour Wi-Fi
+
+
+def status_glyph(name: str, lv: float | None, c: dict, size: float = 22.0, look: str | None = None) -> str:
+    """A battery-* status icon in a size x size box (the family glyph, see above). battery-missing: faint outline."""
     stem = name.removesuffix("-symbolic")
     missing = "missing" in stem
     lv = .72 if lv is None else lv                  # profile icons (no level): as the placeholders were
     t = None if missing else tone(round(lv * 100), c)
-    total = W + NUB_GAP + NUB_W
-    k = (size - 0.8) / total
-    w, h = W * k, H * k
-    x, y = 0.4, (size - h) / 2
-    sw = ICON_SW * size / 22
-    g = body_svg(x, y, 0 if missing else lv, t or c["dim"], t or c["dim"], sw=sw, w=w, h=h, r=R * k * 1.15,
-                 opacity=.45 if missing else 1, pad=ICON_PAD * size / 22, fill_r=FILL_R * k)
+    line = t or c.get("line", c["dim"])
+    k = size / 24
+    sw = ICON_LOOKS[look or ICON_LOOK] * size / 22
+    x, y, w, h, r = 2 * k, 7 * k, 17 * k, 10 * k, 2 * k
+    op = ' opacity=".45"' if missing else ""
+    g = (f'<g{op}><rect x="{x:.3f}" y="{y:.3f}" width="{w:.3f}" height="{h:.3f}" rx="{r:.3f}" fill="none" '
+         f'stroke="{line}" stroke-width="{sw:.3f}"/>'
+         f'<rect x="{19.5 * k:.3f}" y="{10 * k:.3f}" width="{2.5 * k:.3f}" height="{4 * k:.3f}" rx="{0.8 * k:.3f}" '
+         f'fill="{line}"/>')
+    pad = 1.0 * size / 22
+    ix, iy, iw, ih = x + sw / 2 + pad, y + sw / 2 + pad, w - sw - 2 * pad, h - sw - 2 * pad
+    if not missing and lv > 0:
+        g += (f'<rect x="{ix:.3f}" y="{iy:.3f}" width="{max(iw * lv, 1.2 * k):.3f}" height="{ih:.3f}" '
+              f'rx="{min(r - sw / 2, ih / 2) * .6:.3f}" fill="{line}"/>')
+    g += "</g>"
     side = "bolt" if stem.endswith("-charging") or "-charging-" in stem else "plug" if "charged" in stem else None
     if side:
         bx, by, bw, bh = bbox(side)
-        sc = ICON_SIDE_SCALE * size / 22
-        g += side_at(side, x + w / 2 - bw * sc / 2, y + h / 2 - bh * sc / 2, c["text"], sc, halo="#262626")
+        sc = (h + 2.2 * k) / bh                      # a little taller than the body, centred on it
+        g += side_at(side, x + w / 2 - bw * sc / 2, y + h / 2 - bh * sc / 2, c.get("ink", "#242424"), sc, halo=line)
     return g
 
 
