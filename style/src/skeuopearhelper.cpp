@@ -550,8 +550,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
 {
     if (color.isValid()) {
         Q_UNUSED(outline)
-        Q_UNUSED(seamlessEdges)
-        Face::menuPanel(painter, rect, roundCorners);
+        Face::menuPanel(painter, rect, roundCorners, seamlessEdges); // STYLE1: flat top under the top bar
         return;
     }
     painter->save();

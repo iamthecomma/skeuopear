@@ -564,6 +564,10 @@ void LaunchpadHost::popupMenu(const QVariantList &items, qreal x, qreal y)
         Q_EMIT menuClosed();
     });
     m_menu = menu;
+    // STYLE1 (his Live comment c2612181133479b0a): polish BEFORE the native window exists. winId() on an unpolished
+    // menu made an opaque surface (the style sets WA_TranslucentBackground in polish, too late for the window format),
+    // so the rounded menu sat on a black, square-cornered rectangle.
+    menu->ensurePolished();
     menu->winId();
     if (menu->windowHandle() && m_window) menu->windowHandle()->setTransientParent(m_window);
     menu->popup(m_window ? m_window->mapToGlobal(QPoint(qRound(x), qRound(y))) : QPoint(qRound(x), qRound(y)));
