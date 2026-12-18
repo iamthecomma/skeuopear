@@ -8,7 +8,7 @@ Checks (each listed in the JSON under "checks", FAIL lines on stdout, exit 1 if 
   - skeuopear only: every key of /usr/share/skeuopear/defaults.json read with kreadconfig6 under an EMPTY XDG_CONFIG_HOME
     (= what a brand-new account sees from /etc/xdg; no useradd needed), the session user units' files + enable links
   - session alive: kwin_wayland + plasmashell running; the menu bar window exists and ~/Desktop items are drawn
-    (desktop_ready_check.py, BOOT2); coredumps and kwin/plasmashell error lines since boot (counted)
+    (desktop_ready_check.py, BOOT2); login screen = lock screen look (login_screen_check.py, GREET1); coredumps and kwin/plasmashell error lines since boot (counted)
   - the user's own things: python3 PySide6 import, Fan Control (fanctl_agent.py or macfan.service, read only), tailscaled, user flatpaks
 Output: ~/.cache/R2U/postboot-<label>.json
 """
@@ -101,6 +101,17 @@ for attempt in range(4):
 for k in ('panel_window', 'desktop_icons'):
     v = ready.get(k, {'ok': False, 'detail': 'missing from desktop_ready_check output'})
     check(k, v['ok'], f"{v['detail']} (try {attempt + 1})")
+# GREET1 2026-12-18: the login screen (plasmalogin greeter) showed Fedora's wallpaper, not the lock screen's.
+# login_screen_check.py (next to this file, read-only) layers plasmalogin's config like the greeter and compares.
+if expect == 'skeuopear':
+    r = subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('login_screen_check.py')), '--json'],
+                       capture_output=True, text=True, timeout=60)
+    try:
+        ls = json.loads(r.stdout)
+    except ValueError:
+        ls = {'login_screen_theme': {'ok': False, 'detail': f'no result (rc {r.returncode}): {r.stderr[-300:]}'}}
+    for k, v in ls.items():
+        check(k, v['ok'], v['detail'])
 _, cd = sh('coredumpctl', 'list', '-b', '--no-legend', '--no-pager')
 check('no_coredumps_this_boot', not cd.strip(), cd[:400])
 _, errs = sh('journalctl', '--user', '-b', '-p', 'err', '--no-pager', '-o', 'cat', '_COMM=kwin_wayland', '+', '_COMM=plasmashell')
