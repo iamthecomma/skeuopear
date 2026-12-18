@@ -409,6 +409,11 @@ Window {
         }
     }
 
+    // test evidence (MACDOCK_DUMP=1 only): what each frame is about to draw, on the GUI thread right before the scene
+    // graph sync (LPAD2: frame-by-frame progress against the recorded fingers)
+    onAfterAnimating: if (dumpPositions && visible) console.info("launchpad-frame", Date.now(), progress.toFixed(4), following ? 1 : 0,
+                                                                 stage.shown ? 1 : 0, content.opacity.toFixed(3), content.scale.toFixed(4))
+
     NumberAnimation {
         id: followFinish
         target: window
