@@ -144,6 +144,13 @@ else:
             "/usr/share/plasma/shells/*/contents/updates/skeuopear-*.js")}
     if not all(session["battery_bar"].values()):
         bad.append(f"layout: battery B not reverted: {session['battery_bar']}")
+    # ART2: Kickoff's bar icon is an icon NAME (the square bar pear, bar colour), and the image's theme ships it
+    pear_icon = Path("/usr/share/icons/Skeuopear/status/scalable/skeuopear-pear-symbolic.svg")
+    session["bar_pear"] = {"layout_uses_name": 'writeConfig("icon", "skeuopear-pear-symbolic")' in t,
+                           "theme_ships_it": pear_icon.is_file(),
+                           "migration_step": upd.is_file() and "kickoff-pear" in upd.read_text()}
+    if not all(session["bar_pear"].values()):
+        bad.append(f"layout: bar pear icon not wired: {session['bar_pear']}")
 lnf_defaults = (LNF / "contents/defaults").read_text() if (LNF / "contents/defaults").is_file() else ""
 if "[Desktop][org.kde.plasma.desktop]\nContainment=org.kde.desktopcontainment" not in lnf_defaults:
     bad.append("global theme defaults: desktop containment is not the plain one (folder view would draw a 2nd set of icons)")
