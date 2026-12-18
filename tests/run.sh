@@ -8,7 +8,7 @@
 #         first desktop (KWin + plasmashell, layout from the default global theme, Dock/desktop/Spotlight units, Spotlight
 #         open, lock greeter; screenshots, 0 script errors) · 8 top-bar battery B (tests/battery_bar.sh, R3G).
 #         · 9 wheel changes a value control only after a click (R3W) · 10 the image itself ships python3-pyside6 on
-#         its own Qt (R3Y).  Exit = number of failed checks.
+#         its own Qt (R3Y) · 11 short stop timeouts for plasmalogin + plasmashell (FRZ2, BUGS P2-3 b).  Exit = number of failed checks.
 set -u
 PODMAN=${PODMAN:-podman}   # CI: PODMAN="sudo podman"
 IMAGE=${1:?image}; OUT=${2:-results}; UPD=${3:-}
@@ -62,5 +62,9 @@ $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo
   && note "ok  10 image ships PySide6 ($(grep -m1 -o 'PySide6 [0-9.]* on Qt [0-9.]*' "$OUT/pyside6.txt"), qtbase = built-against)" \
   || { note "FAIL 10 PySide6 in the image (pyside6.txt)"; fails=$((fails+1)); }
 cat "$OUT/pyside6.txt"
+# 11 FRZ2: the image itself cuts the 40-45 s shutdown waits (plasmalogin + a switched-away plasmashell ignore SIGTERM) to 5 s
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/stop_timeouts.sh > "$OUT/stop_timeouts.txt" 2>&1 \
+  && note "ok  11 stop timeouts 5 s (plasmalogin.service, user plasma-plasmashell.service; drop-ins parse)" \
+  || { note "FAIL 11 stop timeouts (stop_timeouts.txt)"; fails=$((fails+1)); }
 note "failed checks: $fails"
 exit $fails
