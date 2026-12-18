@@ -23,9 +23,12 @@ change while ⌘ is held: the next key uses the new app's rule (Shift added/drop
 pressed as, so its repeat (value 2) and release follow it across focus changes; ⌘'s own repeats are dropped. Switch flip,
 unplug or exit release all we pressed; keys still held become stale. A keyboard is grabbed only once all its keys are up.
 
-**Switch.** `enabled` in `~/.config/skeuopear/keys.conf` (default `/etc/xdg/skeuopear/keys.conf`), `[General]`, read live.
-`false` = every key passes untouched. The widget style (`style/`) reads the SAME key: `true` → menus show ⌘ ⌥ ⌃ ⇧ for the
-shortcuts as the user types them (Ctrl+C shown as ⌘C, the real Ctrl as ⌃); `false` → stock Ctrl/Alt/Meta text.
+**Switch.** ONE switch for keys and menu labels: `skeuopearrc [Keys] MacKeys` (Mac Features; image default true in
+`data/xdg/skeuopearrc`), read live (file watched). The old `enabled` in `skeuopear/keys.conf` counts only when MacKeys is absent.
+`false` = every key passes untouched. While ⌘ is really remapped (switch on, rules loaded, ≥ 1 keyboard grabbed) the daemon
+writes `$XDG_RUNTIME_DIR/skeuopear-keys/labels` (`labelRules()`, rules.h: per-app cmdAs + reverse map, + its pid); the widget
+style (`style/src/skeuopearmackeys.cpp`) draws menu shortcuts as the keys the user presses, per app, only from that file
+(Konsole Ctrl+Shift+C → ⌘C, Ctrl+C → ⌃C; Configure Ctrl+Shift+, → ⌘,). No file / dead pid → stock Ctrl/Alt text.
 
 **Risks.** Secure input: we see every keystroke (never logged); group input gives every user process keylogger access.
 Games/VMs/RDP want raw keys → `raw` apps (a game without a desktop file gets default rules). ⌘+mouse is not remapped
@@ -35,6 +38,6 @@ released. Plasma's Meta shortcuts (Meta+E/D/W/V, arrows, 1…9) are unreachable 
 `rules.json`, never onto Ctrl+key/Alt+Tab combos apps use. Generic ⌘→Ctrl can hit Plasma Ctrl shortcuts (Ctrl+F1…F4,
 Ctrl+Esc). Combined keyboard+touchpad nodes are not grabbed.
 
-**Root, once.** `data/70-skeuopear-keys.rules` (/dev/uinput → group input), `data/uinput.conf`, user in group `input`
-(Kinoite: `grep '^input:' /usr/lib/group | sudo tee -a /etc/group; sudo usermod -aG input $USER`, re-login). Then
-`systemctl --user enable --now skeuopear-keys` (`data/skeuopear-keys.service`).
+**Access (image, no root step).** `data/70-skeuopear-keys.rules` tags keyboards and /dev/uinput `uaccess` (logind ACL for
+the active seat's user; no group input, no /etc/group edit); `data/uinput.conf` loads uinput; the user unit ships enabled
+(`image/rootfs/.../plasma-workspace.target.wants/skeuopear-keys.service`). Takes effect from the next boot + login.
