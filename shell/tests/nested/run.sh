@@ -28,7 +28,7 @@ export XDG_DATA_DIRS="$cfg/data:/usr/share:/var/lib/flatpak/exports/share:$HOME/
 export OUT=$out REPO STEPS=$steps HERE SOCK=r1i-$$ KWIN_LOG=$out/kwin.log
 dbus-run-session -- bash -c '
   W=${W:-1440}; H=${H:-900}; S=${SCALE:-2}
-  QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true" QT_FORCE_STDERR_LOGGING=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width $((W*S)) --height $((H*S)) \
+  QT_LOGGING_RULES="js.debug=true;qml.debug=true;kwin_scripting.debug=true" QT_FORCE_STDERR_LOGGING=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 kwin_wayland --virtual --width ${PW:-$((W*S))} --height ${PH:-$((H*S))} \
     --socket "$SOCK" --no-lockscreen >"$KWIN_LOG" 2>&1 &
   KWIN_PID=$!; NPIDS=""
   for i in $(seq 150); do [ -S "$XDG_RUNTIME_DIR/$SOCK" ] && break; sleep 0.1; done

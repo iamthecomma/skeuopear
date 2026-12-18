@@ -150,6 +150,17 @@ Item {
         return Workspace.stackingOrder.some(w => w.resourceClass === "macdock" && w.output
             && w.frameGeometry.width >= w.output.geometry.width && w.frameGeometry.height >= w.output.geometry.height);
     }
+    // What Launchpad SHOWS follows the whole pinch (LPAD2 2026-12-18): KWin's progress is |scale - 1| / 0.2, full at scale
+    // 0.8 / 1.2; his recorded pinches (2015, libinput 1.32) got there 32-77 ms into a 130-250 ms pinch, so Launchpad was
+    // drawn in 2 frames (about 30 %, then 100 %) and the rest of the pinch moved nothing. Back to the scale, then the share
+    // of a whole pinch: in to scale 0.5, out to 1.6 (his pinches end at 0.35-0.72, median 0.53; spreads at 1.32-2.06,
+    // median 1.68). The Commit/Cancel decision stays on KWin's progress (pinchLast, thresholds above: misread guard).
+    readonly property real pinchInFull: 0.5
+    readonly property real pinchOutFull: 1.6
+    function pinchShown(dir, progress) {
+        const d = 0.2 * Math.max(0, progress);       // |scale - 1|
+        return Math.min(1, dir === "in" ? d / (1 - pinchInFull) : d / (pinchOutFull - 1));
+    }
     function pinchMove(dir, progress) {
         if (pinchDir !== "" && pinchDir !== dir) return;    // the other handler, cancelled by KWin
         if (pinchDir === "") {
@@ -163,7 +174,7 @@ Item {
         }
         if (pinchMode === "none") return;
         pinchLast = Math.min(1, Math.max(0, progress));
-        call("SetProgress", [pinchLast]);
+        call("SetProgress", [pinchShown(dir, progress)]);
     }
     function pinchEnd(dir, full) {
         if (pinchDir !== dir) return;                        // a handler KWin dropped when the pinch chose a direction
