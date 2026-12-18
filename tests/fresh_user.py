@@ -18,6 +18,7 @@ Purpose: proves the look ships as system defaults (/etc/xdg) and not as files co
   in the tray, the existing-account update script installed; battery-* icons are Skeuopear's (battery-010 critical red).
   Sidebar places + wallet (R3F): a new account's first user-places.xbel gets the symbolic places (skel marker, user
   units, hook; an account without the marker is not touched); the login manager's PAM opens (creates) the wallet.
+  Login screen (GREET1): tests/deploy/login_screen_check.py (greeter wallpaper + clock = the lock screen's).
 """
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -183,6 +184,15 @@ for d in ("/usr/lib64/qt6/plugins", "/usr/lib/qt6/plugins"):  # C++ effects (R2Z
     for so in sorted(Path(d, "kwin/effects/plugins").glob("skeuopear*.so")):
         kw[so.stem] = read("kwinrc", "Plugins", f"{so.stem}Enabled")
 session["kwin_plugins"] = kw
+# Login screen (GREET1): the plasmalogin greeter shows the lock screen's wallpaper and clock for every account (image
+# drop-in /usr/lib/plasmalogin/plasmalogin.conf.d/50-skeuopear.conf over Fedora's defaults.conf; read-only check)
+lsc = subprocess.run([sys.executable, "-I", str(Path(__file__).resolve().parent / "deploy/login_screen_check.py"), "--json"],
+                     capture_output=True, text=True)
+try:
+    session["login_screen"] = json.loads(lsc.stdout)
+except ValueError:
+    session["login_screen"] = {"login_screen_theme": {"ok": False, "detail": f"no result (rc {lsc.returncode}) {lsc.stderr[-300:]}"}}
+bad += [f"{k}: {v['detail']}" for k, v in session["login_screen"].items() if not v["ok"]]
 for pid in ("skeuopear_genie", "skeuopear_zoom", "skeuopear-tiler", "skeuopear-overview-gesture"):
     if kw.get(pid) != "true":
         bad.append(f"kwin: {pid} not installed + enabled for a new user (reads {kw.get(pid)!r})")

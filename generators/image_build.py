@@ -28,6 +28,7 @@ Repo data, installed by RULE (a later branch that adds a file in one of these pl
   style/tools/sidebar_places.py     -> /usr/share/skeuopear/ + sidebar-places.json (generators/theme/sidebar.py's table):
                                     a new account's first user-places.xbel gets the symbolic places (R3F; image/rootfs)
   plasma/battery-b-undo.sh          -> /usr/share/skeuopear/ (removes the top-bar battery B for one account, R1C12)
+  (generated) login screen          /usr/lib/plasmalogin/plasmalogin.conf.d/50-skeuopear.conf from the lock-screen defaults (GREET1)
     python3 generators/image_build.py --out <root dir>
 """
 from __future__ import annotations
@@ -177,10 +178,39 @@ def build(out: Path) -> dict:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(f"# Skeuopear system defaults (generators/image_build.py). Users override in ~/.config/{fname}.\n"
                      + buf.getvalue())
+    notes.append(login_screen(out, expected))
     man = share / "skeuopear/defaults.json"
     man.parent.mkdir(parents=True, exist_ok=True)
     man.write_text(json.dumps({"files": sorted(made), "defaults": expected, "notes": notes}, indent=1, sort_keys=True) + "\n")
     return {"files": made, "defaults": expected, "notes": notes}
+
+
+LOGIN_DROPIN = "usr/lib/plasmalogin/plasmalogin.conf.d/50-skeuopear.conf"
+
+
+def login_screen(out: Path, expected: dict) -> str:
+    """GREET1: the login screen (plasmalogin 6.8 greeter) looks like the lock screen, for every account.
+    The greeter's QML is compiled into /usr/libexec/plasma-login-greeter (no theme/LnF key, no package to swap); what it
+    reads is plasmalogin's own config: [Greeter] WallpaperPluginId, ShowClock and the wallpaper plugin's group. Fedora's
+    kde-settings-plasmalogin ships /usr/lib/plasmalogin/defaults.conf with the Fedora wallpaper; files in
+    /usr/lib/plasmalogin/plasmalogin.conf.d/ are layered after it and win (measured in a nested KWin: the stock wallpaper
+    process drew Fedora's, with this file it drew ours). /etc/plasmalogin.conf (System Settings > Login Screen) still
+    wins over this file. Values are copied from the lock screen's defaults (/etc/xdg/kscreenlockerrc), one source."""
+    lock = expected.get("kscreenlockerrc", {})
+    plugin = lock.get("Greeter", {}).get("WallpaperPlugin")
+    wall = lock.get(f"Greeter][Wallpaper][{plugin}][General", {}) if plugin else {}
+    if not plugin or not wall.get("Image"):
+        raise SystemExit("login screen: /etc/xdg/kscreenlockerrc has no lock-screen wallpaper to copy (part lnf)")
+    clock = lock.get("Greeter][LnF][General", {}).get("alwaysShowClock", "true")
+    text = ("# Skeuopear (generators/image_build.py, GREET1): the login screen looks like the lock screen (same wallpaper\n"
+            "# and clock as /etc/xdg/kscreenlockerrc). Overrides Fedora's /usr/lib/plasmalogin/defaults.conf;\n"
+            "# System Settings > Login Screen (/etc/plasmalogin.conf) still wins.\n"
+            f"[Greeter]\nShowClock={clock}\nWallpaperPluginId={plugin}\n\n"
+            f"[Greeter][Wallpaper][{plugin}][General]\nImage={wall['Image']}\nPreviewImage={wall['Image']}\n")
+    f = out / LOGIN_DROPIN
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+    return f"login screen: /{LOGIN_DROPIN} (wallpaper {wall['Image']}, clock {clock})"
 
 
 if __name__ == "__main__":
