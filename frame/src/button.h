@@ -17,8 +17,13 @@ public:
     static KDecoration3::DecorationButton *create(KDecoration3::DecorationButtonType type, KDecoration3::Decoration *decoration, QObject *parent);
     void paint(QPainter *painter, const QRectF &repaintArea) override;
 
+protected:
+    void mousePressEvent(QMouseEvent *event) override;
+
 private:
+    void greenClicked(Qt::MouseButton button);
     bool m_standalone = false;
+    bool m_optionClick = false; // Alt (the Mac's Option) held when the green button was pressed
 };
 
 } // namespace Skeuopear

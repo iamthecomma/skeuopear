@@ -4,6 +4,11 @@
 #include "paint.h"
 
 #include <KDecoration3/DecoratedWindow>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QMouseEvent>
 #include <algorithm>
 
 namespace Skeuopear
@@ -23,6 +28,51 @@ Button::Button(DecorationButtonType type, KDecoration3::Decoration *decoration, 
         if (hovered && !m_standalone)
             decoration->requestHideToolTip();
         decoration->update();
+    });
+    // Green = full screen, as on the Mac (SK1 sozinho.3; user 2026-12-18 "the green button must go full screen, double click
+    // on the window must maximize"). KDecoration3 has no full-screen request and KWin's MaximizeButtonLeftClickCommand
+    // ignores "FullScreen" (SPACES1 nested probe, 6.8.4), so the public route is our KWin script skeuopear-fullscreen:
+    // its global shortcut full-screens the window under the pointer (this one: the click is on its button). Replace the
+    // base class's clicked -> requestToggleMaximization connection with ours.
+    if (type == DecorationButtonType::Maximize) {
+        disconnect(this, &DecorationButton::clicked, decoration, nullptr);
+        connect(this, &DecorationButton::clicked, this, &Button::greenClicked, Qt::QueuedConnection);
+    }
+}
+
+void Button::mousePressEvent(QMouseEvent *event)
+{
+    m_optionClick = event->modifiers() & Qt::AltModifier;
+    KDecoration3::DecorationButton::mousePressEvent(event);
+}
+
+void Button::greenClicked(Qt::MouseButton button)
+{
+    KDecoration3::Decoration *d = decoration();
+    if (!d)
+        return;
+    // Option-click (Alt) = maximise ("zoom" on the Mac); middle/right keep KWin's vertical/horizontal maximise
+    if (button != Qt::LeftButton || m_optionClick) {
+        d->requestToggleMaximization(button);
+        return;
+    }
+    // Asynchronous calls only: KWin's own process answers both (it hosts the scripting and kglobalaccel services), a
+    // blocking call from inside KWin would wait for itself. Script not loaded (switched off) -> stock maximise.
+    QDBusMessage loaded = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"),
+                                                         QStringLiteral("org.kde.kwin.Scripting"), QStringLiteral("isScriptLoaded"));
+    loaded << QStringLiteral("skeuopear-fullscreen");
+    auto *watch = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(loaded), this);
+    connect(watch, &QDBusPendingCallWatcher::finished, this, [this, button](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        const QDBusPendingReply<bool> reply = *w;
+        if (reply.isValid() && reply.value()) {
+            QDBusMessage invoke = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/component/kwin"),
+                                                                 QStringLiteral("org.kde.kglobalaccel.Component"), QStringLiteral("invokeShortcut"));
+            invoke << QStringLiteral("Skeuopear Full Screen: green button");
+            QDBusConnection::sessionBus().asyncCall(invoke);
+        } else if (KDecoration3::Decoration *d = decoration()) {
+            d->requestToggleMaximization(button);
+        }
     });
 }
 

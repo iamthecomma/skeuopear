@@ -43,7 +43,14 @@ No tooltips on the window buttons (decided): KDecoration asks KWin for one on ev
 Shipped: Konsole → `konsole-crt` (review 2 R2-4, case A: beige monitor case, title on the case, 5 px sunk bezel, chin
 with vents + power LED; borders stay when maximised, full screen has no frame; inactive = greyer case, LED off).
 
+## Green button = full screen (SPACES1 2026-12-18)
+As on the Mac: a left click on green = full screen; Option(Alt)-click = maximise; middle/right click = KWin's vertical /
+horizontal maximise; a double click on the title bar = maximise (KWin's `TitlebarDoubleClickCommand`, pinned in
+kwin/data/xdg/kwinrc). KDecoration3 has no full-screen request and KWin's `MaximizeButtonLeftClickCommand` has no
+full-screen value (nested probe on 6.8.4), so `src/button.cpp` asks the KWin script `skeuopear-fullscreen` over D-Bus
+(asynchronous: KWin answers itself) to invoke its shortcut "Skeuopear Full Screen: green button", which full-screens the
+window under the pointer. Script switched off -> green falls back to maximise. Nested check: `tests/spaces/green.sh`.
+
 ## Status
 Prototype (R1D, 2026-12-15): Skeuopear recipe (generated from tokens), 4 round corners, wild recipes (ornaments,
-translucency), corners lab. Not yet: config module, app-menu/other buttons, full-screen action on green (Mac Features
-handles it today), recipe switching without restarting KWin for open windows, HiDPI shadows.
+translucency), corners lab. Not yet: config module, app-menu/other buttons, recipe switching without restarting KWin for open windows, HiDPI shadows.

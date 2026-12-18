@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "Skeuopear" }],
+        "Description": "Green title-bar button = full screen (the frame plugin calls this script's shortcut); Meta+Ctrl+F = full screen on/off",
+        "EnabledByDefault": true,
+        "Icon": "view-fullscreen",
+        "Id": "skeuopear-fullscreen",
+        "License": "GPL-3.0-or-later",
+        "Name": "Skeuopear Full Screen",
+        "Version": "0.1"
+    },
+    "X-Plasma-API": "declarativescript"
+}

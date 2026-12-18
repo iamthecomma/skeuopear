@@ -18,6 +18,7 @@ skeuopear_liftEnabled=false
 skeuopear_foldEnabled=false
 skeuopear_spacesEnabled=false
 skeuopear-tilerEnabled=true
+skeuopear-fullscreenEnabled=true
 # TP2 (2026-12-18): 3-finger swipe up = Overview, down = back (kwin/scripts/skeuopear-overview-gesture); KWin's 4-finger up
 # stays. Its user switch is skeuopearrc [Gestures] ThreeFingerOverview; it steps aside when desktops have > 1 row.
 skeuopear-overview-gestureEnabled=true
@@ -26,6 +27,11 @@ magiclampEnabled=false
 maximizeEnabled=false
 fullscreenEnabled=false
 fadeEnabled=false
+
+# Mac title bar (SPACES1, user 2026-12-18): double click = maximise (KWin's default, pinned); green button = full screen
+# (frame plugin + kwin/scripts/skeuopear-fullscreen), Option-click green = maximise.
+[Windows]
+TitlebarDoubleClickCommand=Maximize
 
 [Effect-scale]
 Duration=200
