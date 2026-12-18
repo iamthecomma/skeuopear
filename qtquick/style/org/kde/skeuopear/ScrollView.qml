@@ -46,8 +46,17 @@ T.ScrollView {
     }
 
     data: [
-        Sk.ScrollHandler { // Skeuopear: Mac scrolling (shared core) instead of Kirigami.WheelHandler
-            target: controlRoot.contentItem
+        // Skeuopear: Mac scrolling (shared core) instead of Kirigami.WheelHandler -- except inside plasmashell (BUGW1,
+        // user 2026-12-18 c2612180409491228: scrolling the launcher "fights something"): Plasma's own views there
+        // (Kickoff ...) bring their own Kirigami.WheelHandler on the same Flickable, and two handlers each writing
+        // contentY take turns; plasmashell keeps the stock handler
+        Sk.ScrollHandler {
+            target: Qt.application.name === "plasmashell" ? null : controlRoot.contentItem
+        },
+        Kirigami.WheelHandler {
+            target: Qt.application.name === "plasmashell" ? controlRoot.contentItem : null
+            filterMouseEvents: true
+            keyNavigationEnabled: true
         },
         QtObject {
             id: internal

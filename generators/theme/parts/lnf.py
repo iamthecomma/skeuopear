@@ -165,12 +165,11 @@ menu.writeConfig("icon", "{pear}");
 menu.writeConfig("compactMode", "true");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
-// the battery B (R3G): our plasmoid just left of the tray; the stock battery stays in the tray for its popup (ours
-// opens it on click), hidden there so the bar shows one battery. Hidden on a machine with no battery.
-bar.addWidget("org.skeuopear.battery");
+// battery: Plasma's own Power and Battery applet in the tray, "Always shown", drawn with the Skeuopear battery-* icons
+// (user 2026-12-18 c261218035254b295: he wanted only an icon, not a widget that moves the tray; battery B reverted)
 var tray = bar.addWidget("org.kde.plasma.systemtray");
 tray.currentConfigGroup = ["General"];
-tray.writeConfig("hiddenItems", ["org.kde.plasma.battery"]);
+tray.writeConfig("shownItems", ["org.kde.plasma.battery"]);
 var clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showSeconds", "0");

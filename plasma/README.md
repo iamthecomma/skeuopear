@@ -6,13 +6,9 @@ Ladder rung: 1 (0 stock setting · 1 data read by a stock engine · 2 our plugin
 
 Status: empty — layout only (RUN 1 groundwork).
 
-## Top-bar battery B (`plasmoids/org.skeuopear.battery`, R3G)
-Our own widget beside the tray; Plasma's Power and Battery applet is not modified, only hidden in the tray of the
-new-user layout (generators/theme/parts/lnf.py), so a click on ours can open its popup. Existing accounts are not touched.
-
-**Undo, per account:** `bash /usr/share/skeuopear/battery-b-undo.sh` (repo: `plasma/battery-b-undo.sh`) in the user's
-Plasma session — removes the widget and sets the stock battery to "Always shown" in the tray (Plasma's default "when
-relevant" hides it on AC at full charge / charge limit); a 2nd run changes nothing. By hand:
-right-click the battery in the top bar → Remove; right-click the tray arrow → Configure System Tray → Entries → Power and
-Battery → "Always shown". The `battery-*` icons come from the Skeuopear icon theme: another icon theme brings
-back its own. CI check 8 (tests/battery_bar.sh) runs the script in a nested session and checks both effects.
+## Top-bar battery (battery B reverted 2026-12-18)
+The R3G widget `org.skeuopear.battery` is gone (user 2026-12-18: he wanted only an icon, not a widget that moved the
+tray). The bar shows Plasma's own Power and Battery applet in the tray, "Always shown", drawn with the Skeuopear
+`battery-*` icons (generators/theme/parts/_battery.py, tray_placeholders.py). Existing accounts: the Plasma update script
+`updates/skeuopear-battery-b-undo.js` (installed to plasma/shells/org.kde.plasma.desktop/contents/updates/) runs once at
+the next plasmashell start; `battery-b-undo.sh` does the same by hand. CI check 8 (tests/battery_bar.sh).
