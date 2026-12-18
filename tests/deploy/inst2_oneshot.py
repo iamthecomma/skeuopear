@@ -17,7 +17,7 @@ import json, os, re, shutil, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
-DIGEST = '@DIGEST@'  # @WHAT@
+DIGEST = 'sha256:baa8fa8224fdd8a986ae7083adf3eb7a6ef19aa6e2132b79e988045076246b7c'  # run2 aadd855, CI 50260018878
 HOME = Path.home()
 SHARE = HOME / '.local/share/skeuopear-inst2'
 AUTO = Path(os.environ.get('INST2_AUTOSTART') or HOME / '.config/autostart')
@@ -148,6 +148,9 @@ def measure(boot='-1', windows=5):
 
 
 def write_run2(md):
+    if os.environ.get('INST2_NO_POST') == '1':
+        log('no-post: RUN2 report not written\n' + md)
+        return
     if subprocess.run(['mountpoint', '-q', str(VAULT)]).returncode != 0:
         log('vault not mounted: RUN2 report kept in the log only\n' + md)
         return
@@ -177,7 +180,7 @@ def do_postboot():
     r = subprocess.run(cmd, capture_output=True, text=True)
     out = (r.stdout + r.stderr).strip()
     try:
-        md, f, d = measure('-1')
+        md, f, d = measure('-1', int(os.environ.get('INST2_WINDOWS', '5')))
         write_run2(md)
         extra = ' FRZ2 %s; DOCK1 %s.' % ('%.1f s, %d timeouts' % (f['seconds'], len(f['timeouts'])) if 'seconds' in f
                                         else f.get('error', '?'),
