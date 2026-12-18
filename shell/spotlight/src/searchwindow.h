@@ -11,6 +11,7 @@
 
 class QLineEdit;
 class QTimer;
+class QVariantAnimation;
 namespace KRunner { class RunnerManager; }
 namespace KIO { class PreviewJob; }
 
@@ -74,6 +75,7 @@ public:
     void setShotMode(bool on) { m_shotMode = on; }
     static constexpr int Margin = 24;   // room for the soft shadow inside the surface
     static constexpr QSize PanelSize{720, 460};
+    static constexpr int FieldHeight = 60;   // the closed panel: just the search field (Mac: results grow in below it)
 public Q_SLOTS:
     Q_SCRIPTABLE void Toggle();
     Q_SCRIPTABLE void Query(const QString &text);
@@ -89,7 +91,11 @@ private:
     void onMatches(const QList<KRunner::QueryMatch> &matches);
     void runCurrent();
     void syncPreview();
-    QRect panelRect() const;
+    QRect panelRect() const;       // the full (open) panel inside the shadow margin
+    QRect visiblePanel() const;    // the part shown now: field row + as much of the results as has grown in
+    void setOpenHeight(int h);
+    void growTo(bool open, bool animate);
+    bool reduceMotion() const;
 
     bool m_layerShell;
     bool m_shotMode = false;
@@ -97,6 +103,9 @@ private:
     QLineEdit *m_field;
     ResultsView *m_results;
     PreviewPane *m_preview;
+    QWidget *m_body;               // holds list + preview at full size; its height clips them (reveal, never stretch)
+    QVariantAnimation *m_grow;
+    int m_open = FieldHeight;      // visible panel height, FieldHeight .. PanelSize.height()
     QTimer *m_settle;
     QList<KRunner::QueryMatch> m_matches;
 };
