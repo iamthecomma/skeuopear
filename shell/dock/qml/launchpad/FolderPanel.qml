@@ -145,7 +145,7 @@ Item {
         width: panel.width
         height: panel.fullHeight
         y: window.folderShown ? -panel.lift : 0
-        Behavior on y {
+        Behavior on y { enabled: window.visible;
             YAnimator {
                 duration: window.folderShown ? panel.openMs : panel.closeMs
                 easing.type: Easing.BezierSpline
@@ -162,7 +162,7 @@ Item {
             x: Math.round(window.sideMargin + panel.col * window.cellW + window.cellW / 2 - width / 2)
             clip: true
             opacity: window.folderShown ? 1 : 0
-            Behavior on opacity {
+            Behavior on opacity { enabled: window.visible;
                 OpacityAnimator {
                     duration: window.folderShown ? panel.openMs : panel.closeMs
                     easing.type: Easing.BezierSpline
@@ -195,7 +195,7 @@ Item {
         clip: true
         y: window.folderShown ? 0 : -panel.fullHeight
         Behavior on y {
-            enabled: !panel.snap
+            enabled: window.visible && (!panel.snap)
             YAnimator {
                 duration: window.folderShown ? panel.openMs : panel.closeMs
                 easing.type: Easing.BezierSpline
@@ -214,7 +214,7 @@ Item {
         height: panel.fullHeight
         y: window.folderShown ? 0 : panel.fullHeight
         Behavior on y {
-            enabled: !panel.snap
+            enabled: window.visible && (!panel.snap)
             YAnimator {
                 duration: window.folderShown ? panel.openMs : panel.closeMs
                 easing.type: Easing.BezierSpline
@@ -262,7 +262,7 @@ Item {
             color: Qt.rgba(0, 0, 0, 0.3)
             border.color: Qt.rgba(1, 1, 1, 0.28)
             opacity: nameInput.readOnly ? 0 : 1
-            Behavior on opacity { OpacityAnimator { duration: 140 } }
+            Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: 140 } }
         }
 
         // the name: click to rename, Return to keep
@@ -318,8 +318,8 @@ Item {
                     // made, and every cell of a folder opening for the first time swept out of that one spot)
                     property bool placed: false
                     Component.onCompleted: Qt.callLater(() => cell.placed = true)
-                    Behavior on x { enabled: cell.placed; XAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
-                    Behavior on y { enabled: cell.placed; YAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
+                    Behavior on x { enabled: window.visible && (cell.placed); XAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
+                    Behavior on y { enabled: window.visible && (cell.placed); YAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
 
                     TileArt {
                         window: panel.window
