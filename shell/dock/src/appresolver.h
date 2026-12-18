@@ -16,6 +16,7 @@ public:
     // "applications:x.desktop", "file:///…/x.desktop", "preferred://filemanager", "x.desktop", "x" → a service
     static KService::Ptr serviceFor(const QString &entry);
     static QString idOf(const KService::Ptr &service);
+    static QString canonicalId(const QString &entry);
 
     void reload(); // after apps were installed or removed
 
