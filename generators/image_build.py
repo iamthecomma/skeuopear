@@ -94,8 +94,9 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     put(ROOT / "plasma/battery-b-undo.sh", "skeuopear/battery-b-undo.sh")
     # ...and the same undo + our clock (CAL1) once for every EXISTING account: NOT as Plasma update scripts any more (BOOT1
     # 2026-12-18: an update script that removes a widget runs inside plasmashell's startup and leaves its panel never ready
-    # -> no menu bar, no desktop icons). image/rootfs/usr/libexec/skeuopear/pre-shell-layout does both (and adds the Keep in Dock bridge after Kickoff, KEEP1) on the layout file
-    # before plasmashell starts (ExecStartPre, plasma-plasmashell.service.d/40-skeuopear-pre-shell-layout.conf).
+    # -> no menu bar, no desktop icons). image/rootfs/usr/libexec/skeuopear/pre-shell-layout does both on the layout file
+    # before plasmashell starts, and puts KEEP1's Keep in Dock bridge after Kickoff
+    # (ExecStartPre, plasma-plasmashell.service.d/40-skeuopear-pre-shell-layout.conf).
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:
