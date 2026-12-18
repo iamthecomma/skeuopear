@@ -67,6 +67,9 @@ public Q_SLOTS:
     // app = desktop id (org.kde.ark), its .desktop name, path or file URL; returns whether the app is in the Dock after it
     Q_SCRIPTABLE bool keepInDock(const QString &app, bool keep);
     Q_SCRIPTABLE bool isInDock(const QString &app);
+    // every app kept in the Dock (desktop ids, Dock order); dockAppsChanged(ids) on the bus after each change (KEEP1:
+    // the top-bar menu's "Keep in Dock" hides for apps already there without asking per right click)
+    Q_SCRIPTABLE QStringList dockApps();
     // Launchpad follows a gesture (LPAD1: the thumb+3 pinch, KWin script skeuopear-overview-gesture), as on the Mac:
     //   SetProgress(0..1) while the fingers move = how far the gesture went towards its goal: opening when Launchpad is
     //   closed, closing when it is open (the first call of a gesture decides); Commit() on a release that went far enough
@@ -79,6 +82,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Cancel();
 
 Q_SIGNALS:
+    Q_SCRIPTABLE void dockAppsChanged(const QStringList &ids);
     void appsChanged();
     void layoutChanged();
     void hiddenAppsChanged();

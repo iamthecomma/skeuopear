@@ -249,6 +249,15 @@ void DockModel::saveLaunchers()
     }
     g.writeEntry("launchers", ids);
     g.sync();
+    Q_EMIT pinnedChanged(pinnedIds());
+}
+
+QStringList DockModel::pinnedIds() const
+{
+    QStringList ids;
+    for (const DockEntry *e : std::as_const(m_entries))
+        if (e->pinned) ids << e->id;
+    return ids;
 }
 
 void DockModel::setPinned(DockEntry *e, bool pinned)

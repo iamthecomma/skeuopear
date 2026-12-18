@@ -87,6 +87,7 @@ public:
     void launchApp(const QString &desktopName);
     bool isPinned(const QString &desktopName) const;
     void setPinnedId(const QString &desktopName, bool keep);
+    QStringList pinnedIds() const;                       // the kept apps, Dock order (KEEP1: launchers' menus)
     // the Launchpad place opens Launchpad inside the Dock (LaunchpadHost) instead of running launchpad-open
     void setLaunchpadToggle(std::function<void()> toggle) { m_launchpadToggle = std::move(toggle); }
 
@@ -95,6 +96,7 @@ public:
 
 Q_SIGNALS:
     void countChanged();
+    void pinnedChanged(const QStringList &ids);          // after every save of the kept apps (KEEP1)
 
 private:
     int rowOf(const QString &id) const;
