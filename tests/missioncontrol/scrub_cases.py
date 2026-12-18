@@ -44,7 +44,7 @@ swipe("mcH", "closed", "slow-up-0.3-rest", 3, "y", U, [(0.3, 800)])
 # Desktop swipe, 3 desktops in one row, starting on 1 (fingers left = toward the desktop on the right)
 swipe("sw1", "1", "slow-left-0.2-rest(stay)", 3, "x", U, [(0.2, 600)])
 swipe("sw2", "2", "fast-left-flick-0.15-in-50ms(KWin-alone-stays)", 3, "x", U, [(0.15, 50)], rest=0)
-swipe("sw3", "2", "slow-left-0.4-then-fast-back-to-0.2-in-60ms(KWin-alone-switches)", 3, "x", U, [(0.4, 900), (0.2, 60)], rest=0)
+swipe("sw3", "2", "slow-left-0.5-then-fast-back-to-0.3-in-50ms(KWin-alone-switches)", 3, "x", U, [(0.5, 1000), (0.3, 50)], rest=0)
 swipe("sw4", "3", "slow-left-0.35-rest(switch)", 3, "x", U, [(0.35, 900)])
 swipe("sw5", "2", "slow-right-scrub-0.6-back-0.1-to-0.5-rest", 3, "x", Dn, [(0.6, 1000), (0.1, 800), (0.5, 700)])
 # Launchpad pinch (4 fingers, contracting = open); expected call on release

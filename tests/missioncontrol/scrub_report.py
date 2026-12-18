@@ -61,6 +61,14 @@ for name, expect, what in cases:
     out.append(f"{name}: expect {expect} got {got} {'OK' if got == expect else 'DIFFERENT'} | {what} | {why}")
 out.append(f"-> {ok}/{len(cases)} as expected")
 
+out.append("## Mission Control opening cases: first finger update -> first frame with the Overview on screen")
+for name in ("mcA", "mcD", "mcH"):
+    b, e = block(name)
+    if b is None:
+        continue
+    f = [float(m.group(1)) for l in lines[b:e] for m in [re.search(r"TRACE frame ms=([\d.]+) gap=[\d.]+ overview=(?:1|true)", l)] if m]
+    dur = max(t for t, _ in finger(name))
+    out.append(f"{name}: {f[0]:.0f} ms (fingers moved for {dur:.0f} ms)" if f else f"{name}: no Overview frame within 3 s of the first update (fingers moved {dur:.0f} ms)")
 # start latency on his STEP 3
 b, e = block("step3")
 lat, blocked = [], []

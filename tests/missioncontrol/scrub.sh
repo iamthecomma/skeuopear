@@ -25,6 +25,11 @@ for i in 1 2; do gdbus call --session --dest org.kde.kglobalaccel --object-path 
 # each case: "C <name> begin" ... decision lines ... "C <name> end"; judged by tests/missioncontrol/scrub_report.py
 run() { local ms; ms=$(awk 'END{print int($1)}' "$CASES/$1.replay"); echo "C $1 begin"; echo "M-replay $1: $(mc replay "$CASES/$1.replay")"
         sleep $(( ms / 1000 + 2 )); echo "C $1 end overview=$(ov)"; desk; sleep 0.3; }
+if [ -n "${VIDEO:-}" ]; then   # clip pass only (captures force repaints: never in the measuring pass)
+  for name in $VIDEO; do ms=$(awk 'END{print int($1)}' "$CASES/$name.replay")
+    ( $KW burst "$OUT/v-$name" $(( ms / 1000 + 2 )) ) 2>"$OUT/burst-$name.err" & bp=$!; sleep 0.3; run $name; wait $bp; done
+  exit 0
+fi
 while read -r name expect what; do run $name; done < "$CASES/cases.txt"
 # start latency on his own STEP 3 (34 recorded swipes, real timing): back to desktop 1, Overview closed
 $KW js "workspace.currentDesktop = workspace.desktops[0]"; sleep 1; [ "$(ov)" = open ] && mc replay "$CASES/mcG.replay" && sleep 3
