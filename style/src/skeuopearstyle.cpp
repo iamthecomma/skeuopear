@@ -469,6 +469,23 @@ void Style::polish(QWidget *widget)
         addEventFilter(widget);
     }
 
+    if (auto toolBar = qobject_cast<QToolBar *>(widget); toolBar && qobject_cast<QMainWindow *>(toolBar->parentWidget())) {
+        // BUGW2 (user live comment L6 2026-12-18, Dolphin: "this bar uptop has no room under the buttons, it looks like
+        // crap and inconsistent"): a window's horizontal toolbar keeps Metrics::ToolBar_FootAir px of air under its
+        // buttons (the title band gives the air above). Through the toolbar's own contents margins: QToolBarLayout's
+        // item margin (PM_ToolBarItemMargin) is one value for all four sides.
+        const auto apply = [toolBar] {
+            const bool horizontal = toolBar->orientation() == Qt::Horizontal && !toolBar->isFloating();
+            toolBar->setContentsMargins(0, 0, 0, horizontal ? Metrics::ToolBar_FootAir : 0);
+        };
+        apply();
+        if (!toolBar->property("_skeuopear_foot").toBool()) {
+            toolBar->setProperty("_skeuopear_foot", true);
+            connect(toolBar, &QToolBar::orientationChanged, toolBar, apply);
+            connect(toolBar, &QToolBar::topLevelChanged, toolBar, apply);
+        }
+    }
+
     if (widget->inherits("KCapacityBar") && widget->parentWidget() && widget->parentWidget()->inherits("StatusBarSpaceInfo")) {
         // R2-3: the mod's status bar has no free-space bar (Finder shows only text). Dolphin 26.08 has no setting for it
         // (ShowSpaceInfo is gone; a full-width status bar always shows it once the free space is known), so the bar is
@@ -756,6 +773,9 @@ void Style::unpolish(QWidget *widget)
     _blurHelper->unregisterWidget(widget);
     _toolsAreaManager->unregisterWidget(widget);
     _scrollManager->unregisterWidget(widget);
+    if (auto toolBar = qobject_cast<QToolBar *>(widget); toolBar && toolBar->property("_skeuopear_foot").toBool()) {
+        toolBar->setContentsMargins(0, 0, 0, 0); // BUGW2 L6: the foot air is ours (the connections stay harmless: polish re-applies)
+    }
     _wheelFocusManager->unregisterWidget(widget);
 
     // remove event filter
