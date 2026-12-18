@@ -1846,6 +1846,20 @@ Window {
                                      "size", window.width, window.height, "still", stage.still)
         },
         Timer {
+            // test dump (MACDOCK_DUMP, KEEP1): page 0's order and its first tiles' centres (window = screen px), so a
+            // nested test can carry a tile with the real pointer and compare the grid before/after
+            interval: 1600
+            running: dumpPositions && stage.shown
+            onTriggered: {
+                const page = (window.launchpad.pages[0] || []).map(e => Layout.entryKey(e));
+                console.info("launchpad-order", page.join(","));
+                for (let i = 0; i < Math.min(page.length, 8); ++i) {
+                    console.info("launchpad-tile", i, page[i], Math.round(window.slotX(0, i) + window.cellW / 2),
+                                 Math.round(window.slotY(i) + window.iconTop + window.iconSize / 2));
+                }
+            }
+        },
+        Timer {
             // fallback only: closing normally ends when the zoom's animator stops (closeFinished)
             id: closeTimer
             interval: window.reduceMotion ? 200 : 420   // Reduce Motion: no zoom animator to end closing, the 190 ms fade does

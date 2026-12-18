@@ -1,0 +1,82 @@
+# KEEP1: "Keep in Dock" wherever an app is right-clicked + a Launchpad tile dragged onto the Dock (a copy).
+# Sourced by run.sh (nested KWin, fresh config). Part 1: Launchpad (real pointer drag; right-click menu).
+# KEEP1_PART=plasma adds Kickoff (plasmashell nested, top bar = Kickoff + the bridge) and Dolphin (the plugin).
+pos() { grep "macdock-pos $1 " "$OUT/macdock.log" | tail -1 | awk '{print $4, $5}'; }
+indock() { python3 "$HERE/db.py" org.skeuopear.macdock /Launchpad org.skeuopear.macdock.Launchpad.isInDock "$1" 2>&1 | tail -1; }
+FD="python3 $REPO/tests/tools/fakedrag.py"; FC="python3 $REPO/tests/tools/fakeclick.py"; FT="python3 $REPO/tests/tools/faketype.py"
+D=$XDG_DATA_HOME
+mkdir -p "$D/plasma/plasmoids/org.kde.plasma.expandingiconstaskmanager" "$D/locale/en_US@skeuopear/LC_MESSAGES" \
+         "$XDG_CACHE_HOME/plugins/kf6/kfileitemaction" "$APPHOME/Applications"
+cp -r "$REPO/shell/dock/kickoff-bridge/metadata.json" "$REPO/shell/dock/kickoff-bridge/contents" \
+      "$D/plasma/plasmoids/org.kde.plasma.expandingiconstaskmanager/"
+cp "$REPO/shell/dock/build/libkicker.mo" "$D/locale/en_US@skeuopear/LC_MESSAGES/"
+cp "$REPO/shell/dock/build/macdockfileitemaction.so" "$XDG_CACHE_HOME/plugins/kf6/kfileitemaction/"
+for a in org.kde.kcharselect org.kde.filelight org.kde.kfind; do cp /usr/share/applications/$a.desktop "$APPHOME/Applications/"; done
+bg
+dock --edge left --skin skeuopear; sleep 3
+shot 01-dock
+if [ "${KEEP1_PART:-launchpad}" = launchpad ]; then
+# ---- 4. drag a Launchpad tile onto the Dock (real pointer): kept there, Launchpad's grid unchanged
+lp; sleep 5; shot 02-lp-before
+before=$(grep -a "launchpad-order" "$OUT/macdock.log" | tail -1 | sed 's/.*launchpad-order //')
+echo "ORDER-BEFORE $before" >> "$OUT/steps.log"
+launchers=$(grep launchers "$XDG_CONFIG_HOME/macdockrc")
+# the first tile of page 0 that is an app not in the Dock
+read -r ti tid tx ty <<<"$(grep -a 'launchpad-tile ' "$OUT/macdock.log" | sed 's/.*launchpad-tile //' | while read -r i k x y; do
+  id=${k#a:applications:}; id=${id%.desktop}; case "$k" in a:*) case ",$launchers," in *",$id,"*|*"=$id,"*) ;; *) echo "$i $id $x $y"; break;; esac;; esac; done)"
+read -r kx ky <<<"$(pos org.kde.konsole)"; read -r gx gy <<<"$(pos systemsettings)"
+echo "DRAG tile $ti $tid at $tx $ty -> dock between konsole ($kx $ky) and systemsettings ($gx $gy); in dock before: $(indock "$tid")" >> "$OUT/steps.log"
+FAKEDRAG_HOLD=2.5 $FD "$tx" "$ty" "$kx" "$(( (ky + gy) / 2 ))" 1400 >> "$OUT/steps.log" 2>&1 & DP=$!
+sleep 2.6; shot 03-over-dock; wait $DP; sleep 1.5
+shot 04-lp-after-drop
+echo "IN-DOCK-AFTER $tid $(indock "$tid")" >> "$OUT/steps.log"
+lp; sleep 2; lp; sleep 5; shot 05-lp-reopened
+after=$(grep -a "launchpad-order" "$OUT/macdock.log" | tail -1 | sed 's/.*launchpad-order //')
+echo "ORDER-AFTER $after" >> "$OUT/steps.log"
+[ "$before" = "$after" ] && echo "ORDER identical" >> "$OUT/steps.log" || echo "ORDER CHANGED" >> "$OUT/steps.log"
+# ---- 2. Launchpad right-click: Keep in Dock, then again to take it out. A tile of page 0 not in the Dock whose app has no
+# actions of its own, so the menu is: Keep in Dock, Remove from Launchpad (DOWN RET = the first item)
+launchers=$(grep launchers "$XDG_CONFIG_HOME/macdockrc")
+read -r ci cid cx cy <<<"$(grep -a 'launchpad-tile ' "$OUT/macdock.log" | tail -8 | sed 's/.*launchpad-tile //' | while read -r i k x y; do
+  id=${k#a:applications:}; id=${id%.desktop}; case "$k" in a:*) ;; *) continue;; esac
+  case "$launchers," in *"$id,"*) continue;; esac
+  f=$(for d in ${XDG_DATA_DIRS//:/ }; do [ -f "$d/applications/$id.desktop" ] && echo "$d/applications/$id.desktop" && break; done)
+  [ -n "$f" ] && ! grep -q '^Actions=' "$f" && { echo "$i $id $x $y"; break; }; done)"
+echo "MENU tile ${ci:-none} $cid at $cx $cy; in dock before: $(indock "$cid")" >> "$OUT/steps.log"
+if [ -n "${cx:-}" ]; then
+  $FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 1.2; shot 06-lp-menu
+  $FT DOWN RET >> "$OUT/steps.log" 2>&1; sleep 1.5; shot 07-lp-kept
+  echo "IN-DOCK-AFTER-MENU $cid $(indock "$cid")" >> "$OUT/steps.log"
+  $FC "$cx" "$cy" right >> "$OUT/steps.log" 2>&1; sleep 1.2; shot 08-lp-menu-again
+  $FT DOWN RET >> "$OUT/steps.log" 2>&1; sleep 1.5; shot 09-lp-removed
+  echo "IN-DOCK-AFTER-UNCHECK $cid $(indock "$cid")" >> "$OUT/steps.log"
+fi
+lp; sleep 1.5
+fi
+if [ "${KEEP1_PART:-launchpad}" = plasma ]; then
+# ---- 1. Kickoff: plasmashell with our catalog's language, a top bar = Kickoff + the bridge (+ spacer)
+LANGUAGE=en_US@skeuopear:en_US plasmashell --no-respawn >> "$OUT/plasma.log" 2>&1 & PS=$!; NPIDS="$NPIDS $PS"
+RC=$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc
+for i in $(seq 120); do [ -s "$RC" ] && grep -q "org.kde.panel" "$RC" && break; sleep 0.5; done; sleep 8
+js() { gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+         --method org.kde.PlasmaShell.evaluateScript "$1" 2>&1 | sed -e "s/^('//" -e "s/',)$//" -e 's/\\n/\n/g'; }
+js 'panels().forEach(function (p) { p.remove(); }); var bar = new Panel; bar.location = "top"; bar.height = 28;
+    bar.addWidget("org.kde.plasma.kickoff"); bar.addWidget("org.kde.plasma.expandingiconstaskmanager");
+    bar.addWidget("org.kde.plasma.panelspacer"); bar.addWidget("org.kde.plasma.digitalclock");
+    var o = []; bar.widgets().forEach(function (w) { o.push(w.type); }); print(o.join(" "));' >> "$OUT/steps.log"
+sleep 6; shot 10-bar 0 0 1200 120
+$FC 14 14 >> "$OUT/steps.log" 2>&1; sleep 2.5; shot 11-kickoff-open
+$FT kfind >> "$OUT/steps.log" 2>&1; sleep 2.5; shot 12-kickoff-search
+$FT DOWN >> "$OUT/steps.log" 2>&1; sleep 0.8; $FT MENU >> "$OUT/steps.log" 2>&1; sleep 1.5; shot 13-kickoff-menu
+echo "KICKOFF in dock before: kfind $(indock org.kde.kfind)" >> "$OUT/steps.log"
+$FT ESC ESC ESC >> "$OUT/steps.log" 2>&1; sleep 1
+# ---- 3. Dolphin: the Applications folder (3 copied app entries), the plugin from our build
+QT_PLUGIN_PATH=$XDG_CACHE_HOME/plugins dolphin --new-window "$APPHOME/Applications" >> "$OUT/dolphin.log" 2>&1 & NPIDS="$NPIDS $!"
+sleep 8
+kjs 'for (const w of workspace.stackingOrder) if ((w.resourceClass || "").indexOf("dolphin") >= 0) print("DOLPHIN " + Math.round(w.frameGeometry.x) + " " + Math.round(w.frameGeometry.y) + " " + Math.round(w.frameGeometry.width) + " " + Math.round(w.frameGeometry.height))'
+sleep 0.5; grep -a "DOLPHIN " "$OUT/kwin.log" | tail -1 >> "$OUT/steps.log"
+shot 14-dolphin
+fi
+grep -a "kept in the Dock\|macdock-drop\|launchpad:" "$OUT/macdock.log" >> "$OUT/steps.log"
+grep -E "warning|Error|error|qml" "$OUT/macdock.log" | sort | uniq -c | sort -rn | head -30 > "$OUT/log-summary.txt"
+cp "$XDG_CONFIG_HOME/macdockrc" "$OUT/macdockrc" 2>/dev/null
