@@ -191,6 +191,12 @@ def icons(ctx, out: Path):
     dirs |= set(sidebar.write_small(out, ctx.T("color.text.label")))   # Dolphin's Trash row: fixed names, PNG (R4T, R4Tc)
     from .. import toolbar_glyphs   # pixel-hinted 22 px toolbar glyphs (R3D, Dolphin pins 1 and 3); drawn 1:1 by the style
     dirs |= set(toolbar_glyphs.write(out))
+    # ART1 (2026-12-18): Kickoff's leave/tab/search buttons and Dolphin's menu actions, new drawings: each module writes
+    # nothing until the user's pick is set in it (pack ART1). Menus after the launcher: at 16 px the pixel-hinted
+    # menu "configure" wins over the launcher's 24-grid gear.
+    from .. import launcher_glyphs, menu_glyphs
+    dirs |= set(launcher_glyphs.write(out, label=ctx.T("color.text.label")))
+    dirs |= set(menu_glyphs.write(out))
     used = sorted(dirs)
     lines = ["[Icon Theme]", f"Name={ctx.name}", f"Comment={ctx.desc}", "Inherits=breeze-dark,hicolor", "Example=folder",
              "FollowsColorScheme=true", "Directories=" + ",".join(used), ""]

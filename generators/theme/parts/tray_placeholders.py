@@ -55,9 +55,30 @@ def wifi(name: str, c: str, cx=11.0, cy=16.0) -> str:
     return "".join(out)
 
 
+# Tray names Breeze answers from outside status/ (devices/, actions/), so names() never saw them (ART1 census 2026-12-18 on
+# the 2015's live theme): drawn in this family too (grey, 1.8 px, no colour class), from the drafts glyph vocabulary.
+EXTRA = {"network-wireless-offline": None, "network-vpn": "vpn", "notifications": "bell",
+         "notifications-disabled": "bell-off"}
+
+
+def _vocab(glyph_name: str, c: str) -> str:
+    import sys
+    gen = Path(__file__).resolve().parents[2]
+    if str(gen) not in sys.path:
+        sys.path.insert(0, str(gen))
+    from theme import launcher_glyphs  # noqa: F401  (registers vpn, bell-off in the vocabulary)
+    from drafts import glyphs as GL
+    return GL.render(glyph_name, stroke=c, width=1.8, scale=22 / 24)
+
+
 def glyph(name: str, c: str, bat: dict | None = None) -> str:
-    """Battery names: Skeuopear's one battery drawing (_battery.py, the top-bar B's body, R3G); the rest: Wi-Fi."""
-    return _battery.status_glyph(name, level(name), bat) if name.startswith("battery") else wifi(name, c)
+    """Battery names: Skeuopear's one battery drawing (_battery.py, the top-bar B's body, R3G); EXTRA: their glyph; the
+    rest: Wi-Fi."""
+    if name.startswith("battery"):
+        return _battery.status_glyph(name, level(name), bat)
+    if EXTRA.get(name):
+        return _vocab(EXTRA[name], c)
+    return wifi(name, c)
 
 
 def names() -> tuple[list[str], str]:
@@ -66,7 +87,8 @@ def names() -> tuple[list[str], str]:
         for f in d.glob("*/*.svg") if d.is_dir() else []:
             if f.stem.startswith(("network-", "battery-")):
                 got.add(f.stem)
-    return (sorted(got), "Breeze status names") if got else (sorted(FALLBACK), "built-in list (no Breeze here)")
+    got |= set(EXTRA)
+    return (sorted(got), "Breeze status names + EXTRA") if len(got) > len(EXTRA) else (sorted(set(FALLBACK) | set(EXTRA)), "built-in list (no Breeze here)")
 
 
 def build(ctx):
