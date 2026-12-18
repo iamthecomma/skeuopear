@@ -5,6 +5,7 @@
 // KAbstractFileItemActionPlugin (kf6/kfileitemaction), on by default (Dolphin › Configure › Context Menu lists it).
 // It asks the running Dock (macdock) over D-Bus; no Dock on the bus = no item.
 #include <KAbstractFileItemActionPlugin>
+#include <KConfigGroup>
 #include <KDesktopFile>
 #include <KFileItem>
 #include <KFileItemListProperties>
@@ -13,6 +14,7 @@
 #include <QAction>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QIcon>
 #include <QWidget>
 

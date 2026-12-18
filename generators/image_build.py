@@ -99,6 +99,9 @@ def install_data(out: Path, share: Path, made: list[str], frags: list[tuple[str,
     # our clock + calendar (CAL1) replaces the stock clock in an EXISTING account's Skeuopear top bar, once
     put(ROOT / "plasma/updates/skeuopear-clock-calendar.js",
         "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-clock-calendar.js")
+    # Kickoff's "Keep in Dock" bridge (KEEP1) joins an EXISTING account's Skeuopear top bar, once
+    put(ROOT / "plasma/updates/skeuopear-keep-in-dock.js",
+        "plasma/shells/org.kde.plasma.desktop/contents/updates/skeuopear-keep-in-dock.js")
     dolphin = Path("/usr/bin/dolphin")
     if dolphin.exists():
         with tempfile.TemporaryDirectory() as td:
