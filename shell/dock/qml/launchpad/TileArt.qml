@@ -55,8 +55,8 @@ Item {
             border.color: Qt.rgba(1, 1, 1, 0.25)
             opacity: art.mergeHighlight || art.selected ? 1 : 0
             scale: art.mergeHighlight ? 1.08 : 1
-            Behavior on opacity { OpacityAnimator { duration: Motion.microDuration } }
-            Behavior on scale { ScaleAnimator { duration: Motion.microDuration } }
+            Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: Motion.microDuration } }
+            Behavior on scale { enabled: window.visible; ScaleAnimator { duration: Motion.microDuration } }
         }
 
         Image { // through the Dock's icon provider: rule G sizes Launchpad icons exactly like the Dock's (pack D5)
@@ -67,7 +67,7 @@ Item {
             asynchronous: true
             smooth: true
             scale: art.mergeHighlight ? 0.78 : 1
-            Behavior on scale { ScaleAnimator { duration: Motion.microDuration; easing.type: Motion.microEasing } }
+            Behavior on scale { enabled: window.visible; ScaleAnimator { duration: Motion.microDuration; easing.type: Motion.microEasing } }
         }
 
         // a folder: dark glass with its first nine apps (made only for folders)
@@ -111,8 +111,8 @@ Item {
             y: -9
             opacity: art.closeBox ? 1 : 0
             scale: art.closeBox ? 1 : 0.3
-            Behavior on opacity { OpacityAnimator { duration: 140 } }
-            Behavior on scale { ScaleAnimator { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+            Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: 140 } }
+            Behavior on scale { enabled: window.visible; ScaleAnimator { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 2 } }
             // a skin folder's own close box (src/skinoverlay.h "art"), when it has one
             Image {
                 anchors.fill: parent

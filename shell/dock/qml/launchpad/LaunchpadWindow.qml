@@ -32,6 +32,11 @@ import "layout.js" as Layout
 Window {
     id: window
 
+    // Every Behavior here, in FolderPanel and in TileArt is `enabled: window.visible && …`: an Animator (Opacity/X/Y/
+    // Scale…) started while this window is hidden never finishes (its render thread draws nothing), and a running
+    // animation keeps the app's animation driver ticking, so the visible Dock re-rendered every frame forever (~47/s,
+    // ~15 % of the 2015's GPU, DOCK1 2026-12-18, Qt 6.12). Keep the guard on any new Behavior/Animator here.
+
     // the apps and their arrangement (the old widget's main.qml), fed by the Dock program (`host`)
     readonly property LaunchpadState launchpad: LaunchpadState { window: window }
 
@@ -851,7 +856,7 @@ Window {
             // the way), and the three layers follow each other: sharp -> half blurred -> blurred.
             // Closed = the desktop exactly as it was: the first frame of opening and the last of closing.
             Behavior on opacity {
-                enabled: !stage.still
+                enabled: window.visible && (!stage.still)
                 OpacityAnimator { duration: stage.shown ? 200 : 190; easing.type: stage.shown ? Easing.InOutQuad : Easing.InQuad }
             }
 
@@ -878,7 +883,7 @@ Window {
                 id: midBlur
                 anchors.fill: parent
                 opacity: stage.shown ? 0 : 1
-                Behavior on opacity {
+                Behavior on opacity { enabled: window.visible;
                     OpacityAnimator { duration: stage.shown ? 260 : 150; easing.type: stage.shown ? Easing.InQuad : Easing.OutQuad }
                 }
                 source: wallpaperImage
@@ -906,7 +911,7 @@ Window {
                 id: sharpImage
                 anchors.fill: parent
                 opacity: stage.shown ? 0 : 1
-                Behavior on opacity {
+                Behavior on opacity { enabled: window.visible;
                     OpacityAnimator { duration: stage.shown ? 150 : 200; easing.type: stage.shown ? Easing.InOutQuad : Easing.InQuad }
                 }
                 source: wallpaperImage.source
@@ -919,7 +924,7 @@ Window {
                 anchors.fill: parent
                 color: "#000000"
                 opacity: stage.shown ? 0.25 : 0
-                Behavior on opacity {
+                Behavior on opacity { enabled: window.visible;
                     OpacityAnimator { duration: stage.shown ? 270 : 230; easing.type: Easing.InOutQuad }
                 }
                 visible: wallpaperImage.status === Image.Ready
@@ -996,12 +1001,12 @@ Window {
             readonly property int flyDuration: stage.shown ? 330 : 260      // Mac timing x0.8 (Esboços D4)
             readonly property int flyEasing: stage.shown ? Easing.OutCubic : Easing.InCubic
             Behavior on opacity {
-                enabled: !stage.still
+                enabled: window.visible && (!stage.still)
                 OpacityAnimator { duration: stage.shown ? 160 : 200; easing.type: stage.shown ? Easing.OutQuad : Easing.InQuad }
             }
-            Behavior on x { enabled: !stage.still; XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
-            Behavior on y { enabled: !stage.still; YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
-            Behavior on scale {
+            Behavior on x { enabled: window.visible && (!stage.still); XAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
+            Behavior on y { enabled: window.visible && (!stage.still); YAnimator { duration: content.flyDuration; easing.type: content.flyEasing } }
+            Behavior on scale { enabled: window.visible;
                 ScaleAnimator {
                     duration: content.flyDuration
                     easing.type: content.flyEasing
@@ -1026,7 +1031,7 @@ Window {
                 border.color: Qt.rgba(0, 0, 0, 0.35)
                 // out of the way while arranging, and while a folder lifts the rows under it
                 opacity: window.editing || window.folderShown ? 0 : 1
-                Behavior on opacity { OpacityAnimator { duration: Motion.microDuration } }
+                Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: Motion.microDuration } }
 
                 Kirigami.Icon {
                     id: glass
@@ -1093,7 +1098,7 @@ Window {
                 // stay as they are underneath, just not drawn at 0 and not clickable)
                 opacity: window.searching ? 0 : 1
                 enabled: !window.searching
-                Behavior on opacity { OpacityAnimator { duration: 160; easing.type: Easing.InOutQuad } }
+                Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: 160; easing.type: Easing.InOutQuad } }
 
                 Repeater {
                     id: tileRepeater
@@ -1123,19 +1128,19 @@ Window {
                         // dimmed only while the panel is open (not while it closes, e.g. after an app is dragged out of it)
                         opacity: window.folderShown && window.openFolder !== key ? 0.3 : 1
 
-                        Behavior on x { enabled: tile.placed; XAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
+                        Behavior on x { enabled: window.visible && (tile.placed); XAnimator { duration: Motion.sweepDuration; easing.type: Motion.sweepEasing } }
                         // Rearranging (a drag) moves tiles on the grow curve; opening or closing a folder moves the rows it pushes apart and
                         // dims the others on the folder's own curve and time, in step with its panel (FolderPanel.qml)
                         readonly property bool folderMotion: window.openFolder !== ""
                         Behavior on y {
-                            enabled: tile.placed
+                            enabled: window.visible && (tile.placed)
                             YAnimator {
                                 duration: !tile.folderMotion ? Motion.growDuration : (window.folderShown ? folderPanel.openMs : folderPanel.closeMs)
                                 easing.type: !tile.folderMotion ? Motion.growEasing : Easing.BezierSpline
                                 easing.bezierCurve: window.folderShown ? folderPanel.openCurve : folderPanel.closeCurve
                             }
                         }
-                        Behavior on opacity {
+                        Behavior on opacity { enabled: window.visible;
                             OpacityAnimator {
                                 duration: !tile.folderMotion ? Motion.microDuration : (window.folderShown ? folderPanel.openMs : folderPanel.closeMs)
                                 easing.type: !tile.folderMotion ? Motion.microEasing : Easing.BezierSpline
@@ -1163,8 +1168,8 @@ Window {
                             visible: !tile.dragged
                             scale: tile.appeared ? 1 : 0.8
                             opacity: tile.appeared ? 1 : 0
-                            Behavior on scale { enabled: tile.placed; ScaleAnimator { duration: 200; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { enabled: tile.placed; OpacityAnimator { duration: 160 } }
+                            Behavior on scale { enabled: window.visible && (tile.placed); ScaleAnimator { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: window.visible && (tile.placed); OpacityAnimator { duration: 160 } }
                             mergeHighlight: tile.isMergeTarget
                             closeBox: window.editing && !tile.isFolder
                         }
@@ -1250,7 +1255,7 @@ Window {
                 anchors.fill: parent
                 opacity: window.searching ? 1 : 0
                 enabled: window.searching
-                Behavior on opacity { OpacityAnimator { duration: 160; easing.type: Easing.InOutQuad } }
+                Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: 160; easing.type: Easing.InOutQuad } }
                 Repeater {
                     model: window.perPage
                     delegate: Item {
@@ -1310,7 +1315,7 @@ Window {
                 spacing: 10
                 opacity: !window.searching && window.pageCount > 1 ? 1 : 0
                 enabled: !window.searching && window.pageCount > 1
-                Behavior on opacity { OpacityAnimator { duration: 160 } }
+                Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: 160 } }
                 Repeater {
                     model: window.pageCount
                     delegate: Rectangle {
@@ -1321,10 +1326,10 @@ Window {
                         radius: 4
                         color: "white"
                         opacity: index === window.currentPage ? 0.95 : 0.35
-                        Behavior on opacity { OpacityAnimator { duration: Motion.microDuration } }
+                        Behavior on opacity { enabled: window.visible; OpacityAnimator { duration: Motion.microDuration } }
                         // pressing a dot swells it a little, as a button answers a press
                         scale: dotMouse.pressed ? 1.35 : 1
-                        Behavior on scale { ScaleAnimator { duration: 90 } }
+                        Behavior on scale { enabled: window.visible; ScaleAnimator { duration: 90 } }
                         MouseArea {
                             id: dotMouse
                             anchors.fill: parent
