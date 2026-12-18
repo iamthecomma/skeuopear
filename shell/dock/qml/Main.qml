@@ -142,15 +142,19 @@ Item {
         y: root.slabY - root.pad
         width: root.thickness
         height: root.slabLen + 2 * root.pad
+        property bool apps: false
         onEntered: drag => {
-            drag.accepted = drag.hasUrls && dockModel.isApps(drag.urls.map(u => u.toString()));
-            if (drag.accepted) root.dropGap = root.gapAt(drag.y + y);
+            const urls = drag.urls.map(u => u.toString());
+            apps = urls.length > 0 && dockModel.isApps(urls);
+            drag.accepted = drag.hasUrls && (apps || urls.length === 0);   // Wayland: URLs may come only with the drop
+            root.dropGap = apps ? root.gapAt(drag.y + y) : -1;
         }
-        onPositionChanged: drag => { root.dropGap = root.gapAt(drag.y + y); }
+        onPositionChanged: drag => { if (apps) root.dropGap = root.gapAt(drag.y + y); }
         onExited: root.dropGap = -1
         onDropped: drop => {
             const row = root.gapAt(drop.y + y);
             root.dropGap = -1;
+            if (dumpPositions) console.info("macdock-drop slab", JSON.stringify(drop.urls.map(u => u.toString())));
             if (dockModel.addApps(drop.urls.map(u => u.toString()), row)) {
                 drop.acceptProposedAction();
             }
