@@ -1,7 +1,8 @@
 #!/bin/bash
 # Skeuopear CI watch (user timer, every 30 min): reads the public build badge of the image workflow on main and writes
 # the badge file Mac Features shows; when the build turns red (or green again) it pings every reachable KDE Connect
-# phone/tablet once. No account, no token, no secret: the badge is public.
+# phone/tablet once, and (turning red only) leaves a notice in the panel that opens Mac Features › Status (FEAT2).
+# No account, no token, no secret: the badge is public.
 #   Badge file: ${XDG_STATE_HOME:-~/.local/state}/skeuopear/ci-status   (status=passing|failing|unknown, checked=, url=)
 #   Phone off:  ~/.config/skeuopear/ci-watch.conf with  PHONE=0   (personal switch, read on every run)
 #   Test:       SKEUOPEAR_CI_BADGE=file:///path/to/fake.svg ci-watch     (a badge text containing "failing")
@@ -24,6 +25,22 @@ if [ -n "$msg" ] && [ "$PHONE" != 0 ] && command -v kdeconnect-cli >/dev/null; t
         --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device type 2>/dev/null)
     case "$t" in *phone*|*tablet*) kdeconnect-cli -d "$d" --ping-msg "$msg" >/dev/null 2>&1 && echo "pinged $d" ;; esac
   done
+fi
+# the panel (FEAT2, R2-10 sozinho.6): a lasting notice when the build turns red, its button opens Mac Features › Status
+# (red dot, report, "Use the Previous Image…"). It waits for his click in its own transient unit, so this timer's oneshot
+# ends now; SKEUOPEAR_CI_NOTIFY=0 skips it (tests).
+if [ "$now" = failing ] && [ "$before" != failing ] && [ "${SKEUOPEAR_CI_NOTIFY:-1}" != 0 ] && command -v notify-send >/dev/null; then
+  title="The newest Skeuopear image failed"
+  body="This Mac keeps the image it runs now; nothing needs doing. Details in Mac Features."
+  note=(notify-send -a "Mac Features" -i preferences-system -u critical -h string:desktop-entry:org.skeuopear.features)
+  if command -v systemd-run >/dev/null; then
+    systemd-run --user --quiet --collect --unit="skeuopear-ci-notice-$(date +%s)" -- /bin/sh -c \
+      'a=$("$@" -A status="Open Mac Features" -w 2>/dev/null); [ "$a" = status ] && exec skeuopear-features --section status' \
+      sh "${note[@]}" "$title" "$body" 2>/dev/null || "${note[@]}" "$title" "$body" 2>/dev/null
+  else
+    "${note[@]}" "$title" "$body" 2>/dev/null
+  fi
+  echo "panel notice sent"
 fi
 [ -n "$msg" ] && echo "$msg"
 exit 0

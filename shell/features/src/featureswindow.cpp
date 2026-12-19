@@ -1,4 +1,5 @@
 #include "featureswindow.h"
+#include "imagestatus.h"
 
 #include <KConfigGroup>
 #include <KConfigWatcher>
@@ -319,15 +320,9 @@ void FeaturesWindow::buildStatus()
 {
     QVBoxLayout *b;
     addPage(QStringLiteral("status"), tr("Status"), &b);
-    QString rev;
-    QFile f(QStringLiteral("/usr/share/skeuopear/revision"));
-    if (f.open(QIODevice::ReadOnly)) rev = QString::fromUtf8(f.readAll()).section(QLatin1Char('='), 1).trimmed();
-    b->addWidget(heading(tr("Skeuopear is up to date"), 1.05));
-    b->addWidget(note(rev.isEmpty() ? tr("This system was not installed from a Skeuopear image.")
-                                    : tr("Running the image built from revision %1.").arg(rev.left(7))));
-    // FEAT2 hook: the failure report (~/.local/state/skeuopear/ci-status, written by ci-watch), the red dot on this
-    // section and on the icon, and "Use the previous image" go here, above the stretch
+    // FEAT2: the image's state (failure notice + red dot only when the newest image failed, "Use the Previous Image…")
     m_statusBody = b;
+    m_image = new ImageStatus(b, m_list->item(m_ids.indexOf(QStringLiteral("status"))), this);
     b->addStretch(1);
 }
 

@@ -14,14 +14,16 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets DBus)
 find_package(KF6 6.0 REQUIRED COMPONENTS Config)
 
 add_executable(skeuopear-features
     src/main.cpp
     src/featureswindow.cpp
-    src/featureswindow.h)
-target_link_libraries(skeuopear-features PRIVATE Qt6::Widgets KF6::ConfigCore)
+    src/featureswindow.h
+    src/imagestatus.cpp
+    src/imagestatus.h)
+target_link_libraries(skeuopear-features PRIVATE Qt6::Widgets Qt6::DBus KF6::ConfigCore)
 
 install(TARGETS skeuopear-features ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
 install(FILES data/org.skeuopear.features.desktop DESTINATION ${KDE_INSTALL_APPDIR})

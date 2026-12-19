@@ -2,7 +2,7 @@
 // sections on the left, one page on the right, "Back to Defaults" under the list. Every value is read live from
 // skeuopearrc (KConfig notify + a file watch, Principle 6) and written there with KConfig::Notify; the programs that use
 // a key follow it themselves (frame plugin, Dock, keyremap daemon, skeuopear-motion.path's sync scripts, KWin scripts).
-// FEAT2 adds the Status page's failure report, red dot and "Use the previous image" (hooks: StatusPage below).
+// FEAT2: the Status page's failure report, red dot and "Use the Previous Image…" live in imagestatus.h.
 #pragma once
 
 #include <KConfigWatcher>
@@ -21,6 +21,7 @@ class QRadioButton;
 class QFileSystemWatcher;
 class QTimer;
 class QVBoxLayout;
+class ImageStatus;
 
 // the Mac-style on/off switch (no stock Qt Widget has one): a pill track, a round knob; palette colours, so it follows
 // the Skeuopear colour scheme; keyboard (Space) and click like a check box
@@ -89,4 +90,5 @@ private:
     QDateTime m_seen;
     // FEAT2: the Status page's body (failure report, "Use the previous image" go here); its list row is m_list->item(0)
     QVBoxLayout *m_statusBody = nullptr;
+    ImageStatus *m_image = nullptr; // FEAT2, imagestatus.h
 };
