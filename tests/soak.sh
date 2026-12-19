@@ -11,6 +11,8 @@
 #   run as the test user inside the image:  soak.sh OUTDIR [MINUTES]
 #   on a host (podman, one nested lease, inside the caller's heavy slice):
 #     heavy-run bash -c 'lease.py nested take --who ID && podman --cgroup-manager=cgroupfs run --rm --init --pids-limit=8192 \
+#       --device /dev/dri --group-add keep-groups \   # REQUIRED: without a render node KWin runs QPainter and its screenshot plugin
+#                                                    # segfaults (RenderDevice::eglContext null, stock 6.8.4; GATE1 2026-12-18) \
 #       --security-opt label=disable -v REPO:/repo:ro -v OUT:/out localhost/skeuopear-test:latest bash -c \
 #       "python3 /repo/tests/fresh_user.py >/dev/null; mkdir -p /out/soak; chown skeutest /out/soak; \
 #        runuser -u skeutest -- env HOME=/home/skeutest /repo/tests/soak.sh /out/soak 30"; lease.py nested give --who ID'
