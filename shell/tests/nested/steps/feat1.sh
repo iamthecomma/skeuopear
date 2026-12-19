@@ -31,9 +31,13 @@ fclick Keys/MacKeys; rcdump mackeys-on
 # ---- Scrolling, Trackpad: flip each, then back
 section scrolling; fclick Scrolling/Momentum; rcdump momentum-off; shot 05-scrolling-momentum-off
 fclick Scrolling/Momentum; fclick Input/WheelNeedsFocus; rcdump wheel-off; fclick Input/WheelNeedsFocus
-section trackpad; for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done
+# GEST1: Mission Control popup (click opens it on the current item; DOWN/UP + RET picks four/three fingers)
+FT="python3 $REPO/tests/tools/faketype.py"
+section trackpad; fclick Gestures/MissionControlFingers "" 1; shot 06a-trackpad-mc-popup; $FT DOWN RET >> "$OUT/steps.log" 2>&1; sleep 0.8
+for k in PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done
 rcdump trackpad-off; shot 06-trackpad-off
-for k in ThreeFingerOverview PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done; rcdump trackpad-on
+fclick Gestures/MissionControlFingers "" 1; $FT UP RET >> "$OUT/steps.log" 2>&1; sleep 0.8
+for k in PinchLaunchpad SpacesRubberBand; do fclick Gestures/$k "" 0.6; done; rcdump trackpad-on
 # ---- Windows: corners to 12 px (top) and 0 (bottom), live on every window; Reduce Motion on/off
 section windows; shot 07-windows
 # drag each handle (it starts at the recipe's 4 px: min + 4/24 of the groove): top to the middle (12), bottom to 0

@@ -14,7 +14,7 @@ new defaults apply.
 | Status | — (revision from `/usr/share/skeuopear/revision`) | FEAT2 adds the failure report, red dot, "Use the previous image" (`m_statusBody`) |
 | Keyboard | `[Keys] MacKeys` | skeuopear-keys daemon (file watch), style labels |
 | Scrolling | `[Scrolling] Momentum`, `Bounce`; `[Input] WheelNeedsFocus` | style / Qt Quick scroll (apps started after) |
-| Trackpad | `[Gestures] ThreeFingerOverview`, `PinchLaunchpad`, `SpacesRubberBand` | KWin script / skeuopear_spaces (each gesture) |
+| Trackpad | `[Gestures] MissionControlFingers` (popup 3\|4; absent = old `ThreeFingerOverview`), `PinchLaunchpad`, `SpacesRubberBand` | skeuopear_missioncontrol effect + KWin script / skeuopear_spaces (each gesture start) |
 | Windows | `[Frame] TopCornerRadius`, `BottomCornerRadius` (0–24, missing = recipe's 4); `[Motion] ReduceMotion` | frame plugin (~0.1 s); motion-sync via skeuopear-motion.path |
 | Dock | `[Dock] Position` = left\|right (never bottom) | macdock (KConfigWatcher; same key as its menu "Position on Screen") |
 | Experiments | `[Experiments] FoldClose`, `SheetDialogs` (off) | experiments-sync via skeuopear-motion.path → kwinrc [Plugins] + KWin D-Bus |
