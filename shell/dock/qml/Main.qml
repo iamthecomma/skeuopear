@@ -60,15 +60,23 @@ Item {
     // continuous, so a crowded Dock re-fits in one smooth motion; each icon snaps its own position to whole pixels
     // (DockItem), so they stay sharp without the column stepping as a block
     readonly property real place: Math.max(20, Math.min(fullPlace, (room - 2 * pad) / Math.max(1, places - (1 - iconShare))))
-    readonly property real iconSize: { const s = Math.round(place * iconShare); return s % 2 ? s + 1 : s; }
+    // BUGW5 (2026-12-18, his screen at 1.75): sizes and positions snap to DEVICE pixels, not logical ones. At a fractional
+    // scale a whole logical pixel (3 -> 5.25 px) puts the texture between device pixels and the GPU blends it soft.
+    readonly property real dpr: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+    function snap(v) { return Math.round(v * dpr) / dpr; }
+    // an even number of device pixels (centred on a whole pixel), in logical units
+    function evenPx(v) { const p = Math.round(v * dpr); return (p % 2 ? p + 1 : p) / dpr; }
+    readonly property real iconSize: evenPx(place * iconShare)
     // from the slab's end to the first place's edge: the icon then sits `pad` from the end, as from the sides
     readonly property real ends: Math.max(0, pad - (place - iconSize) / 2)
-    readonly property int iconSource: 64          // rasterised once; scaled on the GPU while the Dock resizes
+    // rasterised once at the full-size icon's DEVICE size (56 px at 1.75), so at rest the GPU draws it 1:1; it only
+    // shrinks (mipmapped) while the Dock is crowded. Was a fixed 64: 64 -> 56 trilinear = soft at 1.75 (BUGW5).
+    readonly property int iconSource: Math.round(evenPx(fullPlace * iconShare) * dpr)
 
     // the column of places, centred in the free height (grows and shrinks from its centre, like the Mac's side Dock)
     readonly property real colHeight: col.height
     readonly property real slabHeight: colHeight + 2 * ends + gapExtra
-    readonly property real colY: Math.round(Math.max(dockWindow.topInset + margin + ends,
+    readonly property real colY: snap(Math.max(dockWindow.topInset + margin + ends,
                                           dockWindow.topInset + (along - dockWindow.topInset - slabHeight) / 2 + ends))
 
     // no animation for what is already there when the Dock starts
@@ -338,7 +346,7 @@ Item {
         opacity: root.dragOff ? 0.75 : 1
         width: root.iconSize
         height: width
-        x: root.iconX - width / 2
+        x: root.snap(root.iconX - width / 2)
         sourceSize: Qt.size(root.iconSource, root.iconSource)
         smooth: true
         mipmap: true
