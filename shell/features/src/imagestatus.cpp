@@ -50,7 +50,8 @@ static QLabel *dotLabel(int px, QWidget *parent)
     p.end();
     auto *l = new QLabel(parent);
     l->setPixmap(pm);
-    l->setFixedSize(px, px);
+    l->setAlignment(Qt::AlignHCenter | Qt::AlignBottom);
+    l->setFixedSize(px, px + 4); // sits on the first text line's middle
     return l;
 }
 
@@ -140,8 +141,8 @@ ImageStatus::ImageStatus(QVBoxLayout *body, QListWidgetItem *row, QWidget *windo
     auto *fh = new QHBoxLayout(m_failBox);
     fh->setContentsMargins(0, 0, 0, 0);
     fh->setSpacing(10);
-    fh->addWidget(dotLabel(12, m_failBox), 0, Qt::AlignTop);
-    fh->itemAt(0)->widget()->setContentsMargins(0, 3, 0, 0);
+    auto *dot = dotLabel(11, m_failBox);
+    fh->addWidget(dot, 0, Qt::AlignTop);
     m_failText = new QLabel(m_failBox);
     m_failText->setWordWrap(true);
     m_failText->setTextFormat(Qt::RichText);
@@ -185,8 +186,6 @@ ImageStatus::ImageStatus(QVBoxLayout *body, QListWidgetItem *row, QWidget *windo
     connect(m_watch, &QFileSystemWatcher::directoryChanged, again, qOverload<>(&QTimer::start));
     readFailure();
     readDeployments();
-    if (qEnvironmentVariableIsSet("SKEUOPEAR_FEATURES_TEST_ROLLBACK"))
-        QTimer::singleShot(900, this, [this] { usePrevious(false); });
 }
 
 void ImageStatus::readFailure()
@@ -244,7 +243,7 @@ void ImageStatus::readDeployments()
         auto describe = [](const QJsonObject &d) {
             const QString version = d.value(QStringLiteral("version")).toString();
             const qint64 ts = d.value(QStringLiteral("timestamp")).toInteger();
-            const QString date = ts > 0 ? QLocale().toString(QDateTime::fromSecsSinceEpoch(ts).date(), QLocale::LongFormat) : QString();
+            const QString date = ts > 0 ? QLocale().toString(QDateTime::fromSecsSinceEpoch(ts).date(), QStringLiteral("MMMM d, yyyy")) : QString();
             if (!version.isEmpty() && !date.isEmpty()) return tr("%1, built %2").arg(version, date);
             if (!version.isEmpty()) return version;
             if (!date.isEmpty()) return tr("built %1").arg(date);
@@ -273,6 +272,8 @@ void ImageStatus::readDeployments()
         p->deleteLater();
         m_prevText->setText(tr("This system was not installed from a Skeuopear image, so there is no previous image to go back to."));
     });
+    if (qEnvironmentVariableIsSet("SKEUOPEAR_FEATURES_TEST_ROLLBACK"))
+        connect(p, &QProcess::finished, this, [this] { usePrevious(false); }, Qt::QueuedConnection);
     p->start(program(), {QStringLiteral("status"), QStringLiteral("--json")});
 }
 
@@ -321,7 +322,7 @@ void ImageStatus::usePrevious(bool ask)
 // the restart is his click: KDE's own prompt (the same as Restart… in the Apple menu), never a direct reboot
 void ImageStatus::restart()
 {
-    QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(
+    QDBusConnection::sessionBus().send(QDBusMessage::createMethodCall(
         QStringLiteral("org.kde.LogoutPrompt"), QStringLiteral("/LogoutPrompt"), QStringLiteral("org.kde.LogoutPrompt"),
         QStringLiteral("promptReboot")));
 }

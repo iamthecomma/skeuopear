@@ -33,7 +33,7 @@ int main(int argc, char **argv)
     w.show();
     if (args.isSet(grab)) {
         const QString out = args.value(grab);
-        QTimer::singleShot(600, &w, [&w, out] { QCoreApplication::exit(w.grab().save(out) ? 0 : 1); });
+        QTimer::singleShot(qEnvironmentVariableIsSet("SKEUOPEAR_FEATURES_GRAB_MS") ? qEnvironmentVariableIntValue("SKEUOPEAR_FEATURES_GRAB_MS") : 600, &w, [&w, out] { QCoreApplication::exit(w.grab().save(out) ? 0 : 1); });
     }
     return app.exec();
 }

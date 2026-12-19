@@ -11,7 +11,7 @@ new defaults apply.
 
 | Section | Key in skeuopearrc | Who follows it (live) |
 |---|---|---|
-| Status | — (revision from `/usr/share/skeuopear/revision`) | FEAT2 adds the failure report, red dot, "Use the previous image" (`m_statusBody`) |
+| Status | — (revision; `~/.local/state/skeuopear/ci-status` from ci-watch; `rpm-ostree status --json`) | FEAT2 (`src/imagestatus.*`): red dot on the row + window icon and a notice only when the newest image failed (live file watch); "Use the Previous Image…" = `rpm-ostree rollback` (Fedora's polkit rule: local wheel user, no password), names the target first, restart = KDE's own prompt |
 | Keyboard | `[Keys] MacKeys` | skeuopear-keys daemon (file watch), style labels |
 | Scrolling | `[Scrolling] Momentum`, `Bounce`; `[Input] WheelNeedsFocus` | style / Qt Quick scroll (apps started after) |
 | Trackpad | `[Gestures] MissionControlFingers` (popup 3\|4; absent = old `ThreeFingerOverview`), `PinchLaunchpad`, `SpacesRubberBand` | skeuopear_missioncontrol effect + KWin script / skeuopear_spaces (each gesture start) |
@@ -27,3 +27,7 @@ skeuopear-tilerrc (per-desktop state keyed by desktop ids). KinoTime backs up al
 Tests: CI check 14 (`tests/settings_migrate.sh`: kconf_update with old rc files, every section renders offscreen);
 nested `shell/tests/nested/go.sh shell/tests/nested/steps/feat1.sh OUT` (clicks every switch, Dock side live, Dock menu,
 drop gap; `SKEUOPEAR_FEATURES_DUMP=1` prints control positions).
+
+Image failure (FEAT2, pack R2-10 sozinho.1/.2/.6): ci-watch (user timer, 30 min) also leaves a lasting panel notice when the
+build turns red, its button opens `--section status`; the phone ping (KDE Connect) is unchanged. CI check 15
+(`tests/features_status.sh`: fake status file + stub rpm-ostree via `SKEUOPEAR_RPMOSTREE`, so nothing rolls back).

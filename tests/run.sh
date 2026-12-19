@@ -81,5 +81,11 @@ $PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo
   && note "ok  14 settings migrate into skeuopearrc (kconf_update), Mac Features renders (settings_migrate.txt)" \
   || { note "FAIL 14 settings migration / Mac Features (settings_migrate.txt)"; fails=$((fails+1)); }
 cat "$OUT/settings_migrate.txt"
+# 15 FEAT2: Mac Features › Status — red dot + notice only on a failed image build, "Use the Previous Image" = one
+#    `rpm-ostree rollback` through a stub (never the real one), ci-watch writes the status file from a fake badge
+$PODMAN run --rm --security-opt label=disable -v "$REPO:/repo:ro" "$IMAGE" /repo/tests/features_status.sh > "$OUT/features_status.txt" 2>&1 \
+  && note "ok  15 Mac Features Status: failure dot/notice, previous image via stub rollback (features_status.txt)" \
+  || { note "FAIL 15 Mac Features Status (features_status.txt)"; fails=$((fails+1)); }
+cat "$OUT/features_status.txt"
 note "failed checks: $fails"
 exit $fails
