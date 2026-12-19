@@ -25,9 +25,9 @@ sleep 0.5; read -r FOX FOY <<<"$(grep -a "FXGEO " "$OUT/kwin.log" | tail -1 | se
 echo "features client origin $FOX $FOY" >> "$OUT/steps.log"
 shot 01-failing
 fclick usePrevious 2; shot 02-question
-$FT RET >> "$OUT/steps.log" 2>&1; sleep 0.5   # default button is Cancel: RET must NOT roll back
-echo "after RET (Cancel): $(cat "$OUT/rpm-ostree-calls.log" 2>/dev/null | wc -l) rollback calls" >> "$OUT/steps.log"
-fclick usePrevious 2; $FT TAB RET >> "$OUT/steps.log" 2>&1; sleep 2   # Tab moves to Use Previous Image
+$FT ESC >> "$OUT/steps.log" 2>&1; sleep 0.8   # Esc = Cancel: must NOT roll back
+echo "after ESC (Cancel): $(cat "$OUT/rpm-ostree-calls.log" 2>/dev/null | wc -l) rollback calls" >> "$OUT/steps.log"
+fclick usePrevious 2; $FT RET >> "$OUT/steps.log" 2>&1; sleep 2   # Return = Use Previous Image (Mac default button)
 echo "after Use Previous Image: $(cat "$OUT/rpm-ostree-calls.log" 2>/dev/null | wc -l) rollback calls" >> "$OUT/steps.log"
 shot 03-done
 printf 'status=passing\nchecked=%s\nurl=x\n' "$(date -Iseconds)" > "$ST.new" && mv "$ST.new" "$ST"; sleep 2

@@ -286,7 +286,8 @@ void ImageStatus::usePrevious(bool ask)
                         QMessageBox::Cancel, m_window);
         box.setInformativeText(tr("Your files and settings stay as they are. You can go back to this image the same way."));
         auto *yes = box.addButton(tr("Use Previous Image"), QMessageBox::AcceptRole);
-        box.setDefaultButton(QMessageBox::Cancel);
+        box.setDefaultButton(yes); // Mac: the action is the default (Return), Esc cancels; reversible, nothing before a restart
+        box.setEscapeButton(QMessageBox::Cancel);
         box.exec();
         if (box.clickedButton() != yes) return;
     }
