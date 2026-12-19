@@ -7,7 +7,8 @@ Checks (each listed in the JSON under "checks", FAIL lines on stdout, exit 1 if 
   - the user's layering carried over: requested packages + local packages + base removals equal the recorded ones
   - skeuopear only: every key of /usr/share/skeuopear/defaults.json read with kreadconfig6 under an EMPTY XDG_CONFIG_HOME
     (= what a brand-new account sees from /etc/xdg; no useradd needed), the session user units' files + enable links
-  - session alive: kwin_wayland + plasmashell running; coredumps and kwin/plasmashell error lines since boot (counted)
+  - session alive: kwin_wayland + plasmashell running; the menu bar window exists and ~/Desktop items are drawn
+    (desktop_ready_check.py, BOOT2); coredumps and kwin/plasmashell error lines since boot (counted)
   - the user's own things: python3 PySide6 import, Fan Control (fanctl_agent.py or macfan.service, read only), tailscaled, user flatpaks
 Output: ~/.cache/R2U/postboot-<label>.json
 """
@@ -81,6 +82,25 @@ if expect == 'skeuopear':
 
 for p in ('kwin_wayland', 'plasmashell'):
     check('running_' + p, sh('pgrep', '-x', p)[0] == 0)
+# BOOT1/BOOT2 2026-12-18: the first login after INST3 had plasmashell running yet no menu bar window and no desktop
+# icons. desktop_ready_check.py (next to this file, read-only: a KWin script that lists windows + plasmashell's
+# accessibility tree) checks both; the desktop may still be starting when this runs: up to 4 tries, 15 s apart.
+import time
+ready = {}
+for attempt in range(4):
+    r = subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('desktop_ready_check.py')), '--json'],
+                       capture_output=True, text=True, timeout=120)
+    try:
+        ready = json.loads(r.stdout)
+    except ValueError:
+        ready = {k: {'ok': False, 'detail': f'no result (rc {r.returncode}): {r.stderr[-300:]}'}
+                 for k in ('panel_window', 'desktop_icons')}
+    if all(v['ok'] for v in ready.values()):
+        break
+    time.sleep(15)
+for k in ('panel_window', 'desktop_icons'):
+    v = ready.get(k, {'ok': False, 'detail': 'missing from desktop_ready_check output'})
+    check(k, v['ok'], f"{v['detail']} (try {attempt + 1})")
 _, cd = sh('coredumpctl', 'list', '-b', '--no-legend', '--no-pager')
 check('no_coredumps_this_boot', not cd.strip(), cd[:400])
 _, errs = sh('journalctl', '--user', '-b', '-p', 'err', '--no-pager', '-o', 'cat', '_COMM=kwin_wayland', '+', '_COMM=plasmashell')
