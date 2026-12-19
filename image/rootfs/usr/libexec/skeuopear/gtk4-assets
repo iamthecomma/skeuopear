@@ -1,27 +1,67 @@
 #!/bin/sh
-# GTK title-bar buttons from our frame, GTK 3 and GTK 4. KDE's gtkconfig (kded6) renders the decoration's buttons into
-# ~/.config/gtk-3.0/assets + window_decorations.css, but only once the USER's GTK theme is Breeze: a fresh account has
-# none (gtkconfig does not read /etc/xdg/gtk-3.0/settings.ini), so nothing is drawn (CI R2P 2026-12-15).
+# GTK title-bar buttons from our frame, GTK 3 and GTK 4 (user unit skeuopear-gtk4-assets: every login and every change in
+# ~/.config/gtk-{3,4}.0). KDE's gtkconfig (kded6) renders the decoration's buttons into ~/.config/gtk-3.0/assets +
+# window_decorations.css, but only once the USER's GTK theme is Breeze: a fresh account has none (gtkconfig does not read
+# /etc/xdg/gtk-3.0/settings.ini), so nothing is drawn (CI R2P 2026-12-15).
 # 1. No GTK theme of the user's own -> ask gtkconfig for Breeze over D-Bus (the call System Settings makes when you
 #    pick it; a theme the user picked is never touched).
-# 2. gtkconfig writes the GTK 4 CSS too but never fills ~/.config/gtk-4.0/assets (kde-gtk-config 6.x; review RVB):
-#    gtk-4.0/assets -> ../gtk-3.0/assets (symlink: the same images as GTK 3, follows every re-render, no new art).
-#    A non-empty real gtk-4.0/assets (a gtkconfig that fills it) is left alone.
-# Run at login and on every re-render by skeuopear-gtk4-assets.{service,path}.
+# 2. gtk-4.0/assets must be a REAL folder. kde-gtk-config 6.8 MOVES each rendered image into gtk-3.0/assets, then deletes
+#    gtk-4.0/assets/<same name> and copies from the (now moved) temp file, which fails: the old symlink
+#    gtk-4.0/assets -> ../gtk-3.0/assets (2026-12-15..18) let that delete empty gtk-3.0/assets at every 2nd login
+#    (INTEG1 2026-12-18: reproduced with two kded6 runs; his 2015 had 0 of 24 images). Old symlink -> replaced; folder
+#    emptied by it -> gtkconfig asked to render again; then gtk-3.0's images are copied (cmp, changed files only).
+# 3. Our CSS layer (/usr/share/skeuopear/gtk/gtk-{3,4}.0.css: all three symbols on hover, Mac-style; GTK 4 gets the beads
+#    at all) -> ~/.config/gtk-X/skeuopear-titlebuttons.css + one @import line in that gtk.css. Only while gtkconfig draws
+#    our buttons (window_decorations.css present = theme Breeze); another theme -> layer and import line removed.
+# Idempotent: a run with nothing to do writes nothing (its own writes re-trigger the .path unit once).
 c=${XDG_CONFIG_HOME:-$HOME/.config}
-if ! grep -qs '^gtk-theme-name=.' "$c/gtk-3.0/settings.ini"; then
-  for i in $(seq 30); do   # kded6 starts with the session; wait for it up to 30 s
+s=${SKEUOPEAR_GTK_DIR:-/usr/share/skeuopear/gtk}
+render() {   # gtkconfig (kded6 starts with the session: wait for it up to 30 s)
+  for i in $(seq 30); do
     gdbus call --session --dest org.kde.kded6 --object-path /GtkConfig --method org.kde.GtkConfig.setGtkTheme Breeze \
-      >/dev/null 2>&1 && break
+      >/dev/null 2>&1 && return 0
     sleep 1
   done
+  return 1
+}
+missing() {   # images named by gtk-3.0/window_decorations.css that gtk-3.0/assets lacks
+  n=0
+  for r in $(grep -o 'url("assets/[^"]*")' "$c/gtk-3.0/window_decorations.css" 2>/dev/null | sed 's/url("//; s/")//' | sort -u); do
+    [ -s "$c/gtk-3.0/$r" ] || n=$((n+1))
+  done
+  echo $n
+}
+settle() {   # until gtkconfig has finished writing (listing unchanged for 1 s, at most 10 s)
+  prev=; for i in $(seq 10); do cur=$(ls -l "$c/gtk-3.0/assets" "$c/gtk-4.0/assets" 2>/dev/null | md5sum); [ "$cur" = "$prev" ] && break; prev=$cur; sleep 1; done
+}
+if ! grep -qs '^gtk-theme-name=.' "$c/gtk-3.0/settings.ini"; then
+  render
   for i in $(seq 20); do [ -n "$(ls -A "$c/gtk-3.0/assets" 2>/dev/null)" ] && break; sleep 0.5; done
 fi
-[ -d "$c/gtk-3.0/assets" ] || exit 0
 a=$c/gtk-4.0/assets
-[ -L "$a" ] && exit 0
-if [ -d "$a" ]; then
-  [ -z "$(ls -A "$a")" ] || exit 0
-  rmdir "$a" || exit 1
+[ -L "$a" ] && rm -f "$a"
+if [ -s "$c/gtk-3.0/window_decorations.css" ] && [ "$(missing)" != 0 ] && grep -qs '^gtk-theme-name=Breeze$' "$c/gtk-3.0/settings.ini"; then
+  render && for i in $(seq 20); do [ "$(missing)" = 0 ] && break; sleep 0.5; done
 fi
-mkdir -p "$c/gtk-4.0" && ln -s ../gtk-3.0/assets "$a"
+settle
+if [ -d "$c/gtk-3.0/assets" ]; then
+  mkdir -p "$a"
+  for f in "$c"/gtk-3.0/assets/*; do
+    [ -f "$f" ] || continue
+    cmp -s "$f" "$a/${f##*/}" || cp -f "$f" "$a/${f##*/}"
+  done
+fi
+for g in gtk-3.0 gtk-4.0; do
+  css=$c/$g/skeuopear-titlebuttons.css; imp="@import 'skeuopear-titlebuttons.css';"
+  if [ -s "$c/gtk-3.0/window_decorations.css" ] && [ -s "$s/$g.css" ]; then
+    mkdir -p "$c/$g"
+    cmp -s "$s/$g.css" "$css" || cp -f "$s/$g.css" "$css"
+    if ! grep -qsxF "$imp" "$c/$g/gtk.css"; then   # first line: CSS ignores an @import after any rule
+      if [ -s "$c/$g/gtk.css" ]; then sed -i "1i $imp" "$c/$g/gtk.css"; else printf '%s\n' "$imp" > "$c/$g/gtk.css"; fi
+    fi
+  else
+    rm -f "$css"
+    grep -qsxF "$imp" "$c/$g/gtk.css" && sed -i "/^@import 'skeuopear-titlebuttons.css';\$/d" "$c/$g/gtk.css"
+  fi
+done
+exit 0

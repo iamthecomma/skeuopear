@@ -2,7 +2,7 @@
 """Left click at (X, Y) (compositor logical px) through KWin's org_kde_kwin_fake_input, in a NESTED test KWin only
 (its socket = $WAYLAND_DISPLAY in a test script; never the live desktop: SAFETY S9). Same wire code as
 tests/motion/tools/fakeinput.py (touch gestures), here: pointer_motion_absolute + button (+ keyboard_key for a held modifier).
-    fakeclick.py X Y [alt] [double] [right]   alt = Alt held during the click (Option-click); double = two clicks 120 ms
+    fakeclick.py X Y [alt] [double] [right] [move]   move = only move the pointer there (hover, INTEG1); alt = Alt held during the click (Option-click); double = two clicks 120 ms
     apart; right = right button (context menus)"""
 import os, socket, struct, sys, time
 
@@ -58,6 +58,8 @@ roundtrip()
 x, y = float(sys.argv[1]), float(sys.argv[2])
 send(fake, 9, fixed(x) + fixed(y)); roundtrip()          # pointer_motion_absolute
 time.sleep(0.3)
+if "move" in sys.argv[3:]:
+    print(f"fakeclick: moved to {x:.0f},{y:.0f}"); sys.exit(0)
 BTN_LEFT, KEY_LEFTALT = 0x110, 56
 alt, double = "alt" in sys.argv[3:], "double" in sys.argv[3:]
 if "right" in sys.argv[3:]: BTN_LEFT = 0x111                  # BTN_RIGHT
