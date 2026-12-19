@@ -19,10 +19,10 @@ Item {
         sourceSize: Qt.size(bin.dock.iconSource, bin.dock.iconSource)
         width: bin.dock.iconSize
         height: width
-        x: bin.dock.iconX - width / 2
+        x: bin.dock.snap(bin.dock.iconX - width / 2)
         rotation: bin.dock.upright
         transform: Scale { xScale: bin.dock.mirrored ? -1 : 1; origin.x: icon.width / 2 }
-        y: Math.round(bin.y + (bin.height - height) / 2) - bin.y
+        y: bin.dock.snap(bin.y + (bin.height - height) / 2) - bin.y   // device pixels (BUGW5)
         smooth: true
         mipmap: true
         layer.enabled: mouse.pressed || drop.containsDrag

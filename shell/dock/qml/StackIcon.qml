@@ -16,10 +16,10 @@ Item {
         id: pile
         width: stack.dock.iconSize
         height: width
-        x: stack.dock.iconX - width / 2
+        x: stack.dock.snap(stack.dock.iconX - width / 2)
         rotation: stack.dock.upright
         transform: Scale { xScale: stack.dock.mirrored ? -1 : 1; origin.x: pile.width / 2 }
-        y: Math.round(stack.y + (stack.height - height) / 2) - stack.y
+        y: stack.dock.snap(stack.y + (stack.height - height) / 2) - stack.y   // device pixels (BUGW5)
         layer.enabled: mouse.pressed || stack.dock.stackOpen
         layer.effect: MultiEffect { brightness: mouse.pressed ? -0.35 : -0.15 }
 

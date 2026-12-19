@@ -60,11 +60,11 @@ Item {
         sourceSize: Qt.size(item.dock.iconSource, item.dock.iconSource)
         width: item.dock.iconSize
         height: width
-        x: item.dock.iconX - width / 2
+        x: item.dock.snap(item.dock.iconX - width / 2)
         rotation: item.dock.upright
         transform: Scale { xScale: item.dock.mirrored ? -1 : 1; origin.x: icon.width / 2 }   // icon.: a bare "width" here is the place's (49 px), which pushed right-edge icons 17 px out
         // whole pixels on screen (the column itself is on whole pixels): sharp at rest, no block steps in motion
-        y: Math.round(item.y + (item.height - height) / 2) - item.y
+        y: item.dock.snap(item.y + (item.height - height) / 2) - item.y   // device pixels (BUGW5)
         smooth: true
         mipmap: true
         asynchronous: false

@@ -1,6 +1,7 @@
 // macdock — the name label beside a Dock icon (as the Mac's side Dock shows it), also used for notices
 // ("Steam is running but has not opened a window"). Drawn in the Dock's own surface; takes no clicks.
 import QtQuick
+import QtQuick.Window
 
 Item {
     id: label
@@ -71,7 +72,8 @@ Item {
             Image {
                 visible: label.iconName.length > 0
                 source: visible ? "image://icon/" + label.iconName : ""
-                sourceSize: Qt.size(16, 16)
+                // device size (28 px at 1.75): a 16 px raster stretched to 28 was soft (BUGW5)
+                sourceSize: Qt.size(Math.round(16 * Screen.devicePixelRatio), Math.round(16 * Screen.devicePixelRatio))
                 width: 16; height: 16
                 anchors.verticalCenter: parent.verticalCenter
             }
