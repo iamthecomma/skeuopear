@@ -115,6 +115,27 @@ def resolve(image, follow):
     return name + '@' + dig
 
 
+def fallback_origin(rec):
+    """Recorded origin to rebase back to. An ostree `remote:ref` origin whose remote is not configured here (Kinoite
+    installs from the ISO often have no `fedora` remote; seen on the 2015, INST2 2026-12-18) cannot be pulled: use
+    Fedora's own Kinoite container image of the same release instead (the documented rebase target)."""
+    back = rec.get('origin') or rec['container-image-reference']
+    if back.startswith('ostree-') or ':' not in back:
+        return back
+    remote = back.split(':', 1)[0]
+    if os.environ.get('SKEUOPEAR_STATUS_JSON'):
+        known = os.environ.get('SKEUOPEAR_OSTREE_REMOTES', '').split()
+    else:
+        r = subprocess.run(['ostree', 'remote', 'list'], capture_output=True, text=True)
+        known = r.stdout.split()
+    if remote in known:
+        return back
+    major = (rec.get('version') or '').split('.', 1)[0] or back.split('/')[1]
+    alt = TRANSPORT + 'quay.io/fedora/fedora-kinoite:' + major
+    print('Note: ostree remote "%s" is not configured on this machine; using %s instead of %s.' % (remote, alt, back))
+    return alt
+
+
 def install(opt):
     st = status()
     if (st.get('transaction') or None) not in (None, []):
@@ -175,7 +196,7 @@ def revert(opt):
             rollback.get('origin') or rollback.get('container-image-reference'), rollback['checksum'][:12]))
         run(['rpm-ostree', 'rollback'], opt, 'rollback')
     elif rec and (rec.get('origin') or rec.get('container-image-reference')):
-        back = rec.get('origin') or rec['container-image-reference']
+        back = fallback_origin(rec)
         print('The previous deployment is no longer on disk: rebasing back to the recorded origin %s.' % back)
         print('  (layered packages and removals carry over: %s)' % ', '.join(rec.get('requested-packages') or []))
         run(['rpm-ostree', 'rebase', back], opt, 'rebase')

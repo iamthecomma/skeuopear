@@ -4,6 +4,7 @@ set -u
 here=$(dirname "$(readlink -f "$0")"); tools=$here/../../tools
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 F=fedora:fedora/45/x86_64/kinoite; S=ostree-unverified-registry:ghcr.io/iamthecomma/skeuopear@sha256:abc
+export SKEUOPEAR_OSTREE_REMOTES=fedora  # fixtures: the recorded remote exists (missing-remote case below)
 dep() { # booted staged ref checksum  (ref starting with ostree- = container)
   local origin=null cref=null
   case $3 in ostree-*) cref="\"$3\"";; *) origin="\"$3\"";; esac
@@ -33,6 +34,8 @@ check rolledbk revert '^Already reverted: the next boot starts fedora'
 mkdir -p "$tmp/state"; echo "{\"origin\":\"$F\",\"checksum\":\"aaa111\",\"requested-packages\":[\"ffmpeg\"]}" > "$tmp/state/pre-install.json"
 check gone revert "^\\\$ rpm-ostree rebase $F\$"
 check wrongrb revert "^\\\$ rpm-ostree rebase $F\$"
+# the recorded ostree remote is not configured (2015, INST2 2026-12-18): rebase to Fedora's Kinoite container image instead
+SKEUOPEAR_OSTREE_REMOTES= check gone revert '^\$ rpm-ostree rebase ostree-unverified-registry:quay.io/fedora/fedora-kinoite:45$'
 check on revert '^\$ rpm-ostree rollback$'
 check on install "already installed|rpm-ostree rebase" --image "${S#ostree-unverified-registry:}"
 # --no-prompt refuses a password action (test hook: SKEUOPEAR_TEST_AUTH=password) — run without --dry-run on a fixture
