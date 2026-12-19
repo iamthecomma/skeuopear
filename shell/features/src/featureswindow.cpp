@@ -4,6 +4,7 @@
 #include <KConfigWatcher>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QComboBox>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
@@ -394,8 +395,39 @@ void FeaturesWindow::buildTrackpad()
 {
     QVBoxLayout *b;
     addPage(QStringLiteral("trackpad"), tr("Trackpad"), &b);
-    addSwitch(b, QStringLiteral("Gestures"), QStringLiteral("ThreeFingerOverview"), true, tr("Swipe up with three fingers"),
-              tr("Shows every window and Space (Mission Control); swipe down to go back."));
+    // GEST1 (2026-12-18): Mission Control's finger count, a popup like the Mac's Trackpad > More Gestures. Key [Gestures]
+    // MissionControlFingers 3|4 (read at every gesture start by kwin/effects/common/skeuopear_gestures.h and the
+    // skeuopear-overview-gesture script; absent = the old ThreeFingerOverview switch, false = 4, so no migration).
+    // No "Off": KWin's own 4-finger Overview swipe cannot be turned off from skeuopearrc (decided alone, user away).
+    {
+        auto *row = new QWidget;
+        auto *h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        h->setSpacing(18);
+        auto *t = new QVBoxLayout;
+        t->setSpacing(3);
+        t->addWidget(heading(tr("Mission Control"), 1.05));
+        t->addWidget(note(tr("Swipe up to show every window and Space; swipe down to go back.")));
+        h->addLayout(t, 1);
+        auto *combo = new QComboBox(row);
+        combo->setObjectName(QStringLiteral("Gestures/MissionControlFingers"));
+        combo->setAccessibleName(tr("Mission Control"));
+        combo->addItem(tr("Swipe up with three fingers"), 3);
+        combo->addItem(tr("Swipe up with four fingers"), 4);
+        h->addWidget(combo, 0, Qt::AlignTop | Qt::AlignRight);
+        b->addWidget(row);
+        m_keys.append({QStringLiteral("Gestures"), QStringLiteral("MissionControlFingers")});
+        m_keys.append({QStringLiteral("Gestures"), QStringLiteral("ThreeFingerOverview")});
+        connect(combo, &QComboBox::activated, this, [this, combo](int i) {
+            if (!m_loading) write(QStringLiteral("Gestures"), QStringLiteral("MissionControlFingers"), combo->itemData(i).toInt());
+        });
+        m_reloaders.append([this, combo] {
+            const KConfigGroup g = m_rc->group(QStringLiteral("Gestures"));
+            int n = g.readEntry("ThreeFingerOverview", true) ? 3 : 4;
+            if (g.hasKey("MissionControlFingers")) n = g.readEntry("MissionControlFingers", 3) == 4 ? 4 : 3; // 0 (no 3-finger) shows as 4
+            combo->setCurrentIndex(combo->findData(n));
+        });
+    }
     addSwitch(b, QStringLiteral("Gestures"), QStringLiteral("PinchLaunchpad"), true, tr("Pinch to open Launchpad"),
               tr("Pinch with your thumb and three fingers: Launchpad follows your fingers. Spread them to close it."));
     addSwitch(b, QStringLiteral("Gestures"), QStringLiteral("SpacesRubberBand"), true, tr("Stretch at the first and last Space"),
