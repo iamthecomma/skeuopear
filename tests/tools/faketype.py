@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Type lowercase letters, digits, space, Return/Escape/Down in a NESTED test KWin through org_kde_kwin_fake_input
 keyboard_key (v4); never the live desktop (SAFETY S9). Wire code copied from fakeclick.py.
-    faketype.py TEXT [TEXT …]   each arg is typed; the words RET, ESC, DOWN, UP, MENU press that key"""
+    faketype.py TEXT [TEXT …]   each arg is typed; the words RET, ESC, DOWN, UP, MENU, TAB press that key"""
 
 import os, socket, struct, sys, time
 
@@ -60,7 +60,7 @@ KEYS.update({c: k for c, k in zip("asdfghjkl", range(30, 39))})
 KEYS.update({c: k for c, k in zip("zxcvbnm", range(44, 51))})
 KEYS.update({c: k for c, k in zip("1234567890", range(2, 12))})
 KEYS.update({" ": 57, ".": 52, "-": 12})
-NAMED = {"RET": 28, "ESC": 1, "DOWN": 108, "UP": 103, "MENU": 127}
+NAMED = {"RET": 28, "ESC": 1, "DOWN": 108, "UP": 103, "MENU": 127, "TAB": 15}
 
 
 def press(code):
